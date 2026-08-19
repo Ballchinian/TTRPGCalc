@@ -168,6 +168,9 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         }));
 
         const recapContext = {
+            //Identifies the one recap entry this turn produces, so crit spec results attach to their
+            //own action rather than to whatever happens to be last in the round (see recapStore)
+            actionId: `${action.selected}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
             actorName: activeActor.name,
             actorId: activeActor.id,
             //Side completes the appliedBy stamp choose mode puts on conditions (see conditionSource.js)

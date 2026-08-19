@@ -49,7 +49,7 @@ const applyConditionToChar = (charId, effect, recapContext) => {
 
 //Records what the crit spec did so the recap can show it (gated by the "Crit Spec" toggle).
 //kind: "applied" (something happened) | "none" (saved/skipped, no effect)
-const recordCritSpec = (round, text, kind) => useRecapStore.getState().appendCritSpec(round, { text, kind });
+const recordCritSpec = (round, actionId, text, kind) => useRecapStore.getState().appendCritSpec(round, actionId, { text, kind });
 
 //crittedIds: ids of targets that took a critical hit
 //actor: the attacking character (for its class DC); weaponDice: { numRolled, diceRolled } for axe
@@ -62,6 +62,7 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
     const allChars = [...parties.heroes, ...parties.foes];
     const classDC = Number(actor?.stats?.attributes?.dc) || 0;
     const round = recapContext?.round;
+    const actionId = recapContext?.actionId ?? null;
     const groupLabel = `${group.charAt(0).toUpperCase()}${group.slice(1)} crit spec`;
 
     crittedIds.forEach(crittedId => {
@@ -79,9 +80,9 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
                 onResolve: (charId) => {
                     if (charId) {
                         dealDamageToChar(charId, amount);
-                        recordCritSpec(round, `${groupLabel}: ${findChar(charId)?.name ?? "creature"} took ${amount} damage`, "applied");
+                        recordCritSpec(round, actionId, `${groupLabel}: ${findChar(charId)?.name ?? "creature"} took ${amount} damage`, "applied");
                     } else {
-                        recordCritSpec(round, `${groupLabel}: no creature targeted`, "none");
+                        recordCritSpec(round, actionId, `${groupLabel}: no creature targeted`, "none");
                     }
                 },
             });
@@ -95,9 +96,9 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
         const onResolve = (outcome) => {
             if (outcome === "failed") {
                 applyConditionToChar(crittedId, effect, recapContext);
-                recordCritSpec(round, `${groupLabel}: ${crittedName} failed its ${saveLabel} save -> ${def.conditionLabel}`, "applied");
+                recordCritSpec(round, actionId, `${groupLabel}: ${crittedName} failed its ${saveLabel} save -> ${def.conditionLabel}`, "applied");
             } else {
-                recordCritSpec(round, `${groupLabel}: ${crittedName} made its ${saveLabel} save (no effect)`, "none");
+                recordCritSpec(round, actionId, `${groupLabel}: ${crittedName} made its ${saveLabel} save (no effect)`, "none");
             }
         };
         const base = { id: `${group}-${crittedId}`, title: "Crit Spec Save", type: "saveCondition", conditionLabel: def.conditionLabel, onResolve };

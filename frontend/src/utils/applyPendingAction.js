@@ -110,7 +110,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             {},
             capOverkill,
         );
-        addEntry(recapContext.round, { ...entry, diceMode: recapContext.diceMode ?? null });
+        addEntry(recapContext.round, { ...entry, actionId: recapContext.actionId ?? null, diceMode: recapContext.diceMode ?? null });
         applyConsumeOnCommit(pendingAction.consume);
         clearPendingAction();
 
@@ -202,7 +202,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             updatedChosenAugments,
             capOverkill,
         );
-        addEntry(recapContext.round, { ...entry, diceMode: recapContext.diceMode ?? null });
+        addEntry(recapContext.round, { ...entry, actionId: recapContext.actionId ?? null, diceMode: recapContext.diceMode ?? null });
         applyConsumeOnCommit(pendingAction.consume);
         clearPendingAction();
 

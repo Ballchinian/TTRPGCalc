@@ -163,7 +163,7 @@ Do these first. Several later items are impossible without them.
       raise the cap and manage size properly.
 - [ ] **Explain suppressed percentages in place.** Percentages are hidden outside `avg` mode by design
       (RoundSummary.jsx), but the row just goes missing with no note saying why.
-- [ ] **Fix the crit spec attachment assumption.** `appendCritSpec` attaches to the last entry of the
+- [x] **Fix the crit spec attachment assumption.** `appendCritSpec` attaches to the last entry of the
       round on the assumption that prompts always resolve immediately after their action. Attach by
       action id instead of position.
 
