@@ -133,6 +133,7 @@ export function restoreBattle(rawData, loaded = null) {
         loadedBattle: loaded,
     });
     useRecapStore.setState({ recapHistory: data?.recap ?? {} });
+    markBattleSaved();
 }
 
 export const DICE_MODE_LABELS = { avg: "Average", luck: "Lucky rolls", choose: "Chosen outcomes" };
@@ -337,6 +338,54 @@ export function actorRows(battles = [], baselineId = null) {
         const byDamage = (y.damageByBattle[baseline?.id] ?? 0) - (x.damageByBattle[baseline?.id] ?? 0);
         return byDamage !== 0 ? byDamage : x.name.localeCompare(y.name);
     });
+}
+
+/*
+    Cheap 32 bit hash (FNV-1a) of a string. Only ever used to notice that the battle has changed since
+    it was last saved, so a collision costs one missed warning and never wrong data. Storing the whole
+    serialized battle instead would double what the persisted battle costs in localStorage.
+*/
+function fingerprint(text) {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(36);
+}
+
+/*
+    Fingerprint of the parts of the battle that represent work: who is in it and in what state, how far
+    it has run, and the recap. Deliberately not the whole snapshot: the selected action and the
+    highlighted target are UI position, and warning that they are unsaved would train the warning out.
+*/
+function battleFingerprint() {
+    const b = useBattleStore.getState();
+    return fingerprint(JSON.stringify({
+        parties: b.parties,
+        round: b.round,
+        initiative: b.initiative,
+        recap: useRecapStore.getState().recapHistory,
+    }));
+}
+
+//Stamps the battle as saved as it currently stands. Called after a save and after a load, because a
+//just-loaded battle is by definition identical to what is stored.
+export function markBattleSaved() {
+    useBattleStore.getState().setLastSavedSignature(battleFingerprint());
+}
+
+/*
+    True when the battle in progress holds work that is not in any saved slot. Loading another battle
+    replaces it outright, so this is what stands between an experiment and losing it.
+
+    A battle with no combatants is never worth warning about, however far it has drifted.
+*/
+export function hasUnsavedChanges() {
+    if (!currentBattleHasContent()) return false;
+    const { lastSavedSignature } = useBattleStore.getState();
+    if (!lastSavedSignature) return true;
+    return battleFingerprint() !== lastSavedSignature;
 }
 
 //True when there's something worth saving (at least one combatant on either side).

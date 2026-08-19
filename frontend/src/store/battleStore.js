@@ -39,6 +39,12 @@ const defaultState = {
         one to overwrite. null for a fresh battle that has never been saved.
     */
     loadedBattle: null,
+    /*
+        Fingerprint of the battle as it stood the last time it was saved or loaded (see
+        battleSnapshot.js). Compared against the live battle to tell whether loading another one would
+        throw work away. null means nothing has been saved, so anything present is unsaved.
+    */
+    lastSavedSignature: null,
 };
 
 
@@ -549,6 +555,8 @@ export const useBattleStore = create(
             //Pass null to detach (e.g. when the loaded slot is deleted) so the next Save starts fresh.
             setLoadedBattle: (loadedBattle) => set({ loadedBattle }),
 
+            setLastSavedSignature: (lastSavedSignature) => set({ lastSavedSignature }),
+
             //Used by "New Encounter", clears recap is handled by recapStore
             resetRound: () => set({ round: 1 }),
 
@@ -577,6 +585,7 @@ export const useBattleStore = create(
                 persistCheckResults: [],
                 initiative: { order: [], turnIndex: 0 },
                 loadedBattle: null,
+                lastSavedSignature: null,
             }),
         }),
         {
@@ -615,6 +624,8 @@ export const useBattleStore = create(
                 initiative: state.initiative,
                 //Which saved slot this battle came from, so Save still defaults correctly after a reload
                 loadedBattle: state.loadedBattle,
+                //Persisted alongside it so a refresh does not read an untouched battle as unsaved work
+                lastSavedSignature: state.lastSavedSignature,
                 //log, error, pendingAction, expiringConditions, persistCheckResults excluded: transient UI state
             }),
         }

@@ -109,7 +109,7 @@ Do these first. Several later items are impossible without them.
       variants runs out of slots after two experiments with a control. Either raise
       `MAX_SAVED_BATTLES` (backend/controllers/savedBattleController.js) substantially, or add
       lightweight local-only saves for scratch runs and keep the cloud slots for keepers.
-- [ ] **Fork a battle instead of overwriting it.** The natural workflow is: run the encounter with the
+- [x] **Fork a battle instead of overwriting it.** The natural workflow is: run the encounter with the
       Fear, save, rewind, run it without the Fear, save, compare. Right now loading a battle blows away
       whatever is in progress with no warning and no prompt to save first, and there is no "duplicate"
       or "branch from round N". Add duplicate, and add a guard on load when the current battle has

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Modal, Button, Form, Spinner } from "react-bootstrap";
 import { listSavedBattles, createSavedBattle, updateSavedBattle, MAX_SAVED_BATTLES, MAX_TAGS, parseTags } from "../../SavedBattles/savedBattlesApi";
-import { serializeCurrentBattle } from "../../SavedBattles/battleSnapshot";
+import { serializeCurrentBattle, markBattleSaved } from "../../SavedBattles/battleSnapshot";
 import { useBattleStore } from "../../../store/battleStore";
 
 //Sentinel target meaning "create a new slot" rather than overwrite an existing battle id.
@@ -97,6 +97,7 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                 const updated = await updateSavedBattle(target, { name: name.trim(), data, ...meta });
                 setLoadedBattle({ id: target, name: updated.name });
             }
+            markBattleSaved();
             onSaved?.();
         } catch (err) {
             setError(err.message);

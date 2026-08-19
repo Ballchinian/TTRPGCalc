@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-bootstrap";
 import {
-    listSavedBattles, getSavedBattle, deleteSavedBattle, updateSavedBattle,
+    listSavedBattles, getSavedBattle, deleteSavedBattle, updateSavedBattle, createSavedBattle,
     MAX_SAVED_BATTLES, MAX_TAGS, parseTags,
 } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, actorRows, rescaleMetric, previewBattle, describeDiceModes,
+    comparisonWarnings, actorRows, rescaleMetric, previewBattle, describeDiceModes, hasUnsavedChanges,
     METRIC_VIEWS, COMPARABILITY_SETTINGS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
@@ -106,6 +106,8 @@ function SavedBattles() {
     //{ [id]: { loading, error, data } }
     const [previews, setPreviews] = useState({});
     const [expanded, setExpanded] = useState([]);
+    //The battle a load is waiting on confirmation for, because loading it would discard unsaved work
+    const [pendingLoad, setPendingLoad] = useState(null);
 
     //Detach the loaded-battle tag if the slot it points at gets deleted, so a later Save won't try to
     //overwrite a battle that no longer exists.
@@ -142,8 +144,44 @@ function SavedBattles() {
         ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
     );
 
+    const copyName = (name) => {
+        const taken = new Set(battles.map(b => b.name));
+        if (!taken.has(`${name} (copy)`)) return `${name} (copy)`;
+        let n = 2;
+        while (taken.has(`${name} (copy ${n})`)) n += 1;
+        return `${name} (copy ${n})`;
+    };
+
+    /*
+        Forks a saved battle into its own slot. The point is the workflow the app exists for: keep the
+        run with the Fear, branch it, rerun without, and compare the two. Copying client side keeps the
+        slot cap and the payload limits on one path rather than adding a second way to create a battle.
+    */
+    const handleDuplicate = async (battle) => {
+        setError("");
+        setBusy(true);
+        try {
+            const full = await getSavedBattle(battle._id);
+            await createSavedBattle(copyName(battle.name), full.data, {
+                notes: full.notes ?? "",
+                tags: full.tags ?? [],
+            });
+            await refresh();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const requestLoad = (battle) => {
+        if (hasUnsavedChanges()) { setPendingLoad(battle); return; }
+        handleLoad(battle._id);
+    };
+
     const handleLoad = async (id) => {
         setError("");
+        setPendingLoad(null);
         setBusy(true);
         try {
             const battle = await getSavedBattle(id);
@@ -368,7 +406,8 @@ function SavedBattles() {
                                         </td>
                                         <td className="text-muted small">{fmtDate(b.updatedAt || b.createdAt)}</td>
                                         <td className="text-end text-nowrap">
-                                            <Button size="sm" variant="outline-success" className="me-2" disabled={busy} onClick={() => handleLoad(b._id)}>Load</Button>
+                                            <Button size="sm" variant="outline-success" className="me-2" disabled={busy} onClick={() => requestLoad(b)}>Load</Button>
+                                            <Button size="sm" variant="outline-secondary" className="me-2" disabled={busy || battles.length >= MAX_SAVED_BATTLES} onClick={() => handleDuplicate(b)}>Duplicate</Button>
                                             <Button size="sm" variant="outline-secondary" className="me-2" disabled={busy} onClick={() => openEditor(b)}>Edit</Button>
                                             <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => setPendingDelete(b)}>Delete</Button>
                                         </td>
@@ -583,6 +622,26 @@ function SavedBattles() {
                     )}
                 </Card.Body>
             </Card>
+
+            <Modal show={!!pendingLoad} onHide={() => setPendingLoad(null)} centered>
+                <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">
+                    <Modal.Title>Load over unsaved work?</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="bg-dark text-white">
+                    <p>
+                        The battle in progress has changes that are not in any saved slot. Loading{" "}
+                        <strong>{pendingLoad?.name}</strong> replaces it, and there is no undo.
+                    </p>
+                    <p className="text-muted small mb-0">
+                        To keep it, cancel and save it from the simulator's Recap first. Duplicating a battle
+                        here is the safe way to branch a run without touching what is loaded.
+                    </p>
+                </Modal.Body>
+                <Modal.Footer className="bg-dark border-secondary">
+                    <Button variant="secondary" onClick={() => setPendingLoad(null)} disabled={busy}>Cancel</Button>
+                    <Button variant="danger" onClick={() => handleLoad(pendingLoad._id)} disabled={busy}>Discard and load</Button>
+                </Modal.Footer>
+            </Modal>
 
             <Modal show={!!editing} onHide={() => setEditing(null)} centered>
                 <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">
