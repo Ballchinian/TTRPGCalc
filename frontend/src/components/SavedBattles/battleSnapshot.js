@@ -1,5 +1,6 @@
 import { useBattleStore } from "../../store/battleStore";
 import { useRecapStore } from "../../store/recapStore";
+import { useRewindStore } from "../../store/rewindStore";
 import { targetCounterfactuals, entryCounterfactualTotals } from "../../utils/buildRecapEntry";
 
 /*
@@ -153,6 +154,8 @@ export function restoreBattle(rawData, loaded = null) {
         loadedBattle: loaded,
     });
     useRecapStore.setState({ recapHistory: data?.recap ?? {} });
+    //The steps describe the battle being replaced, so stepping back would restore a different fight
+    useRewindStore.getState().clearRewind();
     markBattleSaved();
 }
 

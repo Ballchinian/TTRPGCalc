@@ -1,5 +1,6 @@
 import { useBattleStore } from '../store/battleStore';
 import { useRecapStore } from '../store/recapStore';
+import { useRewindStore } from '../store/rewindStore';
 import { useGameDataStore } from '../store/gameDataStore';
 import { manageOffGuardFrontend } from '../components/utility/manageOffGuard';
 import { buildRecapEntry } from './buildRecapEntry';
@@ -58,8 +59,12 @@ export function applyPendingAction(applyKey = null, targetId = null) {
     if (!pendingAction) return;
 
     const { mode, recapContext } = pendingAction;
+    const captureRewindPoint = () =>
+        useRewindStore.getState().capture(`${recapContext.actorName}: ${recapContext.actionName}`);
 
     if (mode === "auto") {
+        captureRewindPoint();
+
         //Luck/avg: backend already resolved everything, apply updated targets directly
         //Also hydrate endOfNextTurn conditions, backend doesn't know actorId or round
         const { offGuardActions } = useGameDataStore.getState();
@@ -124,6 +129,10 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             console.warn("applyPendingAction: unknown applyKey", applyKey);
             return;
         }
+
+        //Rewind point for the whole action, taken on the first target to commit rather than the last:
+        //choose mode resolves one target at a time, and stepping back has to undo all of them.
+        if (Object.keys(pendingAction.chosenOutcomes ?? {}).length === 0) captureRewindPoint();
 
         //Self-buff Strike augments (Finisher/Precise Strike, etc.) for this chosen outcome, so the recap
         //can attribute the bonus damage. Tagged _augment by the backend strike-rider injectors.

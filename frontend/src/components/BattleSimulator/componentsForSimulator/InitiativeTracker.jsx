@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useBattleStore } from "../../../store/battleStore";
+import { useRewindStore } from "../../../store/rewindStore";
 
 /*
     Initiative tracker. The roll method follows the current dice mode:
@@ -41,6 +42,17 @@ function InitiativeTracker() {
     //Live lookup so we can grey out the dead and combatants removed since the roll
     const liveById = new Map([...parties.heroes, ...parties.foes].map(c => [c.id, c]));
     const everyone = [...parties.heroes, ...parties.foes];
+
+    /*
+        Wrapping past the last combatant ends the round, which ticks every duration on the board.
+        Only that case is snapshotted: a plain turn advance moves a pointer and is one click to redo.
+    */
+    const handleNextTurn = () => {
+        if (turnIndex + 1 >= order.length) {
+            useRewindStore.getState().capture(`End of round ${useBattleStore.getState().round ?? 1}`);
+        }
+        nextTurn();
+    };
 
     const startRoll = () => {
         if (diceMode === "choose") setPicking([]);
@@ -112,7 +124,7 @@ function InitiativeTracker() {
                         );
                     })}
                     <div style={btnRow}>
-                        <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={nextTurn}>Next turn ▶</button>
+                        <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={handleNextTurn}>Next turn ▶</button>
                         <button type="button" className="btn btn-sm btn-outline-light" onClick={startRoll} title="Re-roll initiative">↻</button>
                         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={clearInitiative} title="Clear initiative">✕</button>
                     </div>

@@ -174,7 +174,7 @@ Do these first. Several later items are impossible without them.
       calls for potential damage under debuffs generally. Turn it into a counterfactual list: without
       condition X, with condition X at value N, with flanking, with the target one step better on its
       save. Same machinery, driven by data instead of one hardcoded case.
-- [ ] **Add a rewind.** There is no undo anywhere. A misclicked target can only be repaired by hand
+- [x] **Add a rewind.** There is no undo anywhere. A misclicked target can only be repaired by hand
       editing HP and conditions, and re-running a round with one change means rebuilding the state
       manually. Snapshot per action and allow stepping back, which also gives fork-from-round-N in
       section 2 for free.

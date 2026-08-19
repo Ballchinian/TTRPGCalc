@@ -1,6 +1,7 @@
 import { Component } from "react";
 import { useBattleStore } from "../../store/battleStore";
 import { useRecapStore } from "../../store/recapStore";
+import { useRewindStore } from "../../store/rewindStore";
 
 class ErrorBoundary extends Component {
     constructor(props) {
@@ -25,6 +26,7 @@ class ErrorBoundary extends Component {
                     <button className="btn btn-outline-secondary" onClick={() => {
                         useBattleStore.getState().resetBattle();
                         useRecapStore.getState().clearRecap();
+                        useRewindStore.getState().clearRewind();
                         this.setState({ hasError: false, error: null });
                     }}>
                         Try again

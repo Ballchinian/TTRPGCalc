@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Button, OverlayTrigger, Tooltip, Row, Col } from "react-bootstrap";
 import { useBattleStore } from "../../../store/battleStore";
+import { useRewindStore } from "../../../store/rewindStore";
 import ActionPanel from "./ActionPanel";
 import CombatLog from "./CombatLog";
 import SettingsModal from "./SettingsModal";
 import RecapPanel from "./RecapPanel";
+import RewindPanel from "./RewindPanel";
 import InitiativeTracker from "./InitiativeTracker";
 
 const panelStyle = {
@@ -32,15 +34,23 @@ function LeftPanel() {
     const { targetType } = action;
     const showTargetButton = targetType === "single" || targetType === "aoe";
 
+    //Ending a round ticks every duration on the board, which is the change most worth being able to undo
+    const handleEndRound = () => {
+        useRewindStore.getState().capture(`End of round ${round ?? 1}`);
+        endRound();
+    };
+
     return (
         <div style={panelStyle}>
             <SettingsModal show={showSettings} onHide={() => setShowSettings(false)} />
 
             <div className="d-flex flex-column mb-4">
 
-                <Button variant="outline-light" className="mb-2" onClick={endRound} disabled={!!pendingAction}>
+                <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction}>
                     Round {round ?? 1}: End Round
                 </Button>
+
+                <RewindPanel />
 
                 <Button variant="outline-light" className="mb-2" onClick={() => setShowSettings(true)}>
                     ⚙ Settings

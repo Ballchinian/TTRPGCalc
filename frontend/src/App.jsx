@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { refreshAccessToken, getUserID } from './auth';
 import { useBattleStore } from './store/battleStore';
 import { useRecapStore } from './store/recapStore';
+import { useRewindStore } from "./store/rewindStore";
 import ErrorBoundary from './components/utility/ErrorBoundary.jsx';
 import Layout from './components/Navbar/Layout';
 import LoginPage from './components/LoginPage/LoginPage';
@@ -44,7 +45,10 @@ function App() {
     const handleLogin = () => {
         //Keep the same user's battle across login; only clear it (and the recap) if a DIFFERENT user logs in
         const wasReset = useBattleStore.getState().claimForUser(getUserID());
-        if (wasReset) useRecapStore.getState().clearRecap();
+        if (wasReset) {
+            useRecapStore.getState().clearRecap();
+            useRewindStore.getState().clearRewind();
+        }
         setAuthed(true);
     };
     const handleLogout = () => setAuthed(false);
