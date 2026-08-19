@@ -153,7 +153,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Add a per-battle contribution view.** The recap groups by round then by actor, so a single
       actor's total across the fight has to be assembled by eye. Add an actor-first view: total dealt,
       total enabled, total prevented, conditions applied and what each was worth.
-- [ ] **Make a condition traceable end to end.** Clicking a condition should show where it came from,
+- [x] **Make a condition traceable end to end.** Clicking a condition should show where it came from,
       how long it stuck, every action it modified afterwards, and the running total it was worth. This
       is the "what did that Fear three rounds ago actually do" question, stated literally.
 - [x] **Filter the recap.** By actor, target, condition, action, and round range. Long fights are a wall

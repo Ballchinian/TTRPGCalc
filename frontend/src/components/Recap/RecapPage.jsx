@@ -9,6 +9,7 @@ import RecapToggleBar from "./RecapToggleBar";
 import SuppressedPercent from "./SuppressedPercent";
 import RecapFilterBar from "./RecapFilterBar";
 import ContributionTable from "./ContributionTable";
+import ConditionTrace from "./ConditionTrace";
 import { NO_FILTER, filterRecap, filterOptions, countActions, isFiltering } from "./recapFilter";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
@@ -26,6 +27,8 @@ function RecapPage() {
     const [filter, setFilter] = useState(NO_FILTER);
     //"rounds": the fight in order. "actors": the same recap totalled per combatant.
     const [view, setView] = useState("rounds");
+    //Instance key of the condition being followed, null when the trace is closed
+    const [tracedCondition, setTracedCondition] = useState(null);
 
     const recapHistory = useRecapStore(state => state.recapHistory);
     const droppedRounds = useRecapStore(state => state.droppedRounds);
@@ -98,7 +101,7 @@ function RecapPage() {
                         ? <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
                             {rounds.map(r => <RoundSummary key={r} round={r} actions={shownHistory[r]} toggles={toggles} />)}
                           </Accordion>
-                        : <ContributionTable recapHistory={shownHistory} />
+                        : <ContributionTable recapHistory={shownHistory} onTraceCondition={setTracedCondition} />
                     }
                     {toggles.luck && session.luckDelta !== null && (
                         <div className={`mt-3 text-center fw-semibold ${session.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
@@ -126,6 +129,14 @@ function RecapPage() {
                     )}
                   </>
             }
+
+            {/* Reads the unfiltered recap: following a condition means following it through the
+                whole fight, not through whatever narrowed the rows it was clicked from. */}
+            <ConditionTrace
+                recapHistory={recapHistory}
+                instanceKey={tracedCondition}
+                onHide={() => setTracedCondition(null)}
+            />
 
             <SaveBattleModal show={showSave} onHide={() => setShowSave(false)} onSaved={() => setShowSave(false)} />
         </div>

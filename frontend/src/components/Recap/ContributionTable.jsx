@@ -24,7 +24,7 @@ function conditionLine(cond) {
     Actor-first reading of the whole recap. One row per combatant, expanding to the conditions they
     applied and what each one was worth.
 */
-function ContributionTable({ recapHistory }) {
+function ContributionTable({ recapHistory, onTraceCondition }) {
     const [open, setOpen] = useState(() => new Set());
     const { actors, unattributed } = useMemo(() => contributionByActor(recapHistory), [recapHistory]);
 
@@ -79,8 +79,21 @@ function ContributionTable({ recapHistory }) {
                                     </tr>
                                 )}
 
+                                {expanded && actor.conditions.length > 0 && (
+                                    <tr style={conditionRowStyle}>
+                                        <td colSpan={COLUMNS.length + 2} className="text-muted ps-4">
+                                            Click a condition to follow it through the fight.
+                                        </td>
+                                    </tr>
+                                )}
+
                                 {expanded && actor.conditions.map(cond => (
-                                    <tr key={cond.key} style={conditionRowStyle}>
+                                    <tr
+                                        key={cond.key}
+                                        style={{ ...conditionRowStyle, ...rowStyle }}
+                                        onClick={() => onTraceCondition?.(cond.key)}
+                                        title="Follow this condition through the fight"
+                                    >
                                         <td className="ps-4 text-muted">
                                             <span className="text-capitalize text-warning-emphasis">
                                                 {cond.conditionName}{cond.level > 1 ? ` ${cond.level}` : ""}
