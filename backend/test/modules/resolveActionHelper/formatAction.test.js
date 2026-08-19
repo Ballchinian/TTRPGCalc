@@ -243,6 +243,26 @@ test("formatAction: a ranged weapon gets no ability modifier to damage", () => {
     assert.equal(dmg.number.modifier, 0);
 });
 
+test("formatAction: a melee weapon leaves its persistent rider without the Strength modifier", () => {
+    //PF2e adds no ability modifier to persistent damage, and the condition would burn at the
+    //inflated value every round of its duration
+    const flamingBlade = weapon({
+        outcomes: {
+            ...weapon().outcomes,
+            success: {
+                text: "hit",
+                effects: [
+                    damageEffect(1, 8, 1),
+                    { type: "damage", damageType: "fire", category: "persistent", number: { numRolled: 1, diceRolled: 6, modifier: 0 } },
+                ],
+            },
+        },
+    });
+    const effects = first("avg", actor(), [target()], flamingBlade).effects;
+    assert.equal(effects.find(e => e.damageType === "slashing").number.modifier, 4);
+    assert.equal(effects.find(e => e.category === "persistent").number.modifier, 0, "1d6 persistent, not 1d6+4");
+});
+
 test("formatAction: a striking rune adds weapon dice without touching the modifier", () => {
     const dmg = first("avg", actor(), [target()], weapon({ striking: 1 })).effects.find(e => e.type === "damage");
     assert.equal(dmg.number.numRolled, 2, "1d8 becomes 2d8");

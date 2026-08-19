@@ -148,6 +148,16 @@ describe("persistent damage", () => {
         expect(endRoundWith(weak).char.stats.currentHealth).toBe(32);
     });
 
+    test("adds weakness before subtracting resistance, clamping only at the end", () => {
+        //Matches applyDamageModifiers on the server; subtracting and clamping first would read 4 here
+        fixRoll(1);
+        const both = burning(3, {
+            resistances: [{ damageType: "fire", value: 5 }],
+            weaknesses: [{ damageType: "fire", value: 4 }],
+        });
+        expect(endRoundWith(both).char.stats.currentHealth).toBe(38);
+    });
+
     test("does nothing to an immune target", () => {
         fixRoll(1);
         const immune = burning(5, { immunities: ["fire"] });

@@ -95,9 +95,12 @@ export const useBattleStore = create(
                     if ((char.immunities ?? []).some(i => i.toLowerCase() === t)) return 0;
                     const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === t);
                     const wk  = (char.weaknesses  ?? []).find(w => w.damageType.toLowerCase() === t);
-                    let dmg = res ? Math.max(0, raw - res.value) : raw;
+                    //Weakness first, resistance second, one clamp at the end: subtracting first and
+                    //clamping there reads 3 damage against resistance 5 and weakness 4 as 4 rather than 2
+                    let dmg = raw;
                     if (wk) dmg += wk.value;
-                    return dmg;
+                    if (res) dmg -= res.value;
+                    return Math.max(0, dmg);
                 };
 
                 //Collected across all characters; accessible by processChar via closure

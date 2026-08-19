@@ -145,11 +145,13 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
         return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName }));
     };
 
-    //Inject the actor's STR modifier into damage effects for melee weapons (ranged get no str bonus to damage)
+    //Inject the actor's STR modifier into damage effects for melee weapons (ranged get no str bonus to damage).
+    //Persistent damage takes no ability modifier in PF2e, and the condition would carry the inflated
+    //value for its whole duration.
     function withStrMod(mod) {
         if (!mod || module.category !== "weapon") return module;
         const patchEffects = effects => effects.map(e =>
-            (e.type !== "damage" || e._critSpec || e._classRider) ? e : { ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + mod } }
+            (e.type !== "damage" || e._critSpec || e._classRider || e.category === "persistent") ? e : { ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + mod } }
         );
         return {
             ...module,
