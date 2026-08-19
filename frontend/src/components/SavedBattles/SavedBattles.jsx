@@ -4,7 +4,7 @@ import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-boots
 import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
+    comparisonWarnings, actorRows, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
@@ -148,6 +148,7 @@ function SavedBattles() {
     const conditionNames = comparison
         ? [...new Set(comparison.flatMap(b => Object.keys(b.summary.byCondition)))]
         : [];
+    const actors = comparison ? actorRows(comparison, baselineId) : [];
 
     //How a battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
     const describeModes = (summary) => {
@@ -160,14 +161,15 @@ function SavedBattles() {
             .join(", ");
     };
 
-    //One metric row: the baseline's figure, then every other battle's figure with its delta beneath
-    const metricRow = (label, read, indent = false) => {
-        const baseValue = read(baseline.summary);
+    //One metric row: the baseline's figure, then every other battle's figure with its delta beneath.
+    //`read` takes the whole battle so per-actor rows can read something other than the summary.
+    const metricRow = (key, label, read, indent = false) => {
+        const baseValue = read(baseline);
         return (
-            <tr key={label}>
+            <tr key={key}>
                 <td className={indent ? "ps-4" : undefined}>{label}</td>
                 {columns.map(b => {
-                    const value = read(b.summary);
+                    const value = read(b);
                     const diff = value - baseValue;
                     return (
                         <td key={b.id} className="text-end">
@@ -375,15 +377,28 @@ function SavedBattles() {
                                 })}
 
                                 <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Results</td></tr>
-                                {METRICS.map(m => metricRow(m.label, s => s[m.key] ?? 0))}
+                                {METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0))}
 
                                 <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage removed from the fight</td></tr>
-                                {PREVENTED_METRICS.map(m => metricRow(m.label, s => s[m.key] ?? 0, m.label.startsWith("...")))}
+                                {PREVENTED_METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, m.label.startsWith("...")))}
 
                                 {conditionNames.length > 0 && (
                                     <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage added per condition</td></tr>
                                 )}
-                                {conditionNames.map(cond => metricRow(cond, s => s.byCondition[cond] ?? 0, true))}
+                                {conditionNames.map(cond => metricRow(cond, cond, b => b.summary.byCondition[cond] ?? 0, true))}
+
+                                {actors.length > 0 && (
+                                    <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage dealt per actor</td></tr>
+                                )}
+                                {actors.map(a => metricRow(
+                                    a.key,
+                                    <span>
+                                        {a.name}
+                                        <span className="text-muted small ms-2">{a.side === "hero" ? "hero" : a.side === "foe" ? "foe" : "unplaced"}</span>
+                                    </span>,
+                                    b => a.damageByBattle[b.id] ?? 0,
+                                    true,
+                                ))}
                             </tbody>
                         </Table>
                     )}

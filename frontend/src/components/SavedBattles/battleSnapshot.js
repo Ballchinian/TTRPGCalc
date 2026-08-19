@@ -220,6 +220,43 @@ export function comparisonWarnings(battles = [], baselineId = null) {
     };
 }
 
+//Heroes above foes, then anything the parties could not place
+const sideRank = (side) => (side === "hero" ? 0 : side === "foe" ? 1 : 2);
+
+/*
+    One row per character for the compare table's per-actor section, unioned across every battle in the
+    set: { key, name, side, damageByBattle: { [battleId]: damage } }. A battle where that character
+    never acted simply has no entry, which reads as 0.
+
+    Rows are keyed on sourceID (the saved character a battle copy was made from) plus the display name,
+    not on the battle character's own id: that id is minted when the character is added to a fight, so
+    it never matches the same character in a second run. The name is part of the key so two copies of
+    one stat block ("Goblin" and "Goblin (2)") stay separate rows. An actor with no sourceID falls back
+    to its name alone, which is why two unrelated characters sharing a name merge into one row there.
+*/
+export function actorRows(battles = [], baselineId = null) {
+    const baseline = battles.find(b => b.id === baselineId) ?? battles[0] ?? null;
+    const rows = new Map();
+
+    battles.forEach(b => {
+        Object.values(b.summary.byActor ?? {}).forEach(a => {
+            const key = a.sourceId ? `${a.sourceId}:${a.name}` : `name:${a.name}`;
+            if (!rows.has(key)) rows.set(key, { key, name: a.name, side: a.side, damageByBattle: {} });
+            const row = rows.get(key);
+            row.damageByBattle[b.id] = (row.damageByBattle[b.id] ?? 0) + a.damage;
+            //The baseline names the row, so the control's labels are the ones read down the table
+            if (baseline && b.id === baseline.id) { row.name = a.name; row.side = a.side; }
+        });
+    });
+
+    return [...rows.values()].sort((x, y) => {
+        const bySide = sideRank(x.side) - sideRank(y.side);
+        if (bySide !== 0) return bySide;
+        const byDamage = (y.damageByBattle[baseline?.id] ?? 0) - (x.damageByBattle[baseline?.id] ?? 0);
+        return byDamage !== 0 ? byDamage : x.name.localeCompare(y.name);
+    });
+}
+
 //True when there's something worth saving (at least one combatant on either side).
 export function currentBattleHasContent() {
     const { parties } = useBattleStore.getState();
@@ -241,13 +278,13 @@ function resolveActor(entry, byId, byName) {
     if (entry.actorId) {
         const member = byId.get(entry.actorId);
         return member
-            ? { key: entry.actorId, id: entry.actorId, name: member.name, side: member.side, matched: true }
-            : { key: entry.actorId, id: entry.actorId, name, side: entry.actorSide ?? null, matched: false };
+            ? { key: entry.actorId, id: entry.actorId, sourceId: member.sourceId, name: member.name, side: member.side, matched: true }
+            : { key: entry.actorId, id: entry.actorId, sourceId: null, name, side: entry.actorSide ?? null, matched: false };
     }
     const member = byName.get(name);
     return member
-        ? { key: member.id ?? `name:${name}`, id: member.id ?? null, name, side: member.side, matched: true }
-        : { key: `name:${name}`, id: null, name, side: entry.actorSide ?? null, matched: false };
+        ? { key: member.id ?? `name:${name}`, id: member.id ?? null, sourceId: member.sourceId, name, side: member.side, matched: true }
+        : { key: `name:${name}`, id: null, sourceId: null, name, side: entry.actorSide ?? null, matched: false };
 }
 
 //Aggregates a recap history ({ [round]: [entries] }) into comparison metrics. Damage figures come
@@ -260,8 +297,11 @@ export function summarizeRecap(recap = {}, parties = null) {
     ["heroes", "foes"].forEach(key => {
         const side = key === "heroes" ? "hero" : "foe";
         (parties?.[key] ?? []).forEach(c => {
-            if (c.id) byId.set(c.id, { side, name: c.name });
-            byName.set(c.name, { side, id: c.id ?? null });
+            //sourceID is the character the battle copy was made from, and is the only id stable across
+            //battles: a battle character's own id is minted per add, so it never matches another battle
+            const member = { side, name: c.name, sourceId: c.sourceID ?? null, id: c.id ?? null };
+            if (c.id) byId.set(c.id, member);
+            byName.set(c.name, member);
         });
     });
     const hasParties = byId.size > 0 || byName.size > 0;
@@ -284,8 +324,8 @@ export function summarizeRecap(recap = {}, parties = null) {
         preventedByDebuffs: 0,
         addedByWeakness: 0,
         kills: 0,
-        //actorId (or "name:<name>" for a recap with no ids) -> { id, name, side, damage }. Keyed on
-        //identity rather than name so two characters sharing a display name never merge into one row.
+        //actorId (or "name:<name>" for a recap with no ids) -> { id, sourceId, name, side, damage }.
+        //Keyed on identity rather than name so two characters sharing a display name never merge.
         byActor: {},
         //Actors the saved parties do not account for. Their damage is still in the totals, so the
         //comparison stays honest, but the side split for them cannot be trusted.
@@ -306,7 +346,7 @@ export function summarizeRecap(recap = {}, parties = null) {
             else if (actor.side === "foe") summary.foeDamage += dmg;
             summary.offGuardDamage += e.totalOffGuardGain ?? 0;
             if (!summary.byActor[actor.key]) {
-                summary.byActor[actor.key] = { id: actor.id, name: actor.name, side: actor.side, damage: 0 };
+                summary.byActor[actor.key] = { id: actor.id, sourceId: actor.sourceId, name: actor.name, side: actor.side, damage: 0 };
             }
             summary.byActor[actor.key].damage += dmg;
             if (hasParties && !actor.matched && !summary.unmatchedActors.some(u => u.key === actor.key)) {

@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, actorRows, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -273,9 +273,15 @@ describe("summarizeRecap totals", () => {
             2: [entry("Ezren", { totalDamage: 5 })],
         }, parties);
         expect(s.byActor).toEqual({
-            h1: { id: "h1", name: "Ezren", side: "hero", damage: 17 },
-            h2: { id: "h2", name: "Valeros", side: "hero", damage: 8 },
+            h1: { id: "h1", sourceId: null, name: "Ezren", side: "hero", damage: 17 },
+            h2: { id: "h2", sourceId: null, name: "Valeros", side: "hero", damage: 8 },
         });
+    });
+
+    test("carries the source character through so an actor can be matched across battles", () => {
+        const withSource = { heroes: [{ id: "h1", sourceID: "char-ezren", name: "Ezren", level: 5 }], foes: [] };
+        const s = summarizeRecap({ 1: [{ actorId: "h1", actorName: "Ezren", totalDamage: 9 }] }, withSource);
+        expect(s.byActor.h1.sourceId).toBe("char-ezren");
     });
 
     test("totals each condition's contribution across the whole fight", () => {
@@ -396,5 +402,68 @@ describe("comparisonWarnings", () => {
         ], "a");
         expect(w.unmatched.map(b => b.id)).toEqual(["a"]);
         expect(w.migrationNotes.map(b => b.id)).toEqual(["b"]);
+    });
+});
+
+describe("actorRows", () => {
+    //Two runs of one encounter: the same source characters, but battle ids minted afresh each time
+    const actor = (id, sourceId, name, side, damage) => ({ id, sourceId, name, side, damage });
+    const battle = (id, actors) => ({ id, name: id, summary: { byActor: Object.fromEntries(actors.map(a => [a.id, a])) } });
+
+    test("matches a character across battles on its source, not on its battle id", () => {
+        const rows = actorRows([
+            battle("A", [actor("ezren-1", "src-ezren", "Ezren", "hero", 30)]),
+            battle("B", [actor("ezren-2", "src-ezren", "Ezren", "hero", 42)]),
+        ], "A");
+        expect(rows).toHaveLength(1);
+        expect(rows[0].damageByBattle).toEqual({ A: 30, B: 42 });
+    });
+
+    test("leaves a battle the character never acted in with no figure, which reads as zero", () => {
+        const rows = actorRows([
+            battle("A", [actor("v-1", "src-valeros", "Valeros", "hero", 12)]),
+            battle("B", []),
+        ], "A");
+        expect(rows[0].damageByBattle).toEqual({ A: 12 });
+        expect(rows[0].damageByBattle.B).toBeUndefined();
+    });
+
+    test("keeps two copies of one stat block apart", () => {
+        //Both goblins share a sourceID, so only the display name separates them
+        const rows = actorRows([
+            battle("A", [
+                actor("g-1", "src-goblin", "Goblin", "foe", 8),
+                actor("g-2", "src-goblin", "Goblin (2)", "foe", 5),
+            ]),
+        ], "A");
+        expect(rows.map(r => r.name)).toEqual(["Goblin", "Goblin (2)"]);
+    });
+
+    test("falls back to the name for an actor with no source character", () => {
+        const rows = actorRows([
+            battle("A", [actor("x-1", null, "Homebrew", "foe", 4)]),
+            battle("B", [actor("x-2", null, "Homebrew", "foe", 6)]),
+        ], "A");
+        expect(rows).toHaveLength(1);
+        expect(rows[0].damageByBattle).toEqual({ A: 4, B: 6 });
+    });
+
+    test("orders heroes above foes, then by what they did in the baseline", () => {
+        const rows = actorRows([
+            battle("A", [
+                actor("g-1", "src-goblin", "Goblin", "foe", 20),
+                actor("e-1", "src-ezren", "Ezren", "hero", 10),
+                actor("v-1", "src-valeros", "Valeros", "hero", 35),
+            ]),
+        ], "A");
+        expect(rows.map(r => r.name)).toEqual(["Valeros", "Ezren", "Goblin"]);
+    });
+
+    test("orders by the chosen baseline, not by the first battle in the set", () => {
+        const rows = actorRows([
+            battle("A", [actor("e-1", "src-ezren", "Ezren", "hero", 50), actor("v-1", "src-valeros", "Valeros", "hero", 10)]),
+            battle("B", [actor("e-2", "src-ezren", "Ezren", "hero", 5), actor("v-2", "src-valeros", "Valeros", "hero", 60)]),
+        ], "B");
+        expect(rows.map(r => r.name)).toEqual(["Valeros", "Ezren"]);
     });
 });

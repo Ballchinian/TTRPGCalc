@@ -114,7 +114,7 @@ Do these first. Several later items are impossible without them.
       whatever is in progress with no warning and no prompt to save first, and there is no "duplicate"
       or "branch from round N". Add duplicate, and add a guard on load when the current battle has
       unsaved actions.
-- [ ] **Show `byActor` in the compare table.** `summarizeRecap` already builds a per-actor damage map
+- [x] **Show `byActor` in the compare table.** `summarizeRecap` already builds a per-actor damage map
       and SavedBattles.jsx never renders it. Per-actor rows are the most useful part of a comparison
       and the data is sitting there unused.
 - [ ] **Normalise the metrics.** A three round battle and a six round battle are compared on raw
