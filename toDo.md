@@ -161,7 +161,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Surface the 20 round cap.** recapStore silently drops the oldest round past 20. A long fight
       loses its early rounds, which are exactly the rounds a debuff question is usually about. Warn, or
       raise the cap and manage size properly.
-- [ ] **Explain suppressed percentages in place.** Percentages are hidden outside `avg` mode by design
+- [x] **Explain suppressed percentages in place.** Percentages are hidden outside `avg` mode by design
       (RoundSummary.jsx), but the row just goes missing with no note saying why.
 - [x] **Fix the crit spec attachment assumption.** `appendCritSpec` attaches to the last entry of the
       round on the assumption that prompts always resolve immediately after their action. Attach by

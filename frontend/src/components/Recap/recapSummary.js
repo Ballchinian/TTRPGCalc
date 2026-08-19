@@ -15,6 +15,15 @@ export function allEntries(recapHistory) {
 }
 
 /*
+    Whether every action here was resolved on expected values. A percentage of total damage compares
+    against expected damage, so rolled or chosen outcomes have no share to quote and the recap says
+    so in place rather than dropping the number (see SuppressedPercent).
+*/
+export function isExpectedValueOnly(entries = []) {
+    return entries.every(e => (e.targets ?? []).every(t => !t.outcomeKey));
+}
+
+/*
     Session totals. luckDelta and offGuardGain stay null rather than 0 when nothing in the fight
     produced them, so the UI can leave the row out instead of claiming a real zero.
 */
@@ -42,6 +51,7 @@ export function summarizeSession(recapHistory) {
 
     return {
         rounds,
+        avgOnly: isExpectedValueOnly(entries),
         roundCount: rounds.length,
         actionCount: entries.length,
         totalDamage,

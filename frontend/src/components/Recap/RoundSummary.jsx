@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Accordion, OverlayTrigger, Tooltip } from "react-bootstrap";
 import { OUTCOME_LABELS } from "../../data/outcomeDefs";
+import SuppressedPercent from "./SuppressedPercent";
 
 //Static style for the inline condition-impact tooltip underline
 const dottedUnderline = { borderBottom: "1px dotted rgba(200,200,255,0.6)", cursor: "help" };
@@ -296,6 +297,7 @@ export function RoundSummary({ round, actions, toggles }) {
                                 {toggles.offGuard && offGuardGain > 0 && (
                                     <div className="text-muted ps-2">
                                         off-guard: +{offGuardGain} dmg{ogPct !== null ? ` (+${ogPct}%)` : ""}
+                                        {ogPct === null && <SuppressedPercent />}
                                     </div>
                                 )}
                                 {toggles.luck && data.luckDelta !== null && (

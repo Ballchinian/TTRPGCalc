@@ -6,6 +6,7 @@ import { useBattleStore } from "../../store/battleStore";
 import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
 import { RoundSummary } from "./RoundSummary";
 import RecapToggleBar from "./RecapToggleBar";
+import SuppressedPercent from "./SuppressedPercent";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
 
@@ -76,7 +77,9 @@ function RecapPage() {
                     )}
                     {toggles.offGuard && session.offGuardGain !== null && (
                         <div className="mt-2 text-center fw-semibold text-muted">
-                            off-guard: +{session.offGuardGain} dmg{totalDamage > 0 ? ` (+${Math.round((session.offGuardGain / totalDamage) * 100)}%)` : ""}
+                            off-guard: +{session.offGuardGain} dmg
+                            {session.avgOnly && totalDamage > 0 && ` (+${Math.round((session.offGuardGain / totalDamage) * 100)}%)`}
+                            {!session.avgOnly && <SuppressedPercent />}
                         </div>
                     )}
                     {toggles.buffs && session.conditionBreakdown.length > 0 && (
