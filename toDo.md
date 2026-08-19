@@ -122,7 +122,7 @@ Do these first. Several later items are impossible without them.
       build do more" is answerable when the fights ran different lengths.
 - [x] **Compare more than two, and compare against a baseline.** Fix one battle as the control and show
       every other as a delta against it. Two-at-a-time forces repeated manual pairing.
-- [ ] **Preview a battle before loading it.** The list shows name and date only
+- [x] **Preview a battle before loading it.** The list shows name and date only
       (frontend/src/components/SavedBattles/SavedBattles.jsx). Add rounds, participants, total damage,
       dice mode, and the top condition, so a battle can be identified without loading it and destroying
       the current one.

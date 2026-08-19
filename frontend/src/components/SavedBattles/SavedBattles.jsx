@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-bootstrap";
 import {
@@ -7,7 +7,8 @@ import {
 } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, actorRows, rescaleMetric, METRIC_VIEWS, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
+    comparisonWarnings, actorRows, rescaleMetric, previewBattle, describeDiceModes,
+    METRIC_VIEWS, COMPARABILITY_SETTINGS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
@@ -43,6 +44,44 @@ const PREVENTED_METRICS = [
     { key: "addedByWeakness", label: "Extra damage from weakness" },
 ];
 
+//A party as a readable line, trimmed so a six-strong side does not wrap the list open
+const namesLine = (names) => {
+    if (names.length === 0) return "nobody";
+    if (names.length <= 4) return names.join(", ");
+    return `${names.slice(0, 4).join(", ")} and ${names.length - 4} more`;
+};
+
+//The expanded row under a battle: loading, the reason it cannot be read, or what is in it
+function renderPreview(state) {
+    if (!state || state.loading) return <Spinner animation="border" size="sm" />;
+    if (state.error) return <span className="text-warning small">{state.error}</span>;
+
+    const p = state.data;
+    return (
+        <div className="small">
+            <Row className="g-2">
+                <Col xs={6} md={3}><span className="text-muted">Rounds</span><div>{p.rounds}</div></Col>
+                <Col xs={6} md={3}><span className="text-muted">Actions</span><div>{p.actions}</div></Col>
+                <Col xs={6} md={3}><span className="text-muted">Total damage</span><div>{p.totalDamage}</div></Col>
+                <Col xs={6} md={3}><span className="text-muted">Resolved as</span><div>{p.diceModes}</div></Col>
+                <Col xs={12} md={6}><span className="text-muted">Heroes</span><div>{namesLine(p.heroes)}</div></Col>
+                <Col xs={12} md={6}><span className="text-muted">Foes</span><div>{namesLine(p.foes)}</div></Col>
+                <Col xs={12}>
+                    <span className="text-muted">Biggest condition</span>
+                    <div>
+                        {p.topCondition
+                            ? <span className="text-capitalize">{p.topCondition.name} ({p.topCondition.damage} damage)</span>
+                            : "no condition moved any damage"}
+                    </div>
+                </Col>
+            </Row>
+            {p.notes.length > 0 && (
+                <div className="text-warning mt-2">{p.notes.map(n => <div key={n}>{n}</div>)}</div>
+            )}
+        </div>
+    );
+}
+
 const GAIN = "#5fbf6b";
 const LOSS = "var(--app-danger)";
 
@@ -63,6 +102,10 @@ function SavedBattles() {
     //battle currently in progress.
     const [editing, setEditing] = useState(null);
     const [editFields, setEditFields] = useState({ name: "", notes: "", tags: "" });
+    //Previews are fetched the first time a row is expanded and kept after that:
+    //{ [id]: { loading, error, data } }
+    const [previews, setPreviews] = useState({});
+    const [expanded, setExpanded] = useState([]);
 
     //Detach the loaded-battle tag if the slot it points at gets deleted, so a later Save won't try to
     //overwrite a battle that no longer exists.
@@ -126,6 +169,29 @@ function SavedBattles() {
             setError(err.message);
         } finally {
             setBusy(false);
+        }
+    };
+
+    /*
+        Expanding a row reads enough of the battle to recognise it without loading it over whatever is
+        in progress. The fetch happens once per battle and the result is kept, so collapsing and
+        reopening a row costs nothing.
+    */
+    const toggleExpanded = async (id) => {
+        if (expanded.includes(id)) { setExpanded(ids => ids.filter(x => x !== id)); return; }
+        setExpanded(ids => [...ids, id]);
+        if (previews[id]) return;
+
+        setPreviews(p => ({ ...p, [id]: { loading: true } }));
+        try {
+            const battle = await getSavedBattle(id);
+            const preview = previewBattle(battle.data);
+            setPreviews(p => ({
+                ...p,
+                [id]: preview.ok ? { data: preview } : { error: preview.reason },
+            }));
+        } catch (err) {
+            setPreviews(p => ({ ...p, [id]: { error: err.message } }));
         }
     };
 
@@ -201,17 +267,6 @@ function SavedBattles() {
         ? new Set(comparison.map(b => b.summary.rounds)).size > 1 || new Set(comparison.map(b => b.summary.actions)).size > 1
         : false;
 
-    //How a battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
-    const describeModes = (summary) => {
-        const used = Object.entries(summary.byDiceMode ?? {});
-        if (used.length === 0) return "no actions";
-        if (used.length === 1) return DICE_MODE_LABELS[used[0][0]] ?? used[0][0];
-        return used
-            .sort((x, y) => y[1] - x[1])
-            .map(([mode, count]) => `${DICE_MODE_LABELS[mode] ?? mode} (${count})`)
-            .join(", ");
-    };
-
     //A figure rescaled for the current view, or null where that view cannot express it
     const scaled = (battle, read, kind) => rescaleMetric(read(battle), view, battle.summary, kind);
 
@@ -279,7 +334,8 @@ function SavedBattles() {
                             </thead>
                             <tbody>
                                 {battles.map(b => (
-                                    <tr key={b._id}>
+                                    <Fragment key={b._id}>
+                                    <tr>
                                         <td>
                                             <Form.Check
                                                 type="checkbox"
@@ -290,7 +346,19 @@ function SavedBattles() {
                                             />
                                         </td>
                                         <td>
-                                            <div>{b.name}</div>
+                                            <div>
+                                                <Button
+                                                    size="sm"
+                                                    variant="link"
+                                                    className="p-0 me-2 text-decoration-none"
+                                                    aria-expanded={expanded.includes(b._id)}
+                                                    aria-label={`Preview ${b.name}`}
+                                                    onClick={() => toggleExpanded(b._id)}
+                                                >
+                                                    {expanded.includes(b._id) ? "-" : "+"}
+                                                </Button>
+                                                {b.name}
+                                            </div>
                                             {b.notes && <div className="text-muted small">{b.notes}</div>}
                                             {(b.tags ?? []).length > 0 && (
                                                 <div className="mt-1 d-flex flex-wrap gap-1">
@@ -305,6 +373,14 @@ function SavedBattles() {
                                             <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => setPendingDelete(b)}>Delete</Button>
                                         </td>
                                     </tr>
+                                    {expanded.includes(b._id) && (
+                                        <tr>
+                                            <td colSpan={4} className="bg-black bg-opacity-25">
+                                                {renderPreview(previews[b._id])}
+                                            </td>
+                                        </tr>
+                                    )}
+                                    </Fragment>
                                 ))}
                             </tbody>
                         </Table>
@@ -377,7 +453,7 @@ function SavedBattles() {
                         <div className="alert alert-danger py-2 mt-3 mb-0 small">
                             {warnings.mixedMode.map(b => (
                                 <div key={b.id}>
-                                    <strong>{b.name}</strong> switched dice mode part-way through ({describeModes(b.summary)}),
+                                    <strong>{b.name}</strong> switched dice mode part-way through ({describeDiceModes(b.summary)}),
                                     so its own totals mix expected values with single rolls.
                                 </div>
                             ))}
@@ -462,7 +538,7 @@ function SavedBattles() {
                                 )}
                                 <tr>
                                     <td className="text-muted small">Resolved as</td>
-                                    {columns.map(b => <td key={b.id} className="text-end small">{describeModes(b.summary)}</td>)}
+                                    {columns.map(b => <td key={b.id} className="text-end small">{describeDiceModes(b.summary)}</td>)}
                                 </tr>
                                 {COMPARABILITY_SETTINGS.filter(s => s.key !== "diceMode").map(s => {
                                     const baseValue = s.format(baseline.settings?.[s.key]);

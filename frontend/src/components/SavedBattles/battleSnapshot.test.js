@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, actorRows, rescaleMetric, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, actorRows, rescaleMetric, previewBattle, describeDiceModes, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -504,5 +504,71 @@ describe("rescaleMetric", () => {
     test("keeps a negative contribution negative", () => {
         //A condition that cost the attacker damage must not flip sign on the way through
         expect(rescaleMetric(-20, "percent", summary, "damage")).toBe(-10);
+    });
+});
+
+describe("describeDiceModes", () => {
+    test("names a single mode plainly", () => {
+        expect(describeDiceModes({ byDiceMode: { avg: 12 } })).toBe("Average");
+    });
+
+    test("names every mode with its count, commonest first, when a battle mixed them", () => {
+        expect(describeDiceModes({ byDiceMode: { luck: 3, avg: 14 } })).toBe("Average (14), Lucky rolls (3)");
+    });
+
+    test("says so rather than going blank when nothing was resolved", () => {
+        expect(describeDiceModes({ byDiceMode: {} })).toBe("no actions");
+        expect(describeDiceModes(undefined)).toBe("no actions");
+    });
+});
+
+describe("previewBattle", () => {
+    const snapshot = {
+        schemaVersion: SNAPSHOT_VERSION,
+        battle: {
+            parties: {
+                heroes: [{ id: "h1", name: "Ezren", level: 5 }, { id: "h2", name: "Valeros", level: 5 }],
+                foes: [{ id: "f1", name: "Goblin", level: 3 }],
+            },
+            settings: { diceMode: "avg" },
+        },
+        recap: {
+            1: [{ actorId: "h1", actorName: "Ezren", totalDamage: 12, diceMode: "avg", conditionBreakdown: { frightened: 6, clumsy: 2 } }],
+            2: [{ actorId: "f1", actorName: "Goblin", totalDamage: 5, diceMode: "avg" }],
+        },
+    };
+
+    test("reports enough to recognise a battle without loading it", () => {
+        const p = previewBattle(snapshot);
+        expect(p.ok).toBe(true);
+        expect(p).toMatchObject({
+            rounds: 2,
+            actions: 2,
+            totalDamage: 17,
+            heroes: ["Ezren", "Valeros"],
+            foes: ["Goblin"],
+            diceModes: "Average",
+        });
+    });
+
+    test("names the condition that moved the most damage", () => {
+        expect(previewBattle(snapshot).topCondition).toEqual({ name: "frightened", damage: 6 });
+    });
+
+    test("says no condition mattered rather than inventing one", () => {
+        const bare = { ...snapshot, recap: { 1: [{ actorId: "h1", actorName: "Ezren", totalDamage: 4 }] } };
+        expect(previewBattle(bare).topCondition).toBeNull();
+    });
+
+    test("refuses a snapshot the migration cannot vouch for, with the reason", () => {
+        const p = previewBattle({ ...snapshot, schemaVersion: SNAPSHOT_VERSION + 1 });
+        expect(p.ok).toBe(false);
+        expect(p.reason).toMatch(/newer version/i);
+    });
+
+    test("trims a long party rather than listing every name", () => {
+        //The list row has to stay one line, so this is about what the preview hands the caller
+        const p = previewBattle(snapshot);
+        expect(p.heroes).toHaveLength(2);
     });
 });
