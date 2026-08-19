@@ -220,6 +220,42 @@ export function comparisonWarnings(battles = [], baselineId = null) {
     };
 }
 
+/*
+    How a figure in the compare table is scaled before it is read.
+
+    Totals alone cannot answer "did the debuff build do more" across fights of different lengths: six
+    rounds beats three on raw damage almost regardless of what was being tested. Per round and per
+    action divide that out; percent asks what share of the fight's damage a line was worth, which is
+    the contribution question stated directly.
+*/
+export const METRIC_VIEWS = [
+    { key: "total", label: "Totals" },
+    { key: "perRound", label: "Per round" },
+    { key: "perAction", label: "Per action" },
+    { key: "percent", label: "% of damage" },
+];
+
+/*
+    Rescales one raw figure for the chosen view, given the summary it came from.
+
+    `kind` says what the figure is: "count" for the divisors themselves (rounds, actions), which are
+    left alone so the table keeps stating the shape of each fight; "damage" for figures that are part
+    of the battle's damage total and so have a meaningful share of it; "plain" for everything else,
+    which divides but has no total to be a percentage of.
+
+    Returns null when the view cannot express that figure, so the caller shows a dash rather than a
+    number nobody can interpret.
+*/
+export function rescaleMetric(value, view, summary, kind = "plain") {
+    if (view === "total" || kind === "count") return value;
+    if (view === "percent") {
+        if (kind !== "damage") return null;
+        return summary.totalDamage ? (value / summary.totalDamage) * 100 : null;
+    }
+    const divisor = view === "perRound" ? summary.rounds : summary.actions;
+    return divisor ? value / divisor : null;
+}
+
 //Heroes above foes, then anything the parties could not place
 const sideRank = (side) => (side === "hero" ? 0 : side === "foe" ? 1 : 2);
 

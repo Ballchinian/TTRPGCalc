@@ -4,23 +4,29 @@ import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-boots
 import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, actorRows, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
+    comparisonWarnings, actorRows, rescaleMetric, METRIC_VIEWS, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
 
-//The headline metrics shown for each battle in the compare view
+/*
+    The headline metrics shown for each battle in the compare view. `kind` decides how each one
+    responds to the view selector (see rescaleMetric): "count" is a divisor and never rescales,
+    "damage" is part of the battle's damage total and so has a share of it, "plain" divides but has
+    no total to be a percentage of. Off-guard is plain because it never landed: it is a hypothetical
+    gain sitting outside totalDamage, so a share of that total would overstate it.
+*/
 const METRICS = [
-    { key: "rounds", label: "Rounds" },
-    { key: "actions", label: "Actions taken" },
-    { key: "totalDamage", label: "Total damage (both sides)" },
-    { key: "heroDamage", label: "Hero party damage" },
-    { key: "foeDamage", label: "Foe party damage" },
-    { key: "conditionDamage", label: "Damage added by conditions" },
-    { key: "offGuardDamage", label: "Off-guard contribution" },
-    { key: "critSpecDamage", label: "Crit-spec damage" },
-    { key: "kills", label: "Kills" },
+    { key: "rounds", label: "Rounds", kind: "count" },
+    { key: "actions", label: "Actions taken", kind: "count" },
+    { key: "totalDamage", label: "Total damage (both sides)", kind: "damage" },
+    { key: "heroDamage", label: "Hero party damage", kind: "damage" },
+    { key: "foeDamage", label: "Foe party damage", kind: "damage" },
+    { key: "conditionDamage", label: "Damage added by conditions", kind: "damage" },
+    { key: "offGuardDamage", label: "Off-guard contribution", kind: "plain" },
+    { key: "critSpecDamage", label: "Crit-spec damage", kind: "damage" },
+    { key: "kills", label: "Kills", kind: "plain" },
 ];
 
 //Damage that never landed, split by what stopped it. Separate from METRICS because these measure the
@@ -36,6 +42,10 @@ const PREVENTED_METRICS = [
 
 const GAIN = "#5fbf6b";
 const LOSS = "var(--app-danger)";
+
+//Whole numbers stay whole; anything a division produced gets one decimal, which is as much precision
+//as a damage figure carries
+const fmtNum = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 function SavedBattles() {
     const navigate = useNavigate();
@@ -60,6 +70,8 @@ function SavedBattles() {
     const [comparison, setComparison] = useState(null); //[{ id, name, summary, notes, settings, parties }]
     const [baselineId, setBaselineId] = useState("");
     const [comparing, setComparing] = useState(false);
+    //Which scaling the figures are read at: raw totals, per round, per action, or share of damage
+    const [view, setView] = useState("total");
 
     const refresh = useCallback(async () => {
         setLoading(true);
@@ -149,6 +161,10 @@ function SavedBattles() {
         ? [...new Set(comparison.flatMap(b => Object.keys(b.summary.byCondition)))]
         : [];
     const actors = comparison ? actorRows(comparison, baselineId) : [];
+    //Totals quietly favour the longer fight, so say so rather than letting the table imply otherwise
+    const lengthsDiffer = comparison
+        ? new Set(comparison.map(b => b.summary.rounds)).size > 1 || new Set(comparison.map(b => b.summary.actions)).size > 1
+        : false;
 
     //How a battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
     const describeModes = (summary) => {
@@ -161,22 +177,33 @@ function SavedBattles() {
             .join(", ");
     };
 
-    //One metric row: the baseline's figure, then every other battle's figure with its delta beneath.
-    //`read` takes the whole battle so per-actor rows can read something other than the summary.
-    const metricRow = (key, label, read, indent = false) => {
-        const baseValue = read(baseline);
+    //A figure rescaled for the current view, or null where that view cannot express it
+    const scaled = (battle, read, kind) => rescaleMetric(read(battle), view, battle.summary, kind);
+
+    //Suffix on the value; deltas in percent view are differences of shares, so they read as points
+    const unit = view === "percent" ? "%" : "";
+    const deltaUnit = view === "percent" ? " pts" : "";
+
+    /*
+        One metric row: the baseline's figure, then every other battle's figure with its delta against
+        the baseline beneath. `read` takes the whole battle rather than its summary so per-actor rows
+        can read from somewhere other than the summary.
+    */
+    const metricRow = (key, label, read, kind, indent = false) => {
+        const baseValue = scaled(baseline, read, kind);
         return (
             <tr key={key}>
                 <td className={indent ? "ps-4" : undefined}>{label}</td>
                 {columns.map(b => {
-                    const value = read(b);
-                    const diff = value - baseValue;
+                    const value = scaled(b, read, kind);
+                    if (value === null) return <td key={b.id} className="text-end text-muted">-</td>;
+                    const diff = baseValue === null ? null : value - baseValue;
                     return (
                         <td key={b.id} className="text-end">
-                            {value}
-                            {b.id !== baseline.id && (
+                            {fmtNum(value)}{unit}
+                            {b.id !== baseline.id && diff !== null && (
                                 <div className="small" style={{ color: diff > 0 ? GAIN : diff < 0 ? LOSS : undefined }}>
-                                    {diff > 0 ? "+" : ""}{diff}
+                                    {diff > 0 ? "+" : ""}{fmtNum(diff)}{deltaUnit}
                                 </div>
                             )}
                         </td>
@@ -268,7 +295,20 @@ function SavedBattles() {
                                     {comparison.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                                 </Form.Select>
                             </Col>
+                            <Col xs={12} md={6}>
+                                <Form.Label className="small text-muted mb-1">Read figures as</Form.Label>
+                                <Form.Select value={view} onChange={e => setView(e.target.value)}>
+                                    {METRIC_VIEWS.map(v => <option key={v.key} value={v.key}>{v.label}</option>)}
+                                </Form.Select>
+                            </Col>
                         </Row>
+                    )}
+
+                    {warnings && lengthsDiffer && view === "total" && (
+                        <div className="alert alert-info py-2 mt-3 mb-0 small">
+                            These fights did not run the same number of rounds or actions, so the totals below
+                            partly measure length. Read them per round or per action to take that out.
+                        </div>
                     )}
 
                     {warnings && warnings.invalidating.length > 0 && (
@@ -377,15 +417,15 @@ function SavedBattles() {
                                 })}
 
                                 <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Results</td></tr>
-                                {METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0))}
+                                {METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, m.kind))}
 
                                 <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage removed from the fight</td></tr>
-                                {PREVENTED_METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, m.label.startsWith("...")))}
+                                {PREVENTED_METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, "plain", m.label.startsWith("...")))}
 
                                 {conditionNames.length > 0 && (
                                     <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage added per condition</td></tr>
                                 )}
-                                {conditionNames.map(cond => metricRow(cond, cond, b => b.summary.byCondition[cond] ?? 0, true))}
+                                {conditionNames.map(cond => metricRow(cond, cond, b => b.summary.byCondition[cond] ?? 0, "damage", true))}
 
                                 {actors.length > 0 && (
                                     <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage dealt per actor</td></tr>
@@ -397,6 +437,7 @@ function SavedBattles() {
                                         <span className="text-muted small ms-2">{a.side === "hero" ? "hero" : a.side === "foe" ? "foe" : "unplaced"}</span>
                                     </span>,
                                     b => a.damageByBattle[b.id] ?? 0,
+                                    "damage",
                                     true,
                                 ))}
                             </tbody>

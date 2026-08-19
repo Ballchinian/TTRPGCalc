@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, actorRows, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, actorRows, rescaleMetric, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -465,5 +465,44 @@ describe("actorRows", () => {
             battle("B", [actor("e-2", "src-ezren", "Ezren", "hero", 5), actor("v-2", "src-valeros", "Valeros", "hero", 60)]),
         ], "B");
         expect(rows.map(r => r.name)).toEqual(["Valeros", "Ezren"]);
+    });
+});
+
+describe("rescaleMetric", () => {
+    const summary = { rounds: 4, actions: 20, totalDamage: 200 };
+
+    test("leaves raw totals alone", () => {
+        expect(rescaleMetric(50, "total", summary, "damage")).toBe(50);
+    });
+
+    test("divides by rounds and by actions", () => {
+        expect(rescaleMetric(50, "perRound", summary, "damage")).toBe(12.5);
+        expect(rescaleMetric(50, "perAction", summary, "damage")).toBe(2.5);
+    });
+
+    test("reads a damage figure as its share of the battle's damage", () => {
+        expect(rescaleMetric(50, "percent", summary, "damage")).toBe(25);
+    });
+
+    test("never rescales the divisors themselves", () => {
+        //Rounds per round is 1 and rounds as a percentage of damage is meaningless, so both stay raw
+        expect(rescaleMetric(4, "perRound", summary, "count")).toBe(4);
+        expect(rescaleMetric(4, "percent", summary, "count")).toBe(4);
+    });
+
+    test("refuses a percentage for a figure that is not part of the damage total", () => {
+        expect(rescaleMetric(3, "percent", summary, "plain")).toBeNull();
+    });
+
+    test("refuses to divide by zero rather than reporting infinity", () => {
+        const empty = { rounds: 0, actions: 0, totalDamage: 0 };
+        expect(rescaleMetric(5, "perRound", empty, "damage")).toBeNull();
+        expect(rescaleMetric(5, "perAction", empty, "damage")).toBeNull();
+        expect(rescaleMetric(5, "percent", empty, "damage")).toBeNull();
+    });
+
+    test("keeps a negative contribution negative", () => {
+        //A condition that cost the attacker damage must not flip sign on the way through
+        expect(rescaleMetric(-20, "percent", summary, "damage")).toBe(-10);
     });
 });
