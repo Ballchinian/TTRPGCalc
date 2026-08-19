@@ -126,6 +126,29 @@ export function restoreBattle(rawData, loaded = null) {
 
 export const DICE_MODE_LABELS = { avg: "Average", luck: "Lucky rolls", choose: "Chosen outcomes" };
 
+//Average level of a side, or null when the battle has nobody on it
+function averageLevel(party = []) {
+    if (party.length === 0) return null;
+    return party.reduce((sum, c) => sum + (c.level ?? 1), 0) / party.length;
+}
+
+/*
+    Level gap between the two battles, per side. Two encounters fought at different levels produce
+    damage totals that cannot be read against each other, and nothing else in the comparison would
+    reveal it. Returns [] when both sides line up or a battle has no parties to measure.
+*/
+export function compareLevels(partiesA, partiesB, tolerance = 1) {
+    return ["heroes", "foes"]
+        .map(side => ({ side, a: averageLevel(partiesA?.[side]), b: averageLevel(partiesB?.[side]) }))
+        .filter(({ a, b }) => a !== null && b !== null && Math.abs(a - b) > tolerance)
+        .map(({ side, a, b }) => ({
+            side: side === "heroes" ? "Heroes" : "Foes",
+            a: Math.round(a * 10) / 10,
+            b: Math.round(b * 10) / 10,
+            gap: Math.round(Math.abs(a - b) * 10) / 10,
+        }));
+}
+
 /*
     Settings that decide whether two battles can be put in the same table.
 

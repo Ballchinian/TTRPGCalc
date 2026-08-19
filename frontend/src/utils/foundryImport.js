@@ -98,6 +98,7 @@ export function parseFoundry(payload, options = {}) {
 
     return {
         characterName: actor.name || "Imported Character",
+        level,
         flatStats,
         weapons: [], //Foundry weapon items carry runes/traits we don't map yet - add the arsenal manually for now
         resistances: mapDmgList(system.attributes?.resistances),

@@ -4,7 +4,7 @@ import { Card, Button, Form, Table, Spinner, Row, Col } from "react-bootstrap";
 import { listSavedBattles, getSavedBattle, deleteSavedBattle } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    compareSettings, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
+    compareSettings, compareLevels, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
@@ -101,8 +101,8 @@ function SavedBattles() {
                 return;
             }
             setComparison({
-                a: { name: a.name, summary: summarizeRecap(ma.data?.recap, ma.data?.battle?.parties), notes: ma.notes, settings: ma.data?.battle?.settings ?? {} },
-                b: { name: b.name, summary: summarizeRecap(mb.data?.recap, mb.data?.battle?.parties), notes: mb.notes, settings: mb.data?.battle?.settings ?? {} },
+                a: { name: a.name, summary: summarizeRecap(ma.data?.recap, ma.data?.battle?.parties), notes: ma.notes, settings: ma.data?.battle?.settings ?? {}, parties: ma.data?.battle?.parties ?? null },
+                b: { name: b.name, summary: summarizeRecap(mb.data?.recap, mb.data?.battle?.parties), notes: mb.notes, settings: mb.data?.battle?.settings ?? {}, parties: mb.data?.battle?.parties ?? null },
             });
         } catch (err) {
             setError(err.message);
@@ -121,6 +121,7 @@ function SavedBattles() {
     const mixedMode = comparison
         ? [comparison.a, comparison.b].filter(s => Object.keys(s.summary.byDiceMode ?? {}).length > 1)
         : [];
+    const levelGaps = comparison ? compareLevels(comparison.a.parties, comparison.b.parties) : [];
 
     //How each battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
     const describeModes = (summary) => {
@@ -224,6 +225,15 @@ function SavedBattles() {
                                     so its own totals mix expected values with single rolls.
                                 </div>
                             ))}
+                        </div>
+                    )}
+
+                    {comparison && levelGaps.length > 0 && (
+                        <div className="alert alert-warning py-2 mt-3 mb-0 small">
+                            <span className="fw-semibold">Fought at different levels.</span>{" "}
+                            {levelGaps.map(g => `${g.side} average level ${g.a} vs ${g.b}`).join("; ")}. Damage
+                            totals scale with level, so the difference below is partly the level gap rather than
+                            the change you were testing.
                         </div>
                     )}
 

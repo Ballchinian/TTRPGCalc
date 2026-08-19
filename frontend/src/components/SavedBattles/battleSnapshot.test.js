@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, summarizeRecap, compareSettings, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -105,5 +105,41 @@ describe("summarizeRecap dice modes", () => {
         const s = summarizeRecap({ 1: [{ actorName: "Ezren", totalDamage: 5 }] });
         expect(s.byDiceMode).toEqual({ unrecorded: 1 });
         expect(s.totalDamage).toBe(5);
+    });
+});
+
+describe("compareLevels", () => {
+    const party = (...levels) => levels.map((level, i) => ({ name: `c${i}`, level }));
+
+    test("says nothing when both sides are at the same level", () => {
+        const p = { heroes: party(5, 5), foes: party(6) };
+        expect(compareLevels(p, p)).toEqual([]);
+    });
+
+    test("ignores a gap inside the tolerance", () => {
+        expect(compareLevels({ heroes: party(5) }, { heroes: party(6) })).toEqual([]);
+    });
+
+    test("flags a party several levels apart", () => {
+        const gaps = compareLevels({ heroes: party(4, 4) }, { heroes: party(8, 8) });
+        expect(gaps).toHaveLength(1);
+        expect(gaps[0]).toMatchObject({ side: "Heroes", a: 4, b: 8, gap: 4 });
+    });
+
+    test("reports heroes and foes separately", () => {
+        const gaps = compareLevels(
+            { heroes: party(1), foes: party(1) },
+            { heroes: party(10), foes: party(10) },
+        );
+        expect(gaps.map(g => g.side)).toEqual(["Heroes", "Foes"]);
+    });
+
+    test("treats a character saved without a level as level 1", () => {
+        const gaps = compareLevels({ heroes: [{ name: "old" }] }, { heroes: party(9) });
+        expect(gaps[0]).toMatchObject({ a: 1, b: 9 });
+    });
+
+    test("skips a side that one of the battles does not have", () => {
+        expect(compareLevels({ heroes: party(1), foes: [] }, { heroes: party(1), foes: party(20) })).toEqual([]);
     });
 });

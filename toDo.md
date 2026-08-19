@@ -80,7 +80,7 @@ Do these first. Several later items are impossible without them.
       battle, or one with `capOverkill` on against one with it off, produces a table of numbers that
       cannot be compared, with nothing saying so. Show the mode on each column and warn loudly on a
       mismatch.
-- [ ] **Add a level field to characters.** backend/models/characterModel.js has no level. Without it
+- [x] **Add a level field to characters.** backend/models/characterModel.js has no level. Without it
       there is no incapacitation handling, no level-based DC sanity check, and no way to flag "these
       two battles are not comparable, the parties are four levels apart".
 - [ ] **Track damage prevented, not just damage dealt.** Only HP lost is recorded. Resistance,

@@ -94,6 +94,8 @@ function buildCharacterPayload(src) {
     }
     return {
         characterName: src.characterName,
+        //Clamped to the PF2e range; a blank field falls back to 1 rather than 0, which is a real level
+        level: Math.max(-1, Math.min(25, Number(src.level) || 1)),
         stats: toNamespacedStats(src.characterStats),
         image: src.imgUrl,
         resistances: src.resistances,
@@ -161,6 +163,7 @@ function CharacterDesign() {
 
     //Info that will be essential for character
     const [characterName, setCharacterName] = useState("");
+    const [level, setLevel] = useState(1);
     const [imgUrl, setImgUrl] = useState("");
     const [characterStats, setCharacterStats] = useState(DEFAULT_CHARACTER_STATS);
 
@@ -185,6 +188,7 @@ function CharacterDesign() {
                     const char = data.find(c => c._id === characterID);
                     if (char) {
                         setCharacterName(char.characterName);
+                        setLevel(char.level ?? 1);
                         const flat = fromNamespacedStats(char.stats);
                         setCharacterStats(prev => ({ ...prev, ...flat, skills: { ...prev.skills, ...flat.skills } }));
                         setImgUrl(char.image);
@@ -201,6 +205,7 @@ function CharacterDesign() {
                         //uses) so the auto-save-on-leave can tell whether the user actually changed anything.
                         loadedSnapshotRef.current = JSON.stringify(buildCharacterPayload({
                             characterName: char.characterName,
+                            level: char.level ?? 1,
                             characterStats: { ...DEFAULT_CHARACTER_STATS, ...flat, skills: { ...DEFAULT_CHARACTER_STATS.skills, ...flat.skills } },
                             imgUrl: char.image,
                             resistances: char.resistances ?? [],
@@ -225,6 +230,7 @@ function CharacterDesign() {
     useEffect(() => {
         if (!isNew || !imported) return;
         setCharacterName(imported.characterName ?? "");
+        setLevel(imported.level ?? 1);
         const flat = imported.flatStats ?? {};
         setCharacterStats(prev => ({ ...prev, ...flat, skills: { ...prev.skills, ...(flat.skills ?? {}) } }));
         if (imported.resistances) setResistances(imported.resistances);
@@ -320,7 +326,7 @@ function CharacterDesign() {
         setErrors({});
         //Build the request body (dmgDie fields -> {numRolled,diceRolled}); shared with the auto-save
         const characterData = buildCharacterPayload({
-            characterName, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig,
+            characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig,
         });
         try {
             //Decides to make a character if new, if not then edit it
@@ -448,7 +454,7 @@ function CharacterDesign() {
     };
 
     //Mirror the current editable values for the unmount auto-save (avoids stale-closure reads)
-    latestRef.current = { characterName, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, characterStorage };
+    latestRef.current = { characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, characterStorage };
 
     return (
         <div className="character-design d-flex flex-column align-items-center" style={{ marginTop: "6vh", width: "100%", paddingTop: "24px", paddingBottom: "24px" }}>
@@ -480,6 +486,25 @@ function CharacterDesign() {
                     {errors.characterName && (<div className="text-danger">{errors.characterName}</div>)}
                     {errors.duplicate && (<div className="text-danger">{errors.duplicate}</div>)}
                     {errors.server && (<div className="text-danger mt-2">{errors.server}</div>)}
+
+                    <div className="d-flex align-items-center justify-content-center gap-2 mt-2">
+                        <OverlayTrigger
+                            placement="top"
+                            overlay={<Tooltip>Creature level. PF2e runs -1 to 25; player characters are 1 to 20. Used to compare like with like, and by rules that weigh a spell against the target's level.</Tooltip>}
+                        >
+                            <span className="small text-muted" style={{ cursor: "help" }}>Level</span>
+                        </OverlayTrigger>
+                        <Form.Control
+                            type="number"
+                            size="sm"
+                            style={{ width: "70px" }}
+                            min={-1}
+                            max={25}
+                            value={level}
+                            onChange={(e) => setLevel(e.target.value === "" ? "" : Number(e.target.value))}
+                            onBlur={() => setLevel(l => Math.max(-1, Math.min(25, Number(l) || 1)))}
+                        />
+                    </div>
 
                     {/* Uploaded/cropped images are 4:5 (see ImageCropModal), so they fill the 160x200
                         frame with `cover`. The placeholder isn't 4:5, so show it whole with `contain`

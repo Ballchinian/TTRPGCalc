@@ -24,6 +24,8 @@ export function createBattleCharacter(char, side, displayName) {
         sourceID: char._id,
         baseName: char.characterName,
         name: displayName ?? char.characterName,
+        //Characters stored before the level field existed read as 1, matching the model's default
+        level: char.level ?? 1,
         image: char.image || blankPicture,
         side,
         effects: [],

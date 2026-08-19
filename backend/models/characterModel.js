@@ -27,6 +27,13 @@ const characterSchema = new mongoose.Schema({
         required: true
     },
     characterName: { type: String, required: true, minlength: 1, maxlength: 100 },
+    /*
+        Creature level. PF2e runs -1 (weakest creatures) to 25, PCs 1 to 20. Needed for the
+        incapacitation trait, level-based DC checks, and flagging a comparison between parties that
+        are levels apart. Defaults to 1 so characters saved before this field read as level 1
+        rather than as level 0, which is a real PF2e level and would be a silent wrong answer.
+    */
+    level: { type: Number, min: -1, max: 25, default: 1 },
     //Namespaced (Foundry-aligned): attributes / saves / perception / skills.
     //attributes also holds the calculator-specific attack mods (str, strHit, dexHit), which
     //Foundry derives per-weapon. hp is the base max HP that seeds the battle store's current/maxHealth.

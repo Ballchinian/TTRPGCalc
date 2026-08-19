@@ -203,5 +203,5 @@ export function parsePathbuilder(payload) {
         },
     };
 
-    return { characterName: build.name || "Imported Character", flatStats, weapons, classOption: parseClassOption(build) };
+    return { characterName: build.name || "Imported Character", level, flatStats, weapons, classOption: parseClassOption(build) };
 }
