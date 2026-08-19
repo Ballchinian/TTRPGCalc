@@ -105,7 +105,7 @@ Do these first. Several later items are impossible without them.
 
 ## 2. Comparing stored battles
 
-- [ ] **Raise the 5 battle cap, or stop it being the constraint.** A tool whose purpose is comparing
+- [x] **Raise the 5 battle cap, or stop it being the constraint.** A tool whose purpose is comparing
       variants runs out of slots after two experiments with a control. Either raise
       `MAX_SAVED_BATTLES` (backend/controllers/savedBattleController.js) substantially, or add
       lightweight local-only saves for scratch runs and keep the cloud slots for keepers.

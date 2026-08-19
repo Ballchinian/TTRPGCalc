@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { Modal, Button, Form, Spinner } from "react-bootstrap";
-import { listSavedBattles, createSavedBattle, updateSavedBattle } from "../../SavedBattles/savedBattlesApi";
+import { listSavedBattles, createSavedBattle, updateSavedBattle, MAX_SAVED_BATTLES } from "../../SavedBattles/savedBattlesApi";
 import { serializeCurrentBattle } from "../../SavedBattles/battleSnapshot";
 import { useBattleStore } from "../../../store/battleStore";
 
-//Mirror of the backend cap (MAX_SAVED_BATTLES); saving past it is also rejected server-side.
-const MAX_SAVED = 5;
 //Sentinel target meaning "create a new slot" rather than overwrite an existing battle id.
 const NEW_SLOT = "__new__";
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
@@ -28,7 +26,7 @@ function SaveBattleModal({ show, onHide, onSaved }) {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
-    const full = battles.length >= MAX_SAVED;
+    const full = battles.length >= MAX_SAVED_BATTLES;
 
     //Reload the slot list each time the dialog opens and pick a sensible default target: the loaded
     //slot if it still exists, else a new slot, else (when full) the first slot.
@@ -45,7 +43,7 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                 if (loadedSlot) {
                     setTarget(loadedSlot._id);
                     setName(loadedSlot.name);
-                } else if (list.length >= MAX_SAVED) {
+                } else if (list.length >= MAX_SAVED_BATTLES) {
                     setTarget(list[0]._id);
                     setName(list[0].name);
                 } else {
@@ -115,7 +113,8 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                         </Form.Group>
 
                         <Form.Label className="small text-muted mb-1">Save to</Form.Label>
-                        <div className="d-flex flex-column gap-1">
+                        {/* Scrolls because the slot cap is high enough that the full list would push the footer off-screen */}
+                        <div className="d-flex flex-column gap-1 overflow-auto" style={{ maxHeight: "40vh" }}>
                             <Form.Check
                                 type="radio"
                                 id="save-target-new"
@@ -127,7 +126,7 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                                     <span>
                                         New slot{" "}
                                         <span className="text-muted small">
-                                            ({battles.length}/{MAX_SAVED} used{full ? " - full, overwrite one below" : ""})
+                                            ({battles.length}/{MAX_SAVED_BATTLES} used{full ? " - full, overwrite one below" : ""})
                                         </span>
                                     </span>
                                 }

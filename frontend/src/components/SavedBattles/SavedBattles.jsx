@@ -1,14 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col } from "react-bootstrap";
-import { listSavedBattles, getSavedBattle, deleteSavedBattle } from "./savedBattlesApi";
+import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
     compareSettings, compareLevels, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
-const MAX_SAVED = 5;
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
 
 //The headline metrics shown for each battle in the compare view
@@ -158,7 +157,7 @@ function SavedBattles() {
                 <Card.Body>
                     <div className="d-flex justify-content-between align-items-center mb-3">
                         <h5 className="mb-0">Your battles</h5>
-                        <span className="text-muted small">{battles.length}/{MAX_SAVED} slots used</span>
+                        <span className="text-muted small">{battles.length}/{MAX_SAVED_BATTLES} slots used</span>
                     </div>
                     {loading ? (
                         <Spinner animation="border" size="sm" />

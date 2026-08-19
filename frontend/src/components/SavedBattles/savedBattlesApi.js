@@ -3,6 +3,10 @@ import { BACKEND_BASE_URL } from "../../config";
 
 const BASE = `${BACKEND_BASE_URL}/saved-battles`;
 
+//Mirror of the backend's MAX_SAVED_BATTLES (savedBattleController.js), which rejects a save past the
+//cap regardless. This copy only drives what the UI says about remaining slots.
+export const MAX_SAVED_BATTLES = 30;
+
 async function parseError(res, fallback) {
     const body = await res.json().catch(() => ({}));
     return new Error(body.message || fallback);

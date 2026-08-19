@@ -3,9 +3,14 @@ import SavedBattle from "../models/savedBattleModel.js";
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
-//Each user may keep this many saved battles at once; saving past the cap is rejected so the user
-//deletes one deliberately rather than silently losing an old battle.
-export const MAX_SAVED_BATTLES = 5;
+/*
+    Each user may keep this many saved battles at once; saving past the cap is rejected so the user
+    deletes one deliberately rather than silently losing an old battle. Was 5, which ran out after two
+    variants and a control: comparing runs is the point of saving them, so the cap has to sit well
+    above the size of one experiment. The list endpoint never loads `data`, so the cost of the higher
+    number is storage, not page weight.
+*/
+export const MAX_SAVED_BATTLES = 30;
 
 //Reads the payload's own version stamp; anything saved before versioning existed is format 1
 const versionOf = (data) => (Number.isFinite(data?.schemaVersion) ? data.schemaVersion : 1);
