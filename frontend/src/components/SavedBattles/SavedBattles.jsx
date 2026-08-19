@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Form, Table, Spinner, Row, Col } from "react-bootstrap";
+import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-bootstrap";
 import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
@@ -40,6 +40,8 @@ function SavedBattles() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    //The battle the delete confirmation is asking about; null when the dialog is closed
+    const [pendingDelete, setPendingDelete] = useState(null);
 
     //Detach the loaded-battle tag if the slot it points at gets deleted, so a later Save won't try to
     //overwrite a battle that no longer exists.
@@ -82,6 +84,7 @@ function SavedBattles() {
     const handleDelete = async (id) => {
         setError("");
         setBusy(true);
+        setPendingDelete(null);
         try {
             await deleteSavedBattle(id);
             if (loadedBattle?.id === id) setLoadedBattle(null);
@@ -175,7 +178,7 @@ function SavedBattles() {
                                         <td className="text-muted small">{fmtDate(b.updatedAt || b.createdAt)}</td>
                                         <td className="text-end">
                                             <Button size="sm" variant="outline-success" className="me-2" disabled={busy} onClick={() => handleLoad(b._id)}>Load</Button>
-                                            <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => handleDelete(b._id)}>Delete</Button>
+                                            <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => setPendingDelete(b)}>Delete</Button>
                                         </td>
                                     </tr>
                                 ))}
@@ -350,6 +353,22 @@ function SavedBattles() {
                     )}
                 </Card.Body>
             </Card>
+
+            <Modal show={!!pendingDelete} onHide={() => setPendingDelete(null)} centered>
+                <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">
+                    <Modal.Title>Delete battle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="bg-dark text-white">
+                    Delete <strong>{pendingDelete?.name}</strong>? The recap and both parties go with it,
+                    and there is no undo.
+                </Modal.Body>
+                <Modal.Footer className="bg-dark border-secondary">
+                    <Button variant="secondary" onClick={() => setPendingDelete(null)} disabled={busy}>Keep it</Button>
+                    <Button variant="danger" onClick={() => handleDelete(pendingDelete._id)} disabled={busy}>
+                        {busy ? "Deleting..." : "Delete"}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </div>
     );
 }

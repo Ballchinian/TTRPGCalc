@@ -126,7 +126,7 @@ Do these first. Several later items are impossible without them.
       (frontend/src/components/SavedBattles/SavedBattles.jsx). Add rounds, participants, total damage,
       dice mode, and the top condition, so a battle can be identified without loading it and destroying
       the current one.
-- [ ] **Confirm before delete.** Deleting is irreversible, one click, and against a hard slot cap.
+- [x] **Confirm before delete.** Deleting is irreversible, one click, and against a hard slot cap.
 - [ ] **Let a comparison leave the app.** Export a battle or a comparison as JSON and CSV, and add a
       read-only share link. Discussing results with a table is the whole reason someone runs these.
 - [ ] **Stop matching actors to sides by name.** `summarizeRecap` maps `actorName -> side` via the saved
