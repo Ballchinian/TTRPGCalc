@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -55,5 +55,55 @@ describe("migrateSnapshot", () => {
         migrateSnapshot(original);
         expect(original.schemaVersion).toBeUndefined();
         expect(original.recap[1][0].conditionInstances).toBeUndefined();
+    });
+});
+
+describe("compareSettings", () => {
+    const avg = { diceMode: "avg", ignoreHP: false, capOverkill: false, autoDecrementConditions: true, autoActions: true, autoMAP: true };
+
+    test("reports nothing when the settings match", () => {
+        expect(compareSettings(avg, { ...avg })).toEqual([]);
+    });
+
+    test("flags a dice mode difference as invalidating the comparison", () => {
+        const diffs = compareSettings(avg, { ...avg, diceMode: "luck" });
+        expect(diffs).toHaveLength(1);
+        expect(diffs[0]).toMatchObject({ key: "diceMode", kind: "units", a: "Average", b: "Lucky rolls" });
+    });
+
+    test("treats automation differences as conduct, not as invalidating", () => {
+        const diffs = compareSettings(avg, { ...avg, autoMAP: false });
+        expect(diffs).toHaveLength(1);
+        expect(diffs[0].kind).toBe("conduct");
+    });
+
+    test("sorts the differences that invalidate the comparison first", () => {
+        const diffs = compareSettings(avg, { ...avg, autoMAP: false, capOverkill: true });
+        expect(diffs.map(d => d.kind)).toEqual(["units", "conduct"]);
+    });
+
+    test("a missing settings object still compares against a populated one", () => {
+        expect(compareSettings(undefined, avg).length).toBeGreaterThan(0);
+    });
+});
+
+describe("summarizeRecap dice modes", () => {
+    const entry = (diceMode, totalDamage = 10) => ({ actorName: "Ezren", totalDamage, diceMode });
+
+    test("records the single mode a battle was resolved under", () => {
+        const s = summarizeRecap({ 1: [entry("avg"), entry("avg")] });
+        expect(s.byDiceMode).toEqual({ avg: 2 });
+    });
+
+    test("catches a battle that switched mode part-way through", () => {
+        const s = summarizeRecap({ 1: [entry("avg")], 2: [entry("luck"), entry("luck")] });
+        expect(s.byDiceMode).toEqual({ avg: 1, luck: 2 });
+        expect(Object.keys(s.byDiceMode)).toHaveLength(2);
+    });
+
+    test("groups entries saved before the mode was stamped rather than dropping them", () => {
+        const s = summarizeRecap({ 1: [{ actorName: "Ezren", totalDamage: 5 }] });
+        expect(s.byDiceMode).toEqual({ unrecorded: 1 });
+        expect(s.totalDamage).toBe(5);
     });
 });

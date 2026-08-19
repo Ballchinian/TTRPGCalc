@@ -75,7 +75,7 @@ Do these first. Several later items are impossible without them.
       silently degrades every battle already saved. Add `schemaVersion` plus a migration step on load,
       and decide what happens to a battle too old to migrate (refuse to compare rather than compare
       wrong numbers).
-- [ ] **Store the settings a battle was recorded under, and show them.** `settings` is already inside
+- [x] **Store the settings a battle was recorded under, and show them.** `settings` is already inside
       the snapshot but the compare view never reads it. Comparing an `avg` battle against a `luck`
       battle, or one with `capOverkill` on against one with it off, produces a table of numbers that
       cannot be compared, with nothing saying so. Show the mode on each column and warn loudly on a

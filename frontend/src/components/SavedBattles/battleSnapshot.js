@@ -6,7 +6,8 @@ import { useRecapStore } from "../../store/recapStore";
     way an older snapshot cannot satisfy, and add the matching step to migrateSnapshot.
 
     1: original shape, no version field (anything unversioned is read as this)
-    2: conditions carry a source stamp and recap entries carry conditionInstances (see conditionSource.js)
+    2: conditions carry a source stamp, recap entries carry conditionInstances (see conditionSource.js)
+       and the dice mode each action was resolved under
 */
 export const SNAPSHOT_VERSION = 2;
 
@@ -123,6 +124,35 @@ export function restoreBattle(rawData, loaded = null) {
     useRecapStore.setState({ recapHistory: data?.recap ?? {} });
 }
 
+export const DICE_MODE_LABELS = { avg: "Average", luck: "Lucky rolls", choose: "Chosen outcomes" };
+
+/*
+    Settings that decide whether two battles can be put in the same table.
+
+    "units" means the setting changes what a damage number means, so totals across a mismatch are not
+    the same quantity and the comparison is invalid. "conduct" means the fight was run differently but
+    the numbers are still damage, so the reader just needs to know.
+*/
+export const COMPARABILITY_SETTINGS = [
+    { key: "diceMode", label: "Dice mode", kind: "units", format: v => DICE_MODE_LABELS[v] ?? "unrecorded" },
+    { key: "ignoreHP", label: "Ignore HP changes", kind: "units", format: v => (v ? "on" : "off") },
+    { key: "capOverkill", label: "Cap overkill damage", kind: "units", format: v => (v ? "on" : "off") },
+    { key: "autoDecrementConditions", label: "Auto-tick durations", kind: "conduct", format: v => (v ? "on" : "off") },
+    { key: "autoActions", label: "Ignore action cost", kind: "conduct", format: v => (v ? "on" : "off") },
+    { key: "autoMAP", label: "Auto MAP", kind: "conduct", format: v => (v ? "on" : "off") },
+];
+
+/*
+    Differences between two battles' settings, worst first. `kind: "units"` entries invalidate the
+    comparison outright; `kind: "conduct"` entries are worth reading but leave the table meaningful.
+*/
+export function compareSettings(a = {}, b = {}) {
+    return COMPARABILITY_SETTINGS
+        .filter(s => (a?.[s.key] ?? null) !== (b?.[s.key] ?? null))
+        .map(s => ({ key: s.key, label: s.label, kind: s.kind, a: s.format(a?.[s.key]), b: s.format(b?.[s.key]) }))
+        .sort((x, y) => (x.kind === y.kind ? 0 : x.kind === "units" ? -1 : 1));
+}
+
 //True when there's something worth saving (at least one combatant on either side).
 export function currentBattleHasContent() {
     const { parties } = useBattleStore.getState();
@@ -150,6 +180,9 @@ export function summarizeRecap(recap = {}, parties = null) {
         kills: 0,
         byActor: {},          //actorName -> total damage dealt
         byCondition: {},      //conditionName -> total damage added
+        //Modes the actions were actually resolved under: { avg: 12, luck: 3 }. More than one key means
+        //the battle was run under mixed maths and its totals do not add up to a single quantity.
+        byDiceMode: {},
     };
 
     Object.values(recap).forEach(entries => {
@@ -162,6 +195,9 @@ export function summarizeRecap(recap = {}, parties = null) {
             else if (side === "foe") summary.foeDamage += dmg;
             summary.offGuardDamage += e.totalOffGuardGain ?? 0;
             summary.byActor[e.actorName] = (summary.byActor[e.actorName] ?? 0) + dmg;
+            //Entries saved before the mode was stamped group under "unrecorded" rather than being dropped
+            const mode = e.diceMode ?? "unrecorded";
+            summary.byDiceMode[mode] = (summary.byDiceMode[mode] ?? 0) + 1;
             (e.critSpecImpacts ?? []).forEach(c => { summary.critSpecDamage += c.damage ?? c.damageGain ?? 0; });
             Object.entries(e.conditionBreakdown ?? {}).forEach(([name, dmg]) => {
                 summary.conditionDamage += dmg;

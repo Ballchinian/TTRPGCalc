@@ -172,6 +172,9 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
             actorId: activeActor.id,
             //Side completes the appliedBy stamp choose mode puts on conditions (see conditionSource.js)
             actorSide: activeActor.side,
+            //Mode this action was actually resolved under. The battle's saved settings only hold the
+            //mode at save time, and it can be switched mid-fight, so comparability is judged per action.
+            diceMode: settings.diceMode,
             actionName: action.selected,
             actorEffects: actorEffectsBefore,
             targetsBefore,
