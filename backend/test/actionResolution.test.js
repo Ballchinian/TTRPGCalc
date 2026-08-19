@@ -81,3 +81,57 @@ test("conditionResolution: removeCondition strips the effect", () => {
     const [out] = conditionResolution([start], { type: "removeCondition", condition: "frightened" });
     assert.ok(!out.effects.some(e => e.slug === "frightened"));
 });
+
+//--- conditionResolution: provenance stamped on applied conditions ---
+
+const provenance = {
+    actor: { id: "wizard-1", name: "Ezren", side: "hero" },
+    round: 2,
+    actionName: "Fear",
+};
+
+test("conditionResolution: stamps applier, round and action on a new condition", () => {
+    const [out] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 2 }, provenance);
+    const src = out.effects.find(e => e.slug === "frightened").source;
+    assert.deepEqual(src.appliedBy, { id: "wizard-1", name: "Ezren", side: "hero" });
+    assert.equal(src.appliedRound, 2);
+    assert.equal(src.appliedByAction, "Fear");
+    assert.ok(src.instanceId, "an instance id should be generated");
+});
+
+test("conditionResolution: a condition applied with no provenance still gets an instance id", () => {
+    const [out] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 1 });
+    const src = out.effects.find(e => e.slug === "frightened").source;
+    assert.ok(src.instanceId);
+    assert.equal(src.appliedBy, null);
+    assert.equal(src.appliedRound, null);
+});
+
+test("conditionResolution: two applications of the same condition get distinct instance ids", () => {
+    const [a] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 1 }, provenance);
+    const [b] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 1 }, provenance);
+    assert.notEqual(
+        a.effects.find(e => e.slug === "frightened").source.instanceId,
+        b.effects.find(e => e.slug === "frightened").source.instanceId,
+    );
+});
+
+test("conditionResolution: raising the level hands the instance to the new applier", () => {
+    const [first] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 1 }, provenance);
+    const second = { actor: { id: "bard-1", name: "Lem", side: "hero" }, round: 3, actionName: "Bon Mot" };
+    const [out] = conditionResolution([first], { type: "addCondition", condition: "frightened", adjustBy: 3 }, second);
+    const src = out.effects.find(e => e.slug === "frightened").source;
+    assert.equal(out.effects.find(e => e.slug === "frightened").value, 3);
+    assert.equal(src.appliedBy.name, "Lem", "the higher value is the one doing the work, so credit moves");
+    assert.equal(src.appliedRound, 3);
+});
+
+test("conditionResolution: an equal or lower reapplication leaves credit with the standing value", () => {
+    const [first] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 3 }, provenance);
+    const firstId = first.effects.find(e => e.slug === "frightened").source.instanceId;
+    const second = { actor: { id: "bard-1", name: "Lem", side: "hero" }, round: 3, actionName: "Bon Mot" };
+    const [out] = conditionResolution([first], { type: "addCondition", condition: "frightened", adjustBy: 1 }, second);
+    const src = out.effects.find(e => e.slug === "frightened").source;
+    assert.equal(src.appliedBy.name, "Ezren");
+    assert.equal(src.instanceId, firstId, "the instance is unchanged, only the duration refreshes");
+});

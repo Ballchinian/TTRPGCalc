@@ -8,13 +8,23 @@
 //or post-death hit only counts the HP it could actually remove (matters in ignoreHP/theoretical modes
 //where HP goes negative; in normal mode HP already floors at 0 so the cap is a no-op).
 export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefore, updatedTargets, actionStats = {}, chosenOutcomes = {}, augmentsByTarget = {}, capOverkill = false) {
-    //Track which conditions were newly applied this action for the action recap
+    //Track which conditions were newly applied this action for the action recap.
+    //The source stamp rides along so a condition that never modified a roll still has its origin
+    //recorded - the recap needs it to trace back from "what did that Fear do" to who cast it.
     const conditionsApplied = updatedTargets.flatMap(updated => {
         const before = targetsBefore.find(t => t.id === updated.id);
         const beforeKeys = new Set((before?.effects ?? []).map(e => `${e.slug}:${e.value ?? 0}`));
         return (updated.effects ?? [])
             .filter(e => !beforeKeys.has(`${e.slug}:${e.value ?? 0}`))
-            .map(e => ({ targetName: updated.name, conditionName: e.slug, level: e.value ?? 1 }));
+            .map(e => ({
+                targetName: updated.name,
+                conditionName: e.slug,
+                level: e.value ?? 1,
+                instanceId: e.source?.instanceId ?? null,
+                appliedBy: e.source?.appliedBy ?? null,
+                appliedRound: e.source?.appliedRound ?? null,
+                appliedByAction: e.source?.appliedByAction ?? null,
+            }));
     });
 
     const targets = updatedTargets.map(updated => {
@@ -87,6 +97,31 @@ export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefo
         });
     });
 
+    /*
+        The same aggregation keyed by condition instance instead of name, so two applications of the
+        same condition stay separable and each carries who applied it. conditionBreakdown above is
+        kept alongside it: the round and session displays read by name, and so does the saved-battle
+        comparison. An instance with no id (applied before provenance existed, or by hand) falls back
+        to its name so a legacy recap still totals correctly rather than dropping rows.
+    */
+    const conditionInstances = {};
+    targets.forEach(t => {
+        (t.perConditionImpacts ?? []).forEach(imp => {
+            const key = imp.instanceId ?? `unattributed:${imp.conditionName}`;
+            if (!conditionInstances[key]) {
+                conditionInstances[key] = {
+                    conditionName: imp.conditionName,
+                    appliedBy: imp.appliedBy ?? null,
+                    appliedRound: imp.appliedRound ?? null,
+                    appliedByAction: imp.appliedByAction ?? null,
+                    onName: imp.onName ?? null,
+                    damageGain: 0,
+                };
+            }
+            conditionInstances[key].damageGain += imp.damageGain;
+        });
+    });
+
     return {
         actorName,
         actionName,
@@ -96,6 +131,7 @@ export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefo
         totalLuckDelta,
         totalOffGuardGain,
         conditionBreakdown,
+        conditionInstances,
         conditionsApplied,
         critSpecImpacts: [], //filled in later by crit spec prompts (see critSpecPrompts.js)
     };

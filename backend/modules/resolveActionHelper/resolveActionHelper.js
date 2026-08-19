@@ -5,12 +5,16 @@ import { damageResolution, healingResolution, conditionResolution, applyDamageMo
 import { formatAction } from "./formatAction.js";
 import { sumOfDiceDetailed, avgOfDice, sumOfDice } from "../../utility/diceUtils.js";
 import { applyDamageToPools, grantTempHP } from "../../utility/hpPools.js";
+import { buildConditionSource } from "../../utility/conditionSource.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
 
 /*
     options.lite (used by the Rotation Lab's Monte-Carlo loop) skips the per-call log + stats
     collection, which the simulator doesn't need - it reads damage from the returned HP deltas.
     Keeps the HP/condition mutations intact so a scripted sequence still resolves correctly.
+
+    options.round and options.actionName stamp condition provenance (see utility/conditionSource.js).
+    The round is client state, so it only arrives if the caller sends it.
 */
 export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, options = {}) => {
 
@@ -29,6 +33,9 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         ? { ...adjustedActiveActor, mapAttacks: newMapAttacks }
         : adjustedActiveActor;
     const updatedChars = Object.fromEntries(adjustedTargetCharacters.map(c => [c.id, c]));
+
+    //Stamped onto every condition this action applies, so the recap can trace it back to its source
+    const provenance = { actor: tempActiveActor, round: options.round ?? null, actionName: options.actionName ?? null };
 
     actionInfo.forEach(target => {
         let affectedChar = updatedChars[target.id];
@@ -92,10 +99,10 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 case "addCondition":
                 case "removeCondition":
                     if (effect.target === "activeActor") {
-                        [mutableActiveActor] = conditionResolution([mutableActiveActor], effect);
+                        [mutableActiveActor] = conditionResolution([mutableActiveActor], effect, provenance);
                     } else {
                         if (!affectedChar) break;
-                        [affectedChar] = conditionResolution([affectedChar], effect);
+                        [affectedChar] = conditionResolution([affectedChar], effect, provenance);
                         updatedChars[target.id] = affectedChar;
                     }
                     break;
@@ -170,7 +177,11 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     }
                 } else {
                     affectedChar = { ...affectedChar, effects: [...(affectedChar.effects || []),
-                        { slug: fullName, value: amount, damageType: type, duration: { type: "flatCheck", ...(e.recoveryDC ? { dc: e.recoveryDC } : {}) } }
+                        {
+                            slug: fullName, value: amount, damageType: type,
+                            duration: { type: "flatCheck", ...(e.recoveryDC ? { dc: e.recoveryDC } : {}) },
+                            source: buildConditionSource(fullName, provenance),
+                        }
                     ]};
                     updatedChars[target.id] = affectedChar;
                 }

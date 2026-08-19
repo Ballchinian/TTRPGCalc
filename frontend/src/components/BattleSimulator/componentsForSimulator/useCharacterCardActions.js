@@ -4,6 +4,7 @@ import { useGameDataStore } from "../../../store/gameDataStore";
 import { manageOffGuardFrontend } from "../../utility/manageOffGuard";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { isCoveredByHigher, supersededBy } from "../../../data/conditionHierarchy";
+import { buildConditionSource } from "../../../utils/conditionSource";
 
 const MAX_STACK = 99;
 
@@ -68,7 +69,10 @@ export function useCharacterCardActions(character) {
                 ...c,
                 effects: [
                     ...(c.effects || []).filter(e => e.slug !== fullName),
-                    { slug: fullName, value: damageAmount, damageType: damageType.toLowerCase().trim(), duration },
+                    {
+                        slug: fullName, value: damageAmount, damageType: damageType.toLowerCase().trim(), duration,
+                        source: buildConditionSource(fullName, { round: round ?? 1 }),
+                    },
                 ],
             }));
             setPendingEffect(null);
@@ -81,7 +85,15 @@ export function useCharacterCardActions(character) {
             const toRemove = new Set(supersededBy(nameLower));
             updateCharacterInList(character.side, character.id, c => {
                 const filtered = toRemove.size ? (c.effects || []).filter(e => !toRemove.has(e.slug)) : (c.effects || []);
-                const next = { ...c, effects: [...filtered, { slug: nameLower, value: 1, description: getEffectInfo(name)?.description, duration }] };
+                /*
+                    Applied by hand from the card, so it gets a round but no applier: crediting the
+                    selected active actor would attribute damage to whoever happened to be selected.
+                    Letting the player name an applier is UI work still to come.
+                */
+                const next = { ...c, effects: [...filtered, {
+                    slug: nameLower, value: 1, description: getEffectInfo(name)?.description, duration,
+                    source: buildConditionSource(nameLower, { round: round ?? 1 }),
+                }] };
                 return syncOffGuard(next, nameLower, "add");
             });
         }
@@ -149,7 +161,10 @@ export function useCharacterCardActions(character) {
                 if (parsed === 0) return { ...c, effects: (c.effects || []).filter(e => e.slug !== name) };
                 //Remove old entry and any collision with the new name, then insert updated
                 const filtered = (c.effects || []).filter(e => e.slug !== name && e.slug !== newName);
-                return { ...c, effects: [...filtered, { slug: newName, value: parsed, damageType: newType, duration }] };
+                //Editing an existing condition keeps its provenance; only a fresh application makes a new one
+                const source = (c.effects || []).find(e => e.slug === name)?.source
+                    ?? buildConditionSource(newName, { round: round ?? 1 });
+                return { ...c, effects: [...filtered, { slug: newName, value: parsed, damageType: newType, duration, source }] };
             });
             setStackEdit(null);
             return;

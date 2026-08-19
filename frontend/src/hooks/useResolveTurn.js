@@ -127,6 +127,8 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                 critSpecGroup,
                 strikeRider,
                 versatileDamageType,
+                //Backend has no round of its own; it needs this to stamp condition provenance
+                round: currentRound,
             }),
         });
 
@@ -168,6 +170,8 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         const recapContext = {
             actorName: activeActor.name,
             actorId: activeActor.id,
+            //Side completes the appliedBy stamp choose mode puts on conditions (see conditionSource.js)
+            actorSide: activeActor.side,
             actionName: action.selected,
             actorEffects: actorEffectsBefore,
             targetsBefore,

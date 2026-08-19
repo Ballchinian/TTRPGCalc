@@ -143,29 +143,43 @@ function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMo
     return null;
 }
 
-//Per-condition isolated impact - returns [{ conditionName, damageGain }] for session breakdown
-function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar) {
+/*
+    Per-condition isolated impact, one row per applied condition instance, for the session breakdown
+    and the per-instance attribution the recap traces back to whoever applied it.
+    Returns [{ conditionName, damageGain, instanceId, appliedBy, appliedRound, appliedByAction, onName }].
+*/
+function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar, activeActor) {
     const multTable = isSave ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
     const damageEffects = getDamageEffects(entry, diceMode);
 
-    //Collect each unique condition's total contribution to DC and mod
+    //Attacks: the target owns the DC and the actor owns the roll. Saves invert both.
+    const dcOwner = isSave ? activeActor : targetChar;
+    const modOwner = isSave ? targetChar : activeActor;
+
+    //Collect each condition's total contribution to DC and mod, split by who is carrying it: the
+    //same condition on both sides of a roll is two separate applications, not one.
     const condMap = new Map();
-    for (const b of dcBreakdown) {
-        if (!CONDITION_NAMES.has(b.source.toLowerCase())) continue;
+    const record = (b, owner, field) => {
         const name = b.source.toLowerCase();
-        if (!condMap.has(name)) condMap.set(name, { dcTotal: 0, modTotal: 0 });
-        condMap.get(name).dcTotal += b.valueChange;
-    }
-    for (const b of modBreakdown) {
-        if (!CONDITION_NAMES.has(b.source.toLowerCase())) continue;
-        const name = b.source.toLowerCase();
-        if (!condMap.has(name)) condMap.set(name, { dcTotal: 0, modTotal: 0 });
-        condMap.get(name).modTotal += b.valueChange;
-    }
+        if (!CONDITION_NAMES.has(name)) return;
+        const key = `${name}|${owner?.id ?? "?"}`;
+        if (!condMap.has(key)) condMap.set(key, { condName: name, owner, dcTotal: 0, modTotal: 0 });
+        condMap.get(key)[field] += b.valueChange;
+    };
+    for (const b of dcBreakdown) record(b, dcOwner, "dcTotal");
+    for (const b of modBreakdown) record(b, modOwner, "modTotal");
     if (condMap.size === 0) return [];
 
     const results = [];
-    for (const [condName, { dcTotal, modTotal }] of condMap.entries()) {
+    for (const { condName, owner, dcTotal, modTotal } of condMap.values()) {
+        const src = (owner?.effects ?? []).find(e => e.slug === condName)?.source ?? null;
+        const provenance = {
+            instanceId: src?.instanceId ?? null,
+            appliedBy: src?.appliedBy ?? null,
+            appliedRound: src?.appliedRound ?? null,
+            appliedByAction: src?.appliedByAction ?? null,
+            onName: owner?.name ?? null,
+        };
         const withoutDC = entry.targetDC.value - dcTotal;
         const withoutMod = entry.rollModifier.value - modTotal;
 
@@ -181,7 +195,7 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
                 damageGain = rawDamageForOutcome(entry.outcomeEffects, entry.outcomeKey) - rawDamageForOutcome(entry.outcomeEffects, withoutOutcome);
             }
             if (damageGain === 0) continue;
-            results.push({ conditionName: condName, damageGain });
+            results.push({ conditionName: condName, damageGain, ...provenance });
         } else if (diceMode === "avg" || diceMode === "choose") {
             const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable);
             const actualNorm = entry.chanceOfOutcome ?? {};
@@ -200,7 +214,7 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
                 damageGain = computeDamageGain(damageEffects, actualMult - withoutMult);
             }
             if (Math.abs(damageGain) < 1) continue;
-            results.push({ conditionName: condName, damageGain });
+            results.push({ conditionName: condName, damageGain, ...provenance });
         }
     }
     return results;
@@ -387,7 +401,7 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
         if (condImpact) tgt.conditionImpacts.push(condImpact);
 
         const targetChar = targetCharacters.find(c => c.id === entry.id);
-        const perCond = analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar);
+        const perCond = analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar, activeActor);
         if (perCond.length > 0) tgt.perConditionImpacts.push(...perCond);
 
         const { offGuardBenefit, impact: ogImpact } = analyzeOffGuardImpact(entry, isSave, dcBreakdown, diceMode, activeActor?.name, targetChar);

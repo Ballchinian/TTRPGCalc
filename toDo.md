@@ -61,7 +61,7 @@ blocks what. Nothing below is a code change yet.
 
 Do these first. Several later items are impossible without them.
 
-- [ ] **Give conditions provenance.** Effects are stored as `{ slug, value, description, duration }`
+- [x] **Give conditions provenance.** Effects are stored as `{ slug, value, description, duration }`
       (backend/modules/resolveActionHelper/actionResolution.js:117, frontend/src/utils/applyPendingAction.js:301).
       Nothing records who applied a condition, in which round, or with which action. Because of that
       `conditionBreakdown` can only ever be keyed by condition name, so the app can say "frightened was

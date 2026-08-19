@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { createBattleCharacter, applyRenames, resolveDisplayName, foldResilientSaves } from './battleStoreUtils';
 import { OFF_GUARD } from '../data/effectNames';
 import { applyDamageToPools } from '../utils/hpPools';
+import { buildConditionSource } from '../utils/conditionSource';
 
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
@@ -436,7 +437,10 @@ export const useBattleStore = create(
                     //Off-guard persists as long as another condition still grants it (e.g. prone, grabbed);
                     //only strip it once no sources remain. This keeps the rule in the store, not the UI.
                     if (newSources.length > 0) {
-                        newEffects = [...newEffects, existingOffGuard ?? { slug: OFF_GUARD, value: 1, duration: { type: "manual" } }];
+                        newEffects = [...newEffects, existingOffGuard ?? {
+                            slug: OFF_GUARD, value: 1, duration: { type: "manual" },
+                            source: buildConditionSource(OFF_GUARD, { round: state.round ?? 1 }),
+                        }];
                     }
                     return { ...c, effects: newEffects, offGuardSources: newSources };
                 });

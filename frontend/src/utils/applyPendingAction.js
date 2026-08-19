@@ -6,6 +6,17 @@ import { buildRecapEntry } from './buildRecapEntry';
 import { isCoveredByHigher, supersededBy } from '../data/conditionHierarchy';
 import { queueCritSpecPrompts } from './critSpecPrompts';
 import { applyDamageToPools } from './hpPools';
+import { buildConditionSource, resolveConditionSource } from './conditionSource';
+
+//Provenance stamp for conditions applied on this side of the wire (choose mode resolves locally)
+function provenanceFrom(recapContext) {
+    if (!recapContext) return {};
+    return {
+        actor: { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
+        round: recapContext.round ?? null,
+        actionName: recapContext.actionName ?? null,
+    };
+}
 
 //Stamps round/actor context onto turn-relative durations the backend can't fill in
 function hydrateDuration(duration, recapContext) {
@@ -232,6 +243,7 @@ function computeTheoreticalHP(char, effects) {
 //Applies a list of pre-resolved effects to a character and returns the updated character
 export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false) {
     const { offGuardActions } = useGameDataStore.getState();
+    const provenance = provenanceFrom(recapContext);
     let updated = { ...char, stats: { ...char.stats }, effects: [...(char.effects || [])] };
 
     effects.forEach(effect => {
@@ -272,14 +284,16 @@ export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false
                     //PF2e: same damage type doesn't stack - keep the higher amount
                     const newValue = Math.max(existing.value, effect.adjustBy ?? 1);
                     if (newValue > existing.value) {
+                        const source = resolveConditionSource(existing, effect.adjustBy ?? 1, condName, provenance);
                         updated.effects = updated.effects.map(e =>
-                            e.slug === condName ? { ...e, value: newValue, duration } : e
+                            e.slug === condName ? { ...e, value: newValue, duration, source } : e
                         );
                     }
                 } else {
                     updated.effects = [...updated.effects, {
                         slug: condName, value: effect.adjustBy || 1,
                         damageType: type, duration,
+                        source: buildConditionSource(condName, provenance),
                     }];
                 }
                 return;
@@ -291,14 +305,18 @@ export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false
             if (existing) {
                 //Apply highest level; always refresh duration (PF2e: reapplication refreshes duration)
                 const newValue = Math.max(existing.value, effect.adjustBy ?? 1);
+                const source = resolveConditionSource(existing, effect.adjustBy ?? 1, condName, provenance);
                 updated.effects = updated.effects.map(e =>
-                    e.slug === condName ? { ...e, value: newValue, duration } : e
+                    e.slug === condName ? { ...e, value: newValue, duration, source } : e
                 );
             } else {
                 //Remove less-severe conditions this one supersedes (e.g. remove grabbed when applying restrained)
                 const toRemove = new Set(supersededBy(condName));
                 if (toRemove.size) updated.effects = updated.effects.filter(e => !toRemove.has(e.slug));
-                updated.effects = [...updated.effects, { slug: condName, value: effect.adjustBy || 1, duration }];
+                updated.effects = [...updated.effects, {
+                    slug: condName, value: effect.adjustBy || 1, duration,
+                    source: buildConditionSource(condName, provenance),
+                }];
                 //Sync off-guard sources when conditions that grant off-guard are applied (e.g. prone, grabbed)
                 if (offGuardActions.includes(condName)) {
                     updated = manageOffGuardFrontend(updated, condName, "add");

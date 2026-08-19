@@ -27,7 +27,7 @@ function sanitizeBonuses(raw) {
 
 export const resolveAction = async (req, res) => {
     try {
-        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType } = req.body;
+        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, round } = req.body;
 
         if (!activeActor || !action || !Array.isArray(targetCharacters)) {
             return res.status(400).json({ message: "Missing required fields: activeActor, action, targetCharacters" });
@@ -40,6 +40,8 @@ export const resolveAction = async (req, res) => {
         //This prevents clients from injecting arbitrary action objects that could cause unbounded computation
         const { actionData, actionType } = action;
         let resolvedAction = action;
+        //Name recorded on any condition this action applies; global actions are addressed by name already
+        let resolvedActionName = typeof actionData === "string" ? actionData : null;
         if (actionType === "global_action") {
             if (typeof actionData !== "string") {
                 return res.status(400).json({ message: "Unknown global action" });
@@ -68,6 +70,7 @@ export const resolveAction = async (req, res) => {
             //Refetch from DB to prevent client-supplied action payloads from reaching the resolver
             const dbAction = await Action.findOne({ _id: actionData._id, playerID: req.userID }).lean();
             if (!dbAction) return res.status(404).json({ message: "Action not found" });
+            resolvedActionName = dbAction.name;
 
             //If the player has crit spec enabled for this weapon group, inject the effect into criticalSuccess
             const critSpecEffect = critSpecGroup && typeof critSpecGroup === "string"
@@ -107,7 +110,13 @@ export const resolveAction = async (req, res) => {
         const activeActorStats = structuredClone(activeActor.stats);
         const targetStats = targetCharacters.map(char => structuredClone(char.stats));
 
-        const { updatedActiveActor, updatedTargetCharacters, log, pendingOutcomes, actionStats } = resolveActionHelper(activeActor, targetCharacters, resolvedAction, diceMode, safeOffensiveBonuses, safeDefensiveBonuses);
+        //Round is client state and only used to stamp condition provenance; clamped so a bad value can't be stored
+        const safeRound = Number.isFinite(round) ? Math.max(1, Math.min(999, Math.trunc(round))) : null;
+
+        const { updatedActiveActor, updatedTargetCharacters, log, pendingOutcomes, actionStats } = resolveActionHelper(
+            activeActor, targetCharacters, resolvedAction, diceMode, safeOffensiveBonuses, safeDefensiveBonuses,
+            { round: safeRound, actionName: resolvedActionName },
+        );
 
         //Restore base stats: currentHealth and tempHP persist (Rage etc. may have changed temp HP),
         //strip _breakdown so client doesn't see stale bonuses

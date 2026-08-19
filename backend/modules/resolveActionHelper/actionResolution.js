@@ -1,5 +1,6 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import { resolveDiceAmount } from "../../utility/diceUtils.js";
+import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.js";
 
 //PF2e priority: immunity beats resistance, weakness stacks on top of resistance
 export function applyDamageModifiers(rawDamage, damageType, char) {
@@ -78,7 +79,8 @@ export const healingResolution = (characters, actionInfo) => {
     });
 };
 
-export const conditionResolution = (characters, actionInfo) => {
+//provenance: { actor, round, actionName } stamped onto anything this applies, for recap attribution
+export const conditionResolution = (characters, actionInfo, provenance = {}) => {
     if (!actionInfo.condition || typeof actionInfo.condition !== "string") {
         console.error("conditionResolution: missing or invalid condition name", actionInfo);
         return characters;
@@ -108,13 +110,17 @@ export const conditionResolution = (characters, actionInfo) => {
             if (existingEffect) {
                 //Apply highest level; always refresh duration (PF2e: reapplication refreshes duration)
                 const newLevel = Math.max(existingEffect.value, condLevel);
-                effects = effects.map(e => e.slug === actionName ? { ...e, value: newLevel, duration } : e);
+                const source = resolveConditionSource(existingEffect, condLevel, actionName, provenance);
+                effects = effects.map(e => e.slug === actionName ? { ...e, value: newLevel, duration, source } : e);
             } else {
                 if (!mod) {
                     console.error(`Unknown effect module: ${actionName}`);
                     return { ...character, effects };
                 }
-                effects = [...effects, { slug: actionName, value: condLevel, description: mod.description, duration }];
+                effects = [...effects, {
+                    slug: actionName, value: condLevel, description: mod.description, duration,
+                    source: buildConditionSource(actionName, provenance),
+                }];
             }
         } else {
             effects = effects.filter(e => e.slug !== actionName);
