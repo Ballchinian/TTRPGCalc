@@ -7,6 +7,7 @@
 
 # testing
 /coverage
+.TODO
 
 # production / build artifacts (Netlify builds from source; no need to commit the bundle)
 /build
