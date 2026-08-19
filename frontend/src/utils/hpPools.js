@@ -13,6 +13,12 @@ export function applyDamageToPools(stats, amount) {
     return { tempHP, currentHealth };
 }
 
+//How much of `amount` temp HP would soak up. Kept separate from applyDamageToPools because callers
+//spread that function's result straight into a stats object, so it must return stats keys only.
+export function tempHPAbsorbed(stats, amount) {
+    return Math.min(Math.max(0, stats?.tempHP ?? 0), Math.max(0, amount ?? 0));
+}
+
 //Grants `value` temp HP, keeping the higher of the existing pool and the new value (PF2e: no stack).
 //Returns a new stats object.
 export function grantTempHP(stats, value) {

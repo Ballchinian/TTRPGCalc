@@ -24,6 +24,17 @@ const METRICS = [
     { key: "kills", label: "Kills" },
 ];
 
+//Damage that never landed, split by what stopped it. Separate from METRICS because these measure the
+//opposite side of the fight: what was removed rather than what was dealt.
+const PREVENTED_METRICS = [
+    { key: "damagePrevented", label: "Damage prevented (total)" },
+    { key: "preventedByResistance", label: "...by resistance" },
+    { key: "preventedByImmunity", label: "...by immunity" },
+    { key: "preventedByTempHP", label: "...by temporary HP" },
+    { key: "preventedByDebuffs", label: "...by debuffs on the attacker" },
+    { key: "addedByWeakness", label: "Extra damage from weakness" },
+];
+
 function SavedBattles() {
     const navigate = useNavigate();
     const [battles, setBattles] = useState([]);
@@ -300,6 +311,23 @@ function SavedBattles() {
                                         </tr>
                                     );
                                 })}
+                                <tr><td colSpan={4} className="text-muted small pt-3">Damage removed from the fight</td></tr>
+                                {PREVENTED_METRICS.map(m => {
+                                    const av = comparison.a.summary[m.key] ?? 0;
+                                    const bv = comparison.b.summary[m.key] ?? 0;
+                                    const diff = bv - av;
+                                    return (
+                                        <tr key={m.key}>
+                                            <td className={m.label.startsWith("...") ? "ps-4" : undefined}>{m.label}</td>
+                                            <td className="text-end">{av}</td>
+                                            <td className="text-end">{bv}</td>
+                                            <td className="text-end" style={{ color: diff > 0 ? "#5fbf6b" : diff < 0 ? "var(--app-danger)" : undefined }}>
+                                                {diff > 0 ? "+" : ""}{diff}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+
                                 {conditionNames.length > 0 && (
                                     <tr><td colSpan={4} className="text-muted small pt-3">Damage added per condition</td></tr>
                                 )}

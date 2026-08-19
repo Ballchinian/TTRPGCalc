@@ -83,7 +83,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Add a level field to characters.** backend/models/characterModel.js has no level. Without it
       there is no incapacitation handling, no level-based DC sanity check, and no way to flag "these
       two battles are not comparable, the parties are four levels apart".
-- [ ] **Track damage prevented, not just damage dealt.** Only HP lost is recorded. Resistance,
+- [x] **Track damage prevented, not just damage dealt.** Only HP lost is recorded. Resistance,
       weakness, immunity, temp HP absorbed and misses forced by debuffs are all computed during
       resolution and then thrown away. Persist them per action so the "damage removed from the game"
       view in the note above has a real source.

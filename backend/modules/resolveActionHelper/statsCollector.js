@@ -301,6 +301,27 @@ function analyzeOffGuardImpact(entry, isSave, dcBreakdown, diceMode, activeActor
     return { offGuardBenefit, impact: null };
 }
 
+/*
+    What the target's defences took off this action, and what its vulnerabilities added. Damage the
+    recap already reports is what landed; these are the amounts that never reached HP, which the
+    contribution view needs to answer "how much damage was removed from the game".
+    Immunity is kept apart from resistance because it zeroes an instance rather than reducing it.
+*/
+function buildDamagePrevented(effects) {
+    const totals = { resistance: 0, immunity: 0, tempHP: 0, weakness: 0 };
+    (effects ?? []).forEach(eff => {
+        if (eff.type !== "damage") return;
+        totals.tempHP += eff._tempHPAbsorbed ?? 0;
+        (eff._damageModifiers ?? []).forEach(m => {
+            //delta is signed from the target's point of view: negative reduced the hit, positive raised it
+            if (m.kind === "resistance") totals.resistance += -m.delta;
+            else if (m.kind === "immunity") totals.immunity += -m.delta;
+            else if (m.kind === "weakness") totals.weakness += m.delta;
+        });
+    });
+    return totals;
+}
+
 //Collects per-damage-type modifier info from effects that have _damageModifiers set
 function buildDmgModifierInfo(effects) {
     const map = {};
@@ -364,7 +385,7 @@ function buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit) {
 export function collectStats(actionInfo, diceMode, targetCharacters = [], activeActor = null) {
     const byTarget = {};
     const ensure = id => {
-        if (!byTarget[id]) byTarget[id] = { conditionImpacts: [], offGuardImpacts: [], perConditionImpacts: [], actorAugmentImpacts: [], rollOutcome: null, rawDamage: 0, rawHealing: 0, diceTooltip: null, healingTooltip: null };
+        if (!byTarget[id]) byTarget[id] = { conditionImpacts: [], offGuardImpacts: [], perConditionImpacts: [], actorAugmentImpacts: [], rollOutcome: null, rawDamage: 0, rawHealing: 0, diceTooltip: null, healingTooltip: null, damagePrevented: { resistance: 0, immunity: 0, tempHP: 0, weakness: 0 } };
         return byTarget[id];
     };
 
@@ -380,6 +401,9 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
             if (ht) tgt.healingTooltip = tgt.healingTooltip ? `${tgt.healingTooltip} | ${ht}` : ht;
             const dmgMods = buildDmgModifierInfo(entry.effects);
             if (dmgMods.length > 0) tgt.dmgModifierInfo = dmgMods;
+            //Accumulated, not overwritten: a target can appear in several entries of one action
+            const prevented = buildDamagePrevented(entry.effects);
+            Object.keys(tgt.damagePrevented).forEach(k => { tgt.damagePrevented[k] += prevented[k]; });
 
             //Actor self-buff Strike augments (Finisher/Precise Strike, Rage, Sneak Attack, ...) so the
             //recap can attribute the bonus damage. Tagged _augment by the strike-rider injectors.

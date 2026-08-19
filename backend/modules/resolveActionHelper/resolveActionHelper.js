@@ -4,7 +4,7 @@ import { collectStats } from "./statsCollector.js";
 import { damageResolution, healingResolution, conditionResolution, applyDamageModifiers, getDamageModInfo } from "./actionResolution.js";
 import { formatAction } from "./formatAction.js";
 import { sumOfDiceDetailed, avgOfDice, sumOfDice } from "../../utility/diceUtils.js";
-import { applyDamageToPools, grantTempHP } from "../../utility/hpPools.js";
+import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";
 import { buildConditionSource } from "../../utility/conditionSource.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
 
@@ -60,6 +60,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         effect._rawDamage = modified;
                         effect._damageModifiers = getDamageModInfo(detailed.total, effect.damageType, affectedChar);
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
+                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, modified);
                         affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, modified) } };
                     } else {
                         //Avg/choose: always deterministic.
@@ -69,6 +70,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         effect._rawDamage = applyDamageModifiers(rawAvg, effect.damageType, affectedChar);
                         effect._damageModifiers = getDamageModInfo(rawAvg, effect.damageType, affectedChar);
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
+                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, effect._rawDamage);
                         affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, effect._rawDamage) } };
                     }
                     updatedChars[target.id] = affectedChar;

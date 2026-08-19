@@ -143,3 +143,37 @@ describe("compareLevels", () => {
         expect(compareLevels({ heroes: party(1), foes: [] }, { heroes: party(1), foes: party(20) })).toEqual([]);
     });
 });
+
+describe("summarizeRecap damage prevented", () => {
+    const entry = (prevented, weakness = 0) => ({
+        actorName: "Ezren",
+        totalDamage: 10,
+        totalDamagePrevented: prevented,
+        totalDamageAddedByWeakness: weakness,
+    });
+
+    test("totals each way damage was kept off, and their sum", () => {
+        const s = summarizeRecap({
+            1: [entry({ resistance: 5, immunity: 0, tempHP: 3, debuffs: 2 })],
+            2: [entry({ resistance: 1, immunity: 12, tempHP: 0, debuffs: 0 }, 4)],
+        });
+        expect(s.preventedByResistance).toBe(6);
+        expect(s.preventedByImmunity).toBe(12);
+        expect(s.preventedByTempHP).toBe(3);
+        expect(s.preventedByDebuffs).toBe(2);
+        expect(s.damagePrevented).toBe(23);
+        expect(s.addedByWeakness).toBe(4);
+    });
+
+    test("keeps prevented damage out of the damage dealt total", () => {
+        const s = summarizeRecap({ 1: [entry({ resistance: 100, immunity: 0, tempHP: 0, debuffs: 0 })] });
+        expect(s.totalDamage).toBe(10);
+        expect(s.damagePrevented).toBe(100);
+    });
+
+    test("reads a recap saved before prevention was tracked as zero rather than NaN", () => {
+        const s = summarizeRecap({ 1: [{ actorName: "Ezren", totalDamage: 7 }] });
+        expect(s.damagePrevented).toBe(0);
+        expect(s.addedByWeakness).toBe(0);
+    });
+});

@@ -200,6 +200,14 @@ export function summarizeRecap(recap = {}, parties = null) {
         conditionDamage: 0,   //extra damage attributed to conditions (frightened, enfeebled, ...) via per-condition impacts
         offGuardDamage: 0,    //"if off-guard" damage gain the recap tracks separately from conditionBreakdown
         critSpecDamage: 0,
+        //Damage that never reached HP. Tracked apart from damage dealt so a defensive or debuff-heavy
+        //build can be measured on what it removed from the fight, not only on what it added.
+        damagePrevented: 0,
+        preventedByResistance: 0,
+        preventedByImmunity: 0,
+        preventedByTempHP: 0,
+        preventedByDebuffs: 0,
+        addedByWeakness: 0,
         kills: 0,
         byActor: {},          //actorName -> total damage dealt
         byCondition: {},      //conditionName -> total damage added
@@ -222,6 +230,16 @@ export function summarizeRecap(recap = {}, parties = null) {
             const mode = e.diceMode ?? "unrecorded";
             summary.byDiceMode[mode] = (summary.byDiceMode[mode] ?? 0) + 1;
             (e.critSpecImpacts ?? []).forEach(c => { summary.critSpecDamage += c.damage ?? c.damageGain ?? 0; });
+
+            const prevented = e.totalDamagePrevented ?? {};
+            summary.preventedByResistance += prevented.resistance ?? 0;
+            summary.preventedByImmunity += prevented.immunity ?? 0;
+            summary.preventedByTempHP += prevented.tempHP ?? 0;
+            summary.preventedByDebuffs += prevented.debuffs ?? 0;
+            summary.damagePrevented +=
+                (prevented.resistance ?? 0) + (prevented.immunity ?? 0) + (prevented.tempHP ?? 0) + (prevented.debuffs ?? 0);
+            summary.addedByWeakness += e.totalDamageAddedByWeakness ?? 0;
+
             Object.entries(e.conditionBreakdown ?? {}).forEach(([name, dmg]) => {
                 summary.conditionDamage += dmg;
                 summary.byCondition[name] = (summary.byCondition[name] ?? 0) + dmg;

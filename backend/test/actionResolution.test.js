@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyDamageModifiers, getDamageModInfo, conditionResolution } from "../modules/resolveActionHelper/actionResolution.js";
+import { applyDamageToPools, tempHPAbsorbed } from "../utility/hpPools.js";
 
 //--- applyDamageModifiers: PF2e resistance / weakness / immunity ---
 
@@ -134,4 +135,25 @@ test("conditionResolution: an equal or lower reapplication leaves credit with th
     const src = out.effects.find(e => e.slug === "frightened").source;
     assert.equal(src.appliedBy.name, "Ezren");
     assert.equal(src.instanceId, firstId, "the instance is unchanged, only the duration refreshes");
+});
+
+//--- tempHPAbsorbed: the amount a temp HP pool keeps off real HP ---
+
+test("tempHPAbsorbed: reports only what the pool could soak, never more than the damage", () => {
+    assert.equal(tempHPAbsorbed({ tempHP: 10, currentHealth: 50 }, 4), 4);
+    assert.equal(tempHPAbsorbed({ tempHP: 3, currentHealth: 50 }, 12), 3);
+    assert.equal(tempHPAbsorbed({ currentHealth: 50 }, 12), 0);
+});
+
+test("tempHPAbsorbed: agrees with what applyDamageToPools actually took off the pool", () => {
+    const stats = { tempHP: 7, currentHealth: 50 };
+    [0, 3, 7, 20].forEach(dmg => {
+        const after = applyDamageToPools(stats, dmg);
+        assert.equal(tempHPAbsorbed(stats, dmg), stats.tempHP - after.tempHP);
+    });
+});
+
+test("tempHPAbsorbed: shrugs off missing or negative input", () => {
+    assert.equal(tempHPAbsorbed(null, 5), 0);
+    assert.equal(tempHPAbsorbed({ tempHP: 5 }, -3), 0);
 });

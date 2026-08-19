@@ -76,6 +76,21 @@ export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefo
             diceTooltip: rollOutcome.diceTooltip ?? stats.diceTooltip ?? null,
             healingTooltip: rollOutcome.healingTooltip ?? stats.healingTooltip ?? null,
             dmgModifierInfo: stats.dmgModifierInfo ?? [],
+            /*
+                Damage that never reached HP, split by what stopped it. `debuffs` is the negative half
+                of the per-condition impacts: damage the attacker lost to conditions working against
+                them, which is real prevention even though no defence absorbed it.
+            */
+            damagePrevented: {
+                resistance: stats.damagePrevented?.resistance ?? 0,
+                immunity: stats.damagePrevented?.immunity ?? 0,
+                tempHP: stats.damagePrevented?.tempHP ?? 0,
+                debuffs: (stats.perConditionImpacts ?? [])
+                    .filter(i => i.damageGain < 0)
+                    .reduce((sum, i) => sum + -i.damageGain, 0),
+            },
+            //Extra damage the target's own weaknesses handed the attacker
+            damageAddedByWeakness: stats.damagePrevented?.weakness ?? 0,
             luckDelta,
             healingLuckDelta,
         };
@@ -122,12 +137,20 @@ export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefo
         });
     });
 
+    //Action-level rollup of what the targets' defences and the actor's debuffs kept off the board
+    const totalDamagePrevented = targets.reduce((acc, t) => {
+        Object.keys(acc).forEach(k => { acc[k] += t.damagePrevented?.[k] ?? 0; });
+        return acc;
+    }, { resistance: 0, immunity: 0, tempHP: 0, debuffs: 0 });
+
     return {
         actorName,
         actionName,
         actorEffects,
         targets,
         totalDamage:    targets.reduce((sum, t) => sum + t.damageTaken, 0),
+        totalDamagePrevented,
+        totalDamageAddedByWeakness: targets.reduce((sum, t) => sum + (t.damageAddedByWeakness ?? 0), 0),
         totalLuckDelta,
         totalOffGuardGain,
         conditionBreakdown,
