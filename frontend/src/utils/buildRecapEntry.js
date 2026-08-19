@@ -1,6 +1,9 @@
+//Off-guard as it was recorded when it was the only hypothesis the engine modelled
+const LEGACY_OFF_GUARD = { key: "offGuard", label: "if off-guard" };
+
 //Builds a single recap entry from a pre-action snapshot, the updated targets, and backend stats.
 //Called after every resolved turn to feed into recapStore.
-//actionStats is keyed by targetId: { [id]: { conditionImpacts, offGuardImpacts, rollOutcome } }
+//actionStats is keyed by targetId: { [id]: { conditionImpacts, counterfactualImpacts, rollOutcome } }
 
 //augmentsByTarget: optional { [id]: [{ label, source, damage }] } self-buff Strike augments computed
 //on commit in choose mode (luck/avg get them from actionStats[id].actorAugmentImpacts instead).
@@ -66,7 +69,7 @@ export function buildRecapEntry(actor, actionName, actorEffects, targetsBefore, 
             healingReceived,
             wasKilled,
             conditionImpacts: stats.conditionImpacts ?? [],
-            offGuardImpacts: stats.offGuardImpacts ?? [],
+            counterfactualImpacts: stats.counterfactualImpacts ?? [],
             perConditionImpacts: stats.perConditionImpacts ?? [],
             augmentImpacts: augmentsByTarget[updated.id] ?? stats.actorAugmentImpacts ?? [],
             outcomeKey: displayOutcomeKey,
@@ -110,9 +113,22 @@ export function aggregateTargets(targets = []) {
     const hasLuckDelta = targets.some(t => t.luckDelta !== null);
     const totalLuckDelta = hasLuckDelta ? targets.reduce((sum, t) => sum + (t.luckDelta ?? 0), 0) : null;
 
-    const offGuardGainSum = targets.reduce((sum, t) =>
-        sum + (t.offGuardImpacts ?? []).reduce((s, imp) => s + (imp.damageGain ?? 0), 0), 0
-    );
+    /*
+        Every hypothesis costed against this action, keyed by which one it was, so a reading can pick
+        between them. They are alternatives rather than parts of a whole: two of them describe the
+        same rolls under different debuffs, so adding them together counts the same rolls twice.
+    */
+    const counterfactualTotals = {};
+    targets.forEach(t => {
+        targetCounterfactuals(t).forEach(imp => {
+            const key = imp.key ?? LEGACY_OFF_GUARD.key;
+            if (!counterfactualTotals[key]) counterfactualTotals[key] = { key, label: imp.label ?? key, damageGain: 0 };
+            counterfactualTotals[key].damageGain += imp.damageGain ?? 0;
+        });
+    });
+
+    //Off-guard's own line, kept named: the compare table and the source chart both quote it directly
+    const offGuardGainSum = counterfactualTotals[LEGACY_OFF_GUARD.key]?.damageGain ?? 0;
     const totalOffGuardGain = offGuardGainSum > 0 ? offGuardGainSum : null;
 
     //Aggregate per-condition impacts by condition name for session-level breakdown display
@@ -160,9 +176,28 @@ export function aggregateTargets(targets = []) {
         totalDamageAddedByWeakness: targets.reduce((sum, t) => sum + (t.damageAddedByWeakness ?? 0), 0),
         totalLuckDelta,
         totalOffGuardGain,
+        counterfactualTotals,
         conditionBreakdown,
         conditionInstances,
     };
+}
+
+
+/*
+    Counterfactual rows for one recap target, reading a recap written before the hypothesis list
+    existed as the one hypothesis it did record. Lives here rather than in the recap components so
+    the live recap, the saved-battle migration and the charts all read the same shape.
+*/
+export function targetCounterfactuals(target = {}) {
+    if (target.counterfactualImpacts) return target.counterfactualImpacts;
+    return (target.offGuardImpacts ?? []).map(imp => ({ ...imp, ...LEGACY_OFF_GUARD }));
+}
+
+//The same fallback at entry level, for a recap that predates counterfactualTotals
+export function entryCounterfactualTotals(entry = {}) {
+    if (entry.counterfactualTotals) return entry.counterfactualTotals;
+    if (!entry.totalOffGuardGain) return {};
+    return { [LEGACY_OFF_GUARD.key]: { ...LEGACY_OFF_GUARD, damageGain: entry.totalOffGuardGain } };
 }
 
 function entryBase(actor, actionName, actorEffects, targets) {

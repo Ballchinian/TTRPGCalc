@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Button, ButtonGroup } from "react-bootstrap";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { damageSourceSlices, damagePreventedSlices, sliceTotal } from "./chartSlices";
 
@@ -89,30 +90,57 @@ function Donut({ title, note, slices, emptyText }) {
 /*
     The recap as two pies. Damage is red, condition-enabled damage amber and condition-prevented
     damage violet, each shaded per combatant, so a six-strong party does not merge into one wedge.
+
+    `counterfactuals` are the hypotheses the fight produced, one of which can be added as a dashed
+    slice. Only one at a time: each is the same rolls rerun under a different missing debuff, so two
+    together would put the same damage on the chart twice.
 */
-function RecapCharts({ recapHistory, includeOffGuard }) {
-    const sources = useMemo(() => damageSourceSlices(recapHistory, { includeOffGuard }), [recapHistory, includeOffGuard]);
+function RecapCharts({ recapHistory, counterfactuals = [], showHypothetical }) {
+    const [chosen, setChosen] = useState(null);
+    const offered = showHypothetical ? counterfactuals.filter(c => c.damageGain > 0) : [];
+    const hypothetical = offered.some(c => c.key === chosen) ? chosen : (offered[0]?.key ?? null);
+
+    const sources = useMemo(() => damageSourceSlices(recapHistory, { hypothetical }), [recapHistory, hypothetical]);
     const prevented = useMemo(() => damagePreventedSlices(recapHistory), [recapHistory]);
 
     return (
-        <div className="d-flex flex-wrap gap-5">
-            <Donut
-                title="Where the damage came from"
-                note={
-                    includeOffGuard
-                        ? "Own damage against the damage each combatant's conditions handed the rolls. The dashed slice is the off-guard hypothetical, which never landed."
-                        : "Own damage against the damage each combatant's conditions handed the rolls. Turn on the off-guard row to add the hypothetical."
-                }
-                slices={sources}
-                emptyText="No damage has been dealt yet."
-            />
-            <Donut
-                title="Damage removed from the game"
-                note="What never reached anyone's HP. An action never taken, because slowed or stunned took it away, cannot be counted: nothing records a turn that did not happen."
-                slices={prevented}
-                emptyText="Nothing has been kept off the board yet."
-            />
-        </div>
+        <>
+            {offered.length > 1 && (
+                <div className="d-flex gap-2 flex-wrap align-items-center mb-3">
+                    <small className="text-muted">Hypothetical slice:</small>
+                    <ButtonGroup size="sm">
+                        {offered.map(c => (
+                            <Button
+                                key={c.key}
+                                variant={hypothetical === c.key ? "secondary" : "outline-secondary"}
+                                onClick={() => setChosen(c.key)}
+                            >
+                                {c.label}
+                            </Button>
+                        ))}
+                    </ButtonGroup>
+                </div>
+            )}
+
+            <div className="d-flex flex-wrap gap-5">
+                <Donut
+                    title="Where the damage came from"
+                    note={
+                        hypothetical
+                            ? "Own damage against the damage each combatant's conditions handed the rolls. The dashed slice is a debuff the fight never had."
+                            : "Own damage against the damage each combatant's conditions handed the rolls. Turn on the hypotheticals row to add a debuff the fight never had."
+                    }
+                    slices={sources}
+                    emptyText="No damage has been dealt yet."
+                />
+                <Donut
+                    title="Damage removed from the game"
+                    note="What never reached anyone's HP. An action never taken, because slowed or stunned took it away, cannot be counted: nothing records a turn that did not happen."
+                    slices={prevented}
+                    emptyText="Nothing has been kept off the board yet."
+                />
+            </div>
+        </>
     );
 }
 

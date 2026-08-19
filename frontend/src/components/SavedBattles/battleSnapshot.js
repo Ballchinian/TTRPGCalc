@@ -1,5 +1,6 @@
 import { useBattleStore } from "../../store/battleStore";
 import { useRecapStore } from "../../store/recapStore";
+import { targetCounterfactuals, entryCounterfactualTotals } from "../../utils/buildRecapEntry";
 
 /*
     Version of the saved-battle payload. Bump whenever the stored battle or recap shape changes in a
@@ -9,8 +10,10 @@ import { useRecapStore } from "../../store/recapStore";
     2: conditions carry a source stamp, recap entries carry conditionInstances (see conditionSource.js)
        and the dice mode each action was resolved under
     3: recap entries carry actorId and actorSide, so attribution stops depending on the actor's name
+    4: off-guard became one hypothesis among several, so offGuardImpacts became counterfactualImpacts
+       (see counterfactuals.js) and entries gained counterfactualTotals
 */
-export const SNAPSHOT_VERSION = 3;
+export const SNAPSHOT_VERSION = 4;
 
 //Oldest version migrateSnapshot still knows how to bring forward
 const MIN_SUPPORTED_VERSION = 1;
@@ -93,6 +96,23 @@ export function migrateSnapshot(raw) {
     if (fromVersion < 3) {
         data = { ...data, schemaVersion: 3 };
         notes.push("Saved before actions recorded who took them, so damage is split by side using actor names.");
+    }
+
+    /*
+        3 -> 4: off-guard stopped being the only hypothesis and became one entry in a counterfactual
+        list. A pure rename, so nothing is lost and there is no note: the stored off-guard rows are
+        exactly what the new shape calls the off-guard counterfactual.
+    */
+    if (fromVersion < 4) {
+        const recap = {};
+        Object.entries(data.recap ?? {}).forEach(([round, entries]) => {
+            recap[round] = (entries ?? []).map(e => ({
+                ...e,
+                targets: (e.targets ?? []).map(t => ({ ...t, counterfactualImpacts: targetCounterfactuals(t) })),
+                counterfactualTotals: entryCounterfactualTotals(e),
+            }));
+        });
+        data = { ...data, recap, schemaVersion: 4 };
     }
 
     return { ok: true, data, fromVersion, notes };

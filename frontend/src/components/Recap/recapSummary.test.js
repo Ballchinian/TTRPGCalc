@@ -41,21 +41,33 @@ describe("summarizeSession", () => {
         expect(session.roundCount).toBe(2);
     });
 
-    test("leaves luck and off-guard null when the fight produced neither", () => {
+    test("leaves luck null and the hypotheses empty when the fight produced neither", () => {
         const session = summarizeSession({ 1: [entry({ totalDamage: 10 })] });
 
         expect(session.luckDelta).toBeNull();
-        expect(session.offGuardGain).toBeNull();
+        expect(session.counterfactuals).toEqual([]);
     });
 
-    test("adds up luck and off-guard when they are there", () => {
+    test("adds up luck, and each hypothesis on its own line, biggest first", () => {
+        const cf = (offGuard, frightened) => ({
+            offGuard: { key: "offGuard", label: "if off-guard", damageGain: offGuard },
+            frightened1: { key: "frightened1", label: "if frightened 1", damageGain: frightened },
+        });
         const session = summarizeSession({
-            1: [entry({ totalLuckDelta: 4, totalOffGuardGain: 3 })],
-            2: [entry({ totalLuckDelta: -6, totalOffGuardGain: 2 })],
+            1: [entry({ totalLuckDelta: 4, counterfactualTotals: cf(3, 1) })],
+            2: [entry({ totalLuckDelta: -6, counterfactualTotals: cf(2, 1) })],
         });
 
         expect(session.luckDelta).toBe(-2);
-        expect(session.offGuardGain).toBe(5);
+        expect(session.counterfactuals).toEqual([
+            { key: "offGuard", label: "if off-guard", damageGain: 5 },
+            { key: "frightened1", label: "if frightened 1", damageGain: 2 },
+        ]);
+    });
+
+    test("reads a recap saved before hypotheses had keys as the off-guard one", () => {
+        const session = summarizeSession({ 1: [entry({ totalOffGuardGain: 5 })] });
+        expect(session.counterfactuals).toEqual([{ key: "offGuard", label: "if off-guard", damageGain: 5 }]);
     });
 
     test("ranks conditions by how far they moved damage, either way", () => {

@@ -93,17 +93,23 @@ describe("damageSourceSlices", () => {
         expect(slice(slices, "Ezren").value).toBe(9);
     });
 
-    test("leaves the off-guard hypothetical out unless it is asked for", () => {
-        const history = { 1: [entry({ totalDamage: 20, totalOffGuardGain: 6 })] };
+    test("draws only the hypothesis it was asked for, so alternatives never stack up", () => {
+        const history = { 1: [entry({ totalDamage: 20, counterfactualTotals: {
+            offGuard: { key: "offGuard", label: "if off-guard", damageGain: 6 },
+            frightened1: { key: "frightened1", label: "if frightened 1", damageGain: 3 },
+        } })] };
 
-        expect(slice(damageSourceSlices(history), "If off-guard (never happened)")).toBeUndefined();
-        expect(slice(damageSourceSlices(history, { includeOffGuard: true }), "If off-guard (never happened)").value).toBe(6);
+        expect(damageSourceSlices(history).filter(s => s.kind === "hypothetical")).toEqual([]);
+        const drawn = damageSourceSlices(history, { hypothetical: "offGuard" }).filter(s => s.kind === "hypothetical");
+        expect(drawn).toHaveLength(1);
+        expect(drawn[0].value).toBe(6);
+        expect(drawn[0].name).toBe("if off-guard (never happened)");
     });
 
-    test("marks the hypothetical as its own kind so it is not read as damage dealt", () => {
-        const slices = damageSourceSlices({ 1: [entry({ totalDamage: 20, totalOffGuardGain: 6 })] }, { includeOffGuard: true });
-
-        expect(slice(slices, "If off-guard (never happened)").kind).toBe("hypothetical");
+    test("reads a recap saved before hypotheses had keys as the off-guard one", () => {
+        const history = { 1: [entry({ totalDamage: 20, totalOffGuardGain: 6 })] };
+        const [drawn] = damageSourceSlices(history, { hypothetical: "offGuard" }).filter(s => s.kind === "hypothetical");
+        expect(drawn.value).toBe(6);
     });
 
     test("has nothing to draw for an empty recap", () => {

@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { buildRecapEntry } from "./buildRecapEntry";
+import { buildRecapEntry, aggregateTargets } from "./buildRecapEntry";
 
 /*
     The recap entry is what every later reading of a battle is built on: the compare table, the
@@ -285,15 +285,30 @@ describe("damage that never reached health", () => {
     });
 });
 
-describe("the off-guard hypothetical and self-buff riders", () => {
-    test("totals what off-guard would have been worth across the action", () => {
-        const stats = { t1: { offGuardImpacts: [{ damageGain: 4 }, { damageGain: 3 }] } };
-        expect(build([before()], [after(30)], stats).totalOffGuardGain).toBe(7);
+describe("counterfactuals and self-buff riders", () => {
+    const cfStats = (impacts) => ({ t1: { counterfactualImpacts: impacts } });
+
+    test("totals each hypothesis separately across the action", () => {
+        const entry = build([before()], [after(30)], cfStats([
+            { key: "offGuard", label: "if off-guard", damageGain: 4 },
+            { key: "offGuard", label: "if off-guard", damageGain: 3 },
+            { key: "frightened1", label: "if frightened 1", damageGain: 2 },
+        ]));
+        expect(entry.counterfactualTotals.offGuard.damageGain).toBe(7);
+        expect(entry.counterfactualTotals.frightened1.damageGain).toBe(2);
+        //Off-guard keeps its own named total: the compare table and the source chart quote it directly
+        expect(entry.totalOffGuardGain).toBe(7);
     });
 
     test("reports nothing rather than zero when off-guard would not have helped", () => {
-        const stats = { t1: { offGuardImpacts: [] } };
-        expect(build([before()], [after(30)], stats).totalOffGuardGain).toBeNull();
+        expect(build([before()], [after(30)], cfStats([])).totalOffGuardGain).toBeNull();
+    });
+
+    test("reads a stored recap written before the hypothesis list as the one hypothesis it recorded", () => {
+        //Off-guard rows from an older recap, which carry no key of their own
+        const totals = aggregateTargets([{ offGuardImpacts: [{ damageGain: 5 }] }]);
+        expect(totals.counterfactualTotals.offGuard).toEqual({ key: "offGuard", label: "if off-guard", damageGain: 5 });
+        expect(totals.totalOffGuardGain).toBe(5);
     });
 
     test("takes rider damage from the stats in auto modes and from the argument in choose mode", () => {

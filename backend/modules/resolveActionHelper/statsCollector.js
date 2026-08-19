@@ -1,20 +1,15 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import successTable from "../../utility/successTable.js";
 import likelihoodTable from "../../utility/likelihoodTable.js";
-import { avgOfDice, sumOfDiceDetailed } from "../../utility/diceUtils.js";
 import { OUTCOME_KEYS, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
-import { applyDamageModifiers } from "./actionResolution.js";
-
-const OFF_GUARD_PENALTY = 2;
+import { analyzeCounterfactuals, offGuardBenefit } from "./counterfactuals.js";
+import {
+    expectedMultiplier, computeDamageGain, damageGainBetweenMultipliers, getDamageEffects,
+    rawDamageForOutcome, successRateMultiplier, probsShifted,
+} from "./outcomeMaths.js";
 
 //PF2e: outcomes shift by 10 across critical thresholds (e.g. roll >= DC+10 = crit success)
 const CRIT_THRESHOLD_SHIFT = 10;
-
-//Minimum base rate before dividing (avoids divide-by-zero or noisy ratios near zero)
-const MIN_RATE_DIVISOR = 0.01;
-
-//Float epsilon for detecting a meaningful probability shift between baseline and actual
-const PROB_SHIFT_EPSILON = 0.001;
 
 const CONDITION_NAMES = new Set(Object.keys(effectModules));
 
@@ -35,45 +30,6 @@ function conditionSourcesWithLevel(breakdown, characterEffects) {
                 return eff?.value > 1 ? `${b.source} ${eff.value}` : b.source;
             })
     )];
-}
-
-//Probability-weighted damage multiplier (roller's POV probs * roller's POV multiplier table)
-function expectedMultiplier(probs, multTable = MULTIPLIER_TABLE) {
-    return OUTCOME_KEYS.reduce((sum, key) => sum + (probs[key] ?? 0) * (multTable[key] ?? 0), 0);
-}
-
-//Probability-weighted expected damage gain for avg/choose mode
-function computeDamageGain(damageEffects, multiplierGain) {
-    return Math.round(
-        damageEffects.reduce((sum, e) => sum + avgOfDice(e.number, multiplierGain), 0)
-    );
-}
-
-//Raw avg damage for a specific outcome using each effect's own multiplier
-function rawDamageForOutcome(outcomeEffects, key) {
-    const effects = (outcomeEffects?.[key]?.effects ?? []).filter(e => e.type === "damage");
-    return Math.round(effects.reduce((sum, e) => sum + avgOfDice(e.number, e.multiplier ?? 1), 0));
-}
-
-//For choose mode effects is empty; pull dice expressions from outcomeEffects instead
-function getDamageEffects(entry, diceMode) {
-    if (diceMode !== "choose") return (entry.effects ?? []).filter(e => e.type === "damage");
-    return (entry.outcomeEffects?.success?.effects ?? []).filter(e => e.type === "damage");
-}
-
-//Rate at which the actor's action "hits" (attacks: success+criticalSuccess; saves: target's failure+criticalFailure)
-function successRateMultiplier(actualNorm, baselineNorm, isSave = false) {
-    const hitKeys = isSave ? ["failure", "criticalFailure"] : ["success", "criticalSuccess"];
-    const actualRate = hitKeys.reduce((s, k) => s + (actualNorm[k] ?? 0), 0);
-    const baseRate = hitKeys.reduce((s, k) => s + (baselineNorm[k] ?? 0), 0);
-    return baseRate > MIN_RATE_DIVISOR ? Math.round((actualRate / baseRate) * 100) / 100 : null;
-}
-
-//Largest circumstance penalty already in a breakdown side (positive number = size of penalty)
-function worstCircumstancePenalty(breakdown) {
-    return breakdown
-        .filter(b => b.type === "circumstance" && b.valueChange < 0)
-        .reduce((max, b) => Math.max(max, -b.valueChange), 0);
 }
 
 //Three focused analysis helpers
@@ -131,8 +87,7 @@ function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMo
         const { chanceOfOutcome: baselineNorm } = likelihoodTable(baselineDC, baselineMod, multTable);
         //chanceOfOutcome is roller's POV (target's POV for saves, actor's POV for attacks)
         const actualNorm = entry.chanceOfOutcome ?? {};
-        const anyShift = OUTCOME_KEYS.some(key => Math.abs((actualNorm[key] ?? 0) - (baselineNorm[key] ?? 0)) > PROB_SHIFT_EPSILON);
-        if (!anyShift) return null;
+        if (!probsShifted(actualNorm, baselineNorm)) return null;
         return {
             ...base,
             hitMultiplier: successRateMultiplier(actualNorm, baselineNorm, isSave),
@@ -199,106 +154,18 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
         } else if (diceMode === "avg" || diceMode === "choose") {
             const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable);
             const actualNorm = entry.chanceOfOutcome ?? {};
-            const anyShift = OUTCOME_KEYS.some(k => Math.abs((actualNorm[k] ?? 0) - (withoutNorm[k] ?? 0)) > PROB_SHIFT_EPSILON);
-            if (!anyShift) continue;
-            const actualMult = expectedMultiplier(actualNorm, multTable);
-            const withoutMult = expectedMultiplier(withoutNorm, multTable);
-            let damageGain;
-            if (targetChar) {
-                damageGain = Math.round(damageEffects.reduce((sum, e) => {
-                    const rawWith = avgOfDice(e.number, actualMult);
-                    const rawWithout = avgOfDice(e.number, withoutMult);
-                    return sum + applyDamageModifiers(rawWith, e.damageType, targetChar) - applyDamageModifiers(rawWithout, e.damageType, targetChar);
-                }, 0));
-            } else {
-                damageGain = computeDamageGain(damageEffects, actualMult - withoutMult);
-            }
+            if (!probsShifted(actualNorm, withoutNorm)) continue;
+            const damageGain = damageGainBetweenMultipliers(
+                damageEffects,
+                expectedMultiplier(actualNorm, multTable),
+                expectedMultiplier(withoutNorm, multTable),
+                targetChar,
+            );
             if (Math.abs(damageGain) < 1) continue;
             results.push({ conditionName: condName, damageGain, ...provenance });
         }
     }
     return results;
-}
-
-//Returns { offGuardBenefit, impact }, impact is null when off-guard wouldn't change the result
-function analyzeOffGuardImpact(entry, isSave, dcBreakdown, diceMode, activeActorName, targetChar) {
-    //Off-guard only affects AC, spell saves (reverseOutcome) use Will/Fort/Reflex, skip entirely
-    if (isSave) return { offGuardBenefit: 0, impact: null };
-    //Target already has off-guard (or prone/any offGuard:true effect) - hypothesis is moot
-    if (targetChar?.effects?.some(e => effectModules[e.slug]?.offGuard === true)) {
-        return { offGuardBenefit: 0, impact: null };
-    }
-    //Clamp by any existing circumstance penalty already on AC to avoid double-counting
-    const existingPenalty = worstCircumstancePenalty(dcBreakdown);
-    const offGuardBenefit = Math.max(0, OFF_GUARD_PENALTY - existingPenalty);
-    if (offGuardBenefit === 0) return { offGuardBenefit: 0, impact: null };
-
-    const offGuardDC = entry.targetDC.value - offGuardBenefit;
-    const base = { targetId: entry.id, targetName: entry.name, actorName: activeActorName };
-
-    if (diceMode === "luck" && entry.diceResult !== undefined && entry.outcomeKey) {
-        const ogOutcome = successTable(offGuardDC, entry.rollModifier.value, entry.diceResult);
-        if (ogOutcome === entry.outcomeKey) return { offGuardBenefit, impact: null };
-        const fromMult = MULTIPLIER_TABLE[entry.outcomeKey] ?? 0;
-        const toMult = MULTIPLIER_TABLE[ogOutcome] ?? 0;
-        let damageGain, damageGainTooltip;
-        if (fromMult > 0 && entry.resolvedDamage !== undefined) {
-            //Use actual rolled damage when fromMult > 0 (attack connected)
-            damageGain = Math.round(entry.resolvedDamage * (toMult - fromMult) / fromMult);
-            damageGainTooltip = `${entry.resolvedDamage} actual dmg * (*${toMult} - *${fromMult}) / *${fromMult} = ${damageGain}`;
-        } else {
-            //Miss -> upgraded outcome: roll hypothetical damage applying the tier multiplier to
-            //null-multiplier effects (elemental traits use null so the tier table governs, same
-            //as resolveCheckedAction does - without this, elemental dice show at 1* on a failure)
-            const fallbackMult = MULTIPLIER_TABLE[ogOutcome] ?? 0;
-            const ogEffects = (entry.outcomeEffects?.[ogOutcome]?.effects ?? []).filter(e => e.type === "damage");
-            const tooltipParts = [];
-            damageGain = 0;
-            for (const e of ogEffects) {
-                const mult = (entry.reverseOutcome || e.multiplier == null) ? fallbackMult : e.multiplier;
-                if (mult === 0) continue;
-                const { total, rolls, bonusRolls, modifier, multiplier } = sumOfDiceDetailed(e.number, mult);
-                //Apply target's resistances/weaknesses/immunities to the hypothetical rolled damage
-                const modifiedTotal = targetChar ? applyDamageModifiers(total, e.damageType, targetChar) : total;
-                damageGain += modifiedTotal;
-                const rollSum = rolls.reduce((s, r) => s + r, 0) + bonusRolls.reduce((s, r) => s + r, 0);
-                let expr = `${e.number.numRolled}d${e.number.diceRolled} [${rolls.join(", ")}]`;
-                if (bonusRolls.length > 0) expr += ` + [${bonusRolls.join(", ")}]`;
-                if (modifier > 0) expr += ` + ${modifier}`;
-                else if (modifier < 0) expr += ` ${modifier}`;
-                if (multiplier !== 1) expr += ` = ${rollSum + modifier} *${multiplier} = ${modifiedTotal}`;
-                else expr += ` = ${modifiedTotal}`;
-                tooltipParts.push(expr);
-            }
-            damageGainTooltip = tooltipParts.length > 0 ? tooltipParts.join(" | ") : null;
-        }
-        return { offGuardBenefit, impact: { ...base, from: entry.outcomeKey, to: ogOutcome, damageGain, damageGainTooltip } };
-    }
-
-    if (diceMode === "avg" || diceMode === "choose") {
-        const damageEffects = getDamageEffects(entry, diceMode);
-        //chanceOfOutcome is actor-POV; isSave=false branch so toActorPov would be a no-op anyway
-        const actualNorm = entry.chanceOfOutcome ?? {};
-        const { chanceOfOutcome: ogChance } = likelihoodTable(offGuardDC, entry.rollModifier.value, MULTIPLIER_TABLE);
-        const ogMult = expectedMultiplier(ogChance);
-        const actualMult = expectedMultiplier(actualNorm);
-        let damageGain;
-        if (targetChar) {
-            //Resistance-aware: compute gain per damage type separately so immunity/resistance clamps correctly
-            damageGain = Math.round(damageEffects.reduce((sum, e) => {
-                const rawWithOG = avgOfDice(e.number, ogMult);
-                const rawWithout = avgOfDice(e.number, actualMult);
-                return sum + applyDamageModifiers(rawWithOG, e.damageType, targetChar) - applyDamageModifiers(rawWithout, e.damageType, targetChar);
-            }, 0));
-        } else {
-            damageGain = computeDamageGain(damageEffects, ogMult - actualMult);
-        }
-        const hitMultiplier = successRateMultiplier(ogChance, actualNorm);
-        //Always record the impact if off-guard would reduce AC, small gains that round to 0 are still real
-        return { offGuardBenefit, impact: { ...base, hitMultiplier, damageGain } };
-    }
-
-    return { offGuardBenefit, impact: null };
 }
 
 /*
@@ -360,7 +227,7 @@ function buildEffectTooltip(effects, type) {
 }
 
 //Builds the rollOutcome summary: outcome key, dice result, thresholds, MAP, and off-guard benefit
-function buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit) {
+function buildRollOutcome(entry, isSave, modBreakdown, offGuardShift) {
     //For avg/choose, find the most likely outcome; chanceOfOutcome is roller's POV, use it directly
     //undefined when a real dice result already exists (luck mode)
     let avgOutcomeKey;
@@ -376,16 +243,16 @@ function buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit) {
     const diceTooltip = buildEffectTooltip(entry.effects, "damage");
     const healingTooltip = buildEffectTooltip(entry.effects, "healing");
     //outcomeKey is already roller's POV (target's POV for saves) - no flip needed
-    return { outcomeKey: entry.outcomeKey, diceResult: entry.diceResult, avgOutcomeKey, thresholds, offGuardBenefit: isSave ? 0 : offGuardBenefit, mapPenalty, isSave, diceTooltip, healingTooltip, avgDamage: entry.avgDamage, avgHealing: entry.avgHealing };
+    return { outcomeKey: entry.outcomeKey, diceResult: entry.diceResult, avgOutcomeKey, thresholds, offGuardBenefit: offGuardShift, mapPenalty, isSave, diceTooltip, healingTooltip, avgDamage: entry.avgDamage, avgHealing: entry.avgHealing };
 }
 
 //Main export
 
-//Returns { [targetId]: { conditionImpacts, offGuardImpacts, rollOutcome } }
+//Returns { [targetId]: { conditionImpacts, counterfactualImpacts, rollOutcome } }
 export function collectStats(actionInfo, diceMode, targetCharacters = [], activeActor = null) {
     const byTarget = {};
     const ensure = id => {
-        if (!byTarget[id]) byTarget[id] = { conditionImpacts: [], offGuardImpacts: [], perConditionImpacts: [], actorAugmentImpacts: [], rollOutcome: null, rawDamage: 0, rawHealing: 0, diceTooltip: null, healingTooltip: null, damagePrevented: { resistance: 0, immunity: 0, tempHP: 0, weakness: 0 } };
+        if (!byTarget[id]) byTarget[id] = { conditionImpacts: [], counterfactualImpacts: [], perConditionImpacts: [], actorAugmentImpacts: [], rollOutcome: null, rawDamage: 0, rawHealing: 0, diceTooltip: null, healingTooltip: null, damagePrevented: { resistance: 0, immunity: 0, tempHP: 0, weakness: 0 } };
         return byTarget[id];
     };
 
@@ -428,10 +295,10 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
         const perCond = analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar, activeActor);
         if (perCond.length > 0) tgt.perConditionImpacts.push(...perCond);
 
-        const { offGuardBenefit, impact: ogImpact } = analyzeOffGuardImpact(entry, isSave, dcBreakdown, diceMode, activeActor?.name, targetChar);
-        if (ogImpact) tgt.offGuardImpacts.push(ogImpact);
+        const counterfactuals = analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown, diceMode, activeActor?.name, targetChar);
+        if (counterfactuals.length > 0) tgt.counterfactualImpacts.push(...counterfactuals);
 
-        tgt.rollOutcome = buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit);
+        tgt.rollOutcome = buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit(entry, isSave, dcBreakdown, modBreakdown, targetChar));
     }
 
     return byTarget;

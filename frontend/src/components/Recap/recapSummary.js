@@ -1,3 +1,5 @@
+import { entryCounterfactualTotals } from "../../utils/buildRecapEntry";
+
 /*
     Readings taken over the whole recap history, shared by the full recap page and the compact
     summary in the simulator so the two can never quote different totals for the same fight.
@@ -24,8 +26,8 @@ export function isExpectedValueOnly(entries = []) {
 }
 
 /*
-    Session totals. luckDelta and offGuardGain stay null rather than 0 when nothing in the fight
-    produced them, so the UI can leave the row out instead of claiming a real zero.
+    Session totals. luckDelta stays null rather than 0 when nothing in the fight produced it, so the
+    UI can leave the row out instead of claiming a real zero.
 */
 export function summarizeSession(recapHistory) {
     const rounds = roundNumbers(recapHistory);
@@ -33,15 +35,18 @@ export function summarizeSession(recapHistory) {
 
     let totalDamage = 0;
     let luckDelta = null;
-    let offGuardGain = null;
     const conditions = {};
+    const hypotheticals = new Map();
 
     entries.forEach(entry => {
         totalDamage += entry.totalDamage ?? 0;
         if (entry.totalLuckDelta !== null && entry.totalLuckDelta !== undefined)
             luckDelta = (luckDelta ?? 0) + entry.totalLuckDelta;
-        if (entry.totalOffGuardGain !== null && entry.totalOffGuardGain !== undefined)
-            offGuardGain = (offGuardGain ?? 0) + entry.totalOffGuardGain;
+        Object.values(entryCounterfactualTotals(entry)).forEach(({ key, label, damageGain }) => {
+            const running = hypotheticals.get(key) ?? { key, label, damageGain: 0 };
+            running.damageGain += damageGain ?? 0;
+            hypotheticals.set(key, running);
+        });
         Object.entries(entry.conditionBreakdown ?? {}).forEach(([name, gain]) => {
             conditions[name] = (conditions[name] ?? 0) + gain;
         });
@@ -56,7 +61,13 @@ export function summarizeSession(recapHistory) {
         actionCount: entries.length,
         totalDamage,
         luckDelta,
-        offGuardGain,
+        /*
+            One row per hypothesis, biggest first. Alternatives, not parts of a whole: each is the
+            same fight rerun under one debuff it did not have, so they must never be summed.
+        */
+        counterfactuals: [...hypotheticals.values()]
+            .filter(c => c.damageGain !== 0)
+            .sort((a, b) => Math.abs(b.damageGain) - Math.abs(a.damageGain)),
         conditionBreakdown,
         topCondition: conditionBreakdown[0] ?? null,
     };

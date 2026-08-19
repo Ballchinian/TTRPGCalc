@@ -618,8 +618,10 @@ export const useBattleStore = create(
                 persist replaces the whole settings object, which is why a missing nested key cannot
                 be left to the defaults. showDamageModifiers was the one recap toggle that already
                 persisted; it is now recapToggles.dmgModifiers, so its old value is carried over.
+                version 3: off-guard became one hypothesis among several, so the offGuard toggle is
+                now hypotheticals. Same row, wider contents, so the stored setting carries over.
             */
-            version: 2,
+            version: 3,
             migrate: (persisted) => {
                 if (!persisted) return persisted;
                 if (persisted.settings?.diceMode === "actionBuilder") {
@@ -632,6 +634,13 @@ export const useBattleStore = create(
                             ...RECAP_TOGGLE_DEFAULTS,
                             dmgModifiers: persisted.settings?.showDamageModifiers ?? RECAP_TOGGLE_DEFAULTS.dmgModifiers,
                         },
+                    };
+                }
+                if (persisted.settings?.recapToggles && !("hypotheticals" in persisted.settings.recapToggles)) {
+                    const { offGuard, ...rest } = persisted.settings.recapToggles;
+                    persisted.settings = {
+                        ...persisted.settings,
+                        recapToggles: { ...rest, hypotheticals: offGuard ?? RECAP_TOGGLE_DEFAULTS.hypotheticals },
                     };
                 }
                 delete persisted.settings?.showDamageModifiers;

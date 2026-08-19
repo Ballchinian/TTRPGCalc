@@ -45,9 +45,9 @@ export const TOGGLE_GROUPS = [
                 desc: "How much the combined success + crit success rate changed compared to without conditions. Above 1 = hitting more often. Not applicable in lucky die mode.",
             },
             {
-                key: "offGuard",
-                label: "If Off-Guard",
-                desc: "Hypothetical: how each attack would improve if the target had off-guard (-2 to AC).",
+                key: "hypotheticals",
+                label: "Hypotheticals",
+                desc: "What each roll would have done under a debuff it did not face: off-guard, frightened, clumsy, or the target saving one degree better. Each one is costed on its own, so they are alternatives rather than a total.",
             },
             {
                 key: "luck",
@@ -86,7 +86,7 @@ export const RECAP_PRESETS = [
         id: "debuffs",
         label: "What did my debuffs do",
         desc: "What each condition was worth in damage, how much it moved the hit chance, and what one more debuff would have added.",
-        toggles: view(["buffs", "successRate", "offGuard"]),
+        toggles: view(["buffs", "successRate", "hypotheticals"]),
     },
     {
         id: "damage",

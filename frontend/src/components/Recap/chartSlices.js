@@ -1,4 +1,5 @@
 import { allEntries } from "./recapSummary";
+import { entryCounterfactualTotals } from "../../utils/buildRecapEntry";
 
 /*
     The two pies: where the damage on the board came from, and what was kept off it.
@@ -56,11 +57,17 @@ function shaded(group, { hue, saturation }, kind, detailFor) {
     }));
 }
 
-export function damageSourceSlices(recapHistory = {}, { includeOffGuard = false } = {}) {
+/*
+    `hypothetical` names one counterfactual key to add as a dashed slice, or null for none. One at a
+    time by design: the hypotheses are alternative rerunnings of the same rolls, so two of them in
+    one pie would count those rolls twice.
+*/
+export function damageSourceSlices(recapHistory = {}, { hypothetical = null } = {}) {
     const own = new Map();
     const enabled = new Map();
     let neutral = 0;
-    let offGuard = 0;
+    let hypotheticalGain = 0;
+    let hypotheticalLabel = null;
 
     allEntries(recapHistory).forEach(entry => {
         let credited = 0;
@@ -76,7 +83,12 @@ export function damageSourceSlices(recapHistory = {}, { includeOffGuard = false 
 
         const actorKey = entry.actorId ?? entry.actorName;
         if (actorKey) tally(own, actorKey, entry.actorName, Math.max(0, (entry.totalDamage ?? 0) - credited));
-        offGuard += entry.totalOffGuardGain ?? 0;
+
+        const costed = hypothetical ? entryCounterfactualTotals(entry)[hypothetical] : null;
+        if (costed) {
+            hypotheticalGain += costed.damageGain ?? 0;
+            hypotheticalLabel = costed.label;
+        }
     });
 
     const slices = [
@@ -95,14 +107,14 @@ export function damageSourceSlices(recapHistory = {}, { includeOffGuard = false 
         });
     }
 
-    if (includeOffGuard && offGuard > 0) {
+    if (hypotheticalGain > 0) {
         slices.push({
-            key: "offGuard",
-            name: "If off-guard (never happened)",
-            value: offGuard,
+            key: "hypothetical",
+            name: `${hypotheticalLabel} (never happened)`,
+            value: hypotheticalGain,
             kind: "hypothetical",
             colour: HYPOTHETICAL,
-            detail: "Damage the attacks would have added had the targets been off-guard. It takes up space here to show what one more debuff was worth.",
+            detail: "Damage the rolls would have added under a debuff they never faced. It takes up space here to show what one more debuff was worth.",
         });
     }
 

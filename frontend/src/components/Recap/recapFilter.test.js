@@ -11,7 +11,7 @@ const target = (name, overrides = {}) => ({
     damageTaken: 0,
     healingReceived: 0,
     conditionImpacts: [],
-    offGuardImpacts: [],
+    counterfactualImpacts: [],
     perConditionImpacts: [],
     augmentImpacts: [],
     ...overrides,

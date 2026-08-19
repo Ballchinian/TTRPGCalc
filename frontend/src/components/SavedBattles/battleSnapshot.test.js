@@ -61,6 +61,22 @@ describe("migrateSnapshot", () => {
         expect(result.data.recap[1][0].conditionInstances).toEqual({ "frightened-1": { damageGain: 9 } });
     });
 
+    test("renames a version 3 off-guard hypothesis without claiming anything was lost", () => {
+        const result = migrateSnapshot({
+            ...v1Snapshot({ 1: [{
+                actorName: "Ezren", actorId: "a1", totalOffGuardGain: 6,
+                targets: [{ name: "Goblin", offGuardImpacts: [{ damageGain: 6 }] }],
+            }] }),
+            schemaVersion: 3,
+        });
+        expect(result.ok).toBe(true);
+        expect(result.notes).toHaveLength(0);
+        expect(result.data.recap[1][0].targets[0].counterfactualImpacts).toEqual([
+            { key: "offGuard", label: "if off-guard", damageGain: 6 },
+        ]);
+        expect(result.data.recap[1][0].counterfactualTotals.offGuard.damageGain).toBe(6);
+    });
+
     test("does not mutate the snapshot it was given", () => {
         const original = v1Snapshot({ 1: [{ actorName: "Ezren" }] });
         migrateSnapshot(original);

@@ -169,7 +169,7 @@ Do these first. Several later items are impossible without them.
 
 ## 4. Counterfactuals
 
-- [ ] **Generalise the off-guard hypothetical.** Off-guard is the only "what if" the engine models
+- [x] **Generalise the off-guard hypothetical.** Off-guard is the only "what if" the engine models
       (`analyzeOffGuardImpact` in backend/modules/resolveActionHelper/statsCollector.js). The goal
       calls for potential damage under debuffs generally. Turn it into a counterfactual list: without
       condition X, with condition X at value N, with flanking, with the target one step better on its

@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 import { Accordion, OverlayTrigger, Tooltip } from "react-bootstrap";
 import { OUTCOME_LABELS } from "../../data/outcomeDefs";
+import { targetCounterfactuals } from "../../utils/buildRecapEntry";
 import SuppressedPercent from "./SuppressedPercent";
 
 //Static style for the inline condition-impact tooltip underline
 const dottedUnderline = { borderBottom: "1px dotted rgba(200,200,255,0.6)", cursor: "help" };
 //Row-level static styles
 const condImpactRowStyle = { fontSize: "0.8em", opacity: 0.75 };
-const offGuardRowStyle = { fontSize: "0.8em", opacity: 0.6 };
+const counterfactualRowStyle = { fontSize: "0.8em", opacity: 0.6 };
 //Action row within actor summary
 const actionRowStyle = { fontSize: "0.85em" };
 //Recap damage tooltip underline
@@ -77,7 +78,11 @@ function ConditionImpactRow({ impact, toggles }) {
     );
 }
 
-function OffGuardRow({ impact, toggles }) {
+/*
+    One hypothesis costed against one roll: what it would have done under a debuff it never faced.
+    Each row stands alone, so two of them read together are alternatives and not a running total.
+*/
+function CounterfactualRow({ impact, toggles }) {
     const isLuck = impact.from !== undefined;
     const brackets = [];
 
@@ -91,8 +96,15 @@ function OffGuardRow({ impact, toggles }) {
     const luckDamage = isLuck && impact.damageGain !== 0 ? impact.damageGain : null;
 
     return (
-        <div className="ps-5 text-muted" style={offGuardRowStyle}>
-            ↳ ? if off-guard{bracketStr(brackets)}
+        <div className="ps-5 text-muted" style={counterfactualRowStyle}>
+            ↳ ?{" "}
+            {impact.detail
+                ? <OverlayTrigger trigger={["hover", "focus"]} placement="top"
+                    overlay={<Tooltip id={`cf-${impact.key}`}>{impact.detail}</Tooltip>}>
+                    <span style={dottedUnderline}>{impact.label}</span>
+                  </OverlayTrigger>
+                : impact.label}
+            {bracketStr(brackets)}
             {luckTransition && ` [${luckTransition}]`}
             {luckDamage !== null && (
                 impact.damageGainTooltip
@@ -169,7 +181,7 @@ export function RoundSummary({ round, actions, toggles }) {
                     damage: t.damageTaken,
                     healing: t.healingReceived,
                     conditionImpacts: t.conditionImpacts ?? [],
-                    offGuardImpacts: t.offGuardImpacts ?? [],
+                    counterfactualImpacts: targetCounterfactuals(t),
                     augmentImpacts: t.augmentImpacts ?? [],
                     outcomeKey: t.outcomeKey,
                     diceResult: t.diceResult,
@@ -210,12 +222,18 @@ export function RoundSummary({ round, actions, toggles }) {
                 {toggles.actions && <ActionSummary actions={actions} />}
                 <p className="fw-bold mb-1">Damage Dealt</p>
                 {Object.entries(byActor).map(([actor, data]) => {
-                    const offGuardGain = data.rows.reduce((sum, row) =>
-                        sum + row.offGuardImpacts.reduce((s, imp) => s + (imp.damageGain ?? 0), 0), 0
-                    );
+                    //One line per hypothesis, biggest first; they are alternatives, so never summed
+                    const hypotheticals = new Map();
+                    data.rows.forEach(row => row.counterfactualImpacts.forEach(imp => {
+                        const running = hypotheticals.get(imp.key) ?? { key: imp.key, label: imp.label, gain: 0 };
+                        running.gain += imp.damageGain ?? 0;
+                        hypotheticals.set(imp.key, running);
+                    }));
+                    const hypotheticalRows = [...hypotheticals.values()]
+                        .filter(h => h.gain !== 0)
+                        .sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
                     //Percentages are only meaningful in avg mode (expected-value units): suppress in luck/choose
                     const isAvgMode = data.rows.every(r => !r.outcomeKey);
-                    const ogPct = isAvgMode && data.total > 0 ? Math.round((offGuardGain / data.total) * 100) : null;
 
                     return (
                     <div key={actor} className="mb-2">
@@ -280,8 +298,8 @@ export function RoundSummary({ round, actions, toggles }) {
                                         ↳ {aug.label}: +{aug.damage} dmg
                                     </div>
                                 ))}
-                                {toggles.offGuard && row.offGuardImpacts.map((impact, j) => (
-                                    <OffGuardRow key={j} impact={impact} toggles={toggles} />
+                                {toggles.hypotheticals && row.counterfactualImpacts.map((impact, j) => (
+                                    <CounterfactualRow key={impact.key ?? j} impact={impact} toggles={toggles} />
                                 ))}
                                 {toggles.dmgModifiers && <DamageModifierRow dmgModifierInfo={row.dmgModifierInfo} />}
                             </div>
@@ -292,14 +310,17 @@ export function RoundSummary({ round, actions, toggles }) {
                                 ↳ {imp.text}
                             </div>
                         ))}
-                        {((toggles.offGuard && offGuardGain > 0) || (toggles.luck && data.luckDelta !== null)) && (
+                        {((toggles.hypotheticals && hypotheticalRows.length > 0) || (toggles.luck && data.luckDelta !== null)) && (
                             <div className="mt-1 pt-1" style={actorFooterStyle}>
-                                {toggles.offGuard && offGuardGain > 0 && (
-                                    <div className="text-muted ps-2">
-                                        off-guard: +{offGuardGain} dmg{ogPct !== null ? ` (+${ogPct}%)` : ""}
-                                        {ogPct === null && <SuppressedPercent />}
-                                    </div>
-                                )}
+                                {toggles.hypotheticals && hypotheticalRows.map(({ key, label, gain }) => {
+                                    const pct = isAvgMode && data.total > 0 ? Math.round((gain / data.total) * 100) : null;
+                                    return (
+                                        <div key={key} className="text-muted ps-2">
+                                            {label}: {gain > 0 ? "+" : ""}{gain} dmg{pct !== null ? ` (${pct > 0 ? "+" : ""}${pct}%)` : ""}
+                                            {pct === null && <SuppressedPercent />}
+                                        </div>
+                                    );
+                                })}
                                 {toggles.luck && data.luckDelta !== null && (
                                     <div className={`ps-2 ${data.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
                                         Luck (dmg): {data.luckDelta >= 0 ? "+" : ""}{data.luckDelta} vs expected

@@ -105,17 +105,28 @@ function RecapPage() {
                         </Accordion>
                     )}
                     {view === "actors" && <ContributionTable recapHistory={shownHistory} onTraceCondition={setTracedCondition} />}
-                    {view === "charts" && <RecapCharts recapHistory={shownHistory} includeOffGuard={toggles.offGuard} />}
+                    {view === "charts" && (
+                        <RecapCharts
+                            recapHistory={shownHistory}
+                            counterfactuals={session.counterfactuals}
+                            showHypothetical={toggles.hypotheticals}
+                        />
+                    )}
                     {toggles.luck && session.luckDelta !== null && (
                         <div className={`mt-3 text-center fw-semibold ${session.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
                             Session Luck: {session.luckDelta >= 0 ? "+" : ""}{session.luckDelta} dmg vs expected
                         </div>
                     )}
-                    {toggles.offGuard && session.offGuardGain !== null && (
-                        <div className="mt-2 text-center fw-semibold text-muted">
-                            off-guard: +{session.offGuardGain} dmg
-                            {session.avgOnly && totalDamage > 0 && ` (+${Math.round((session.offGuardGain / totalDamage) * 100)}%)`}
-                            {!session.avgOnly && <SuppressedPercent />}
+                    {toggles.hypotheticals && session.counterfactuals.length > 0 && (
+                        <div className="mt-2 text-center text-muted" style={{ fontSize: "0.85em" }}>
+                            <div className="fw-semibold">What one more debuff was worth</div>
+                            {session.counterfactuals.map(({ key, label, damageGain }) => (
+                                <div key={key}>
+                                    {label}: {damageGain > 0 ? "+" : ""}{damageGain} dmg
+                                    {session.avgOnly && totalDamage > 0 && ` (${damageGain > 0 ? "+" : ""}${Math.round((damageGain / totalDamage) * 100)}%)`}
+                                    {!session.avgOnly && <SuppressedPercent />}
+                                </div>
+                            ))}
                         </div>
                     )}
                     {toggles.buffs && session.conditionBreakdown.length > 0 && (
