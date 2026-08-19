@@ -3,46 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-bootstrap";
 import {
     listSavedBattles, getSavedBattle, deleteSavedBattle, updateSavedBattle, createSavedBattle,
+    shareSavedBattle, unshareSavedBattle, shareLinkFor,
     MAX_SAVED_BATTLES, MAX_TAGS, parseTags,
 } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, actorRows, rescaleMetric, previewBattle, describeDiceModes, hasUnsavedChanges,
+    comparisonWarnings, previewBattle, describeDiceModes, hasUnsavedChanges,
     METRIC_VIEWS, COMPARABILITY_SETTINGS,
 } from "./battleSnapshot";
+import { buildComparisonTable } from "./comparisonTable";
+import { comparisonToCSV, comparisonToJSON, battleToJSON, downloadFile, safeFilename } from "./exportComparison";
 import { useBattleStore } from "../../store/battleStore";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
-
-/*
-    The headline metrics shown for each battle in the compare view. `kind` decides how each one
-    responds to the view selector (see rescaleMetric): "count" is a divisor and never rescales,
-    "damage" is part of the battle's damage total and so has a share of it, "plain" divides but has
-    no total to be a percentage of. Off-guard is plain because it never landed: it is a hypothetical
-    gain sitting outside totalDamage, so a share of that total would overstate it.
-*/
-const METRICS = [
-    { key: "rounds", label: "Rounds", kind: "count" },
-    { key: "actions", label: "Actions taken", kind: "count" },
-    { key: "totalDamage", label: "Total damage (both sides)", kind: "damage" },
-    { key: "heroDamage", label: "Hero party damage", kind: "damage" },
-    { key: "foeDamage", label: "Foe party damage", kind: "damage" },
-    { key: "conditionDamage", label: "Damage added by conditions", kind: "damage" },
-    { key: "offGuardDamage", label: "Off-guard contribution", kind: "plain" },
-    { key: "critSpecDamage", label: "Crit-spec damage", kind: "damage" },
-    { key: "kills", label: "Kills", kind: "plain" },
-];
-
-//Damage that never landed, split by what stopped it. Separate from METRICS because these measure the
-//opposite side of the fight: what was removed rather than what was dealt.
-const PREVENTED_METRICS = [
-    { key: "damagePrevented", label: "Damage prevented (total)" },
-    { key: "preventedByResistance", label: "...by resistance" },
-    { key: "preventedByImmunity", label: "...by immunity" },
-    { key: "preventedByTempHP", label: "...by temporary HP" },
-    { key: "preventedByDebuffs", label: "...by debuffs on the attacker" },
-    { key: "addedByWeakness", label: "Extra damage from weakness" },
-];
 
 //A party as a readable line, trimmed so a six-strong side does not wrap the list open
 const namesLine = (names) => {
@@ -108,6 +81,8 @@ function SavedBattles() {
     const [expanded, setExpanded] = useState([]);
     //The battle a load is waiting on confirmation for, because loading it would discard unsaved work
     const [pendingLoad, setPendingLoad] = useState(null);
+    //Which battle's share link was just copied, so the button can say so without a toast system
+    const [copiedId, setCopiedId] = useState("");
 
     //Detach the loaded-battle tag if the slot it points at gets deleted, so a later Save won't try to
     //overwrite a battle that no longer exists.
@@ -224,13 +199,57 @@ function SavedBattles() {
         try {
             const battle = await getSavedBattle(id);
             const preview = previewBattle(battle.data);
+            //The battle is kept beside its preview so exporting it does not fetch the same blob again
             setPreviews(p => ({
                 ...p,
-                [id]: preview.ok ? { data: preview } : { error: preview.reason },
+                [id]: preview.ok ? { data: preview, battle } : { error: preview.reason, battle },
             }));
         } catch (err) {
             setPreviews(p => ({ ...p, [id]: { error: err.message } }));
         }
+    };
+
+    const handleShare = async (id) => {
+        setError("");
+        setBusy(true);
+        try {
+            await shareSavedBattle(id);
+            await refresh();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleUnshare = async (id) => {
+        setError("");
+        setBusy(true);
+        try {
+            await unshareSavedBattle(id);
+            await refresh();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const copyLink = async (id, token) => {
+        try {
+            await navigator.clipboard.writeText(shareLinkFor(token));
+            setCopiedId(id);
+        } catch {
+            //Clipboard access can be refused; the link is on screen to copy by hand either way
+            setError("Could not copy automatically - the link is shown above.");
+        }
+    };
+
+    //Exports the battle already fetched for its preview, so this never refetches the blob
+    const downloadBattle = (battle) => {
+        const stored = previews[battle._id]?.battle;
+        if (!stored) return;
+        downloadFile(`${safeFilename(battle.name)}.json`, "application/json", battleToJSON(stored));
     };
 
     const openEditor = (battle) => {
@@ -296,40 +315,37 @@ function SavedBattles() {
     const columns = warnings ? [warnings.baseline, ...warnings.others] : [];
     const baseline = warnings?.baseline ?? null;
 
-    const conditionNames = comparison
-        ? [...new Set(comparison.flatMap(b => Object.keys(b.summary.byCondition)))]
-        : [];
-    const actors = comparison ? actorRows(comparison, baselineId) : [];
+    //Rows are built once and shared with the exports, so a CSV can never hold a figure the table does not
+    const table = warnings ? buildComparisonTable(columns, view) : [];
     //Totals quietly favour the longer fight, so say so rather than letting the table imply otherwise
     const lengthsDiffer = comparison
         ? new Set(comparison.map(b => b.summary.rounds)).size > 1 || new Set(comparison.map(b => b.summary.actions)).size > 1
         : false;
-
-    //A figure rescaled for the current view, or null where that view cannot express it
-    const scaled = (battle, read, kind) => rescaleMetric(read(battle), view, battle.summary, kind);
 
     //Suffix on the value; deltas in percent view are differences of shares, so they read as points
     const unit = view === "percent" ? "%" : "";
     const deltaUnit = view === "percent" ? " pts" : "";
 
     /*
-        One metric row: the baseline's figure, then every other battle's figure with its delta against
-        the baseline beneath. `read` takes the whole battle rather than its summary so per-actor rows
-        can read from somewhere other than the summary.
+        One row of the built table: the baseline's figure first, then every other battle's figure with
+        its delta against the baseline beneath. Cells arrive already rescaled for the current view, or
+        null where that view cannot express the figure, which shows as a dash.
     */
-    const metricRow = (key, label, read, kind, indent = false) => {
-        const baseValue = scaled(baseline, read, kind);
+    const metricRow = (row) => {
+        const baseValue = row.cells[0]?.value ?? null;
         return (
-            <tr key={key}>
-                <td className={indent ? "ps-4" : undefined}>{label}</td>
-                {columns.map(b => {
-                    const value = scaled(b, read, kind);
-                    if (value === null) return <td key={b.id} className="text-end text-muted">-</td>;
-                    const diff = baseValue === null ? null : value - baseValue;
+            <tr key={row.key}>
+                <td className={row.indent ? "ps-4" : undefined}>
+                    {row.label}
+                    {row.note && <span className="text-muted small ms-2">{row.note}</span>}
+                </td>
+                {row.cells.map((cell, i) => {
+                    if (cell.value === null) return <td key={cell.battleId} className="text-end text-muted">-</td>;
+                    const diff = baseValue === null ? null : cell.value - baseValue;
                     return (
-                        <td key={b.id} className="text-end">
-                            {fmtNum(value)}{unit}
-                            {b.id !== baseline.id && diff !== null && (
+                        <td key={cell.battleId} className="text-end">
+                            {fmtNum(cell.value)}{unit}
+                            {i > 0 && diff !== null && (
                                 <div className="small" style={{ color: diff > 0 ? GAIN : diff < 0 ? LOSS : undefined }}>
                                     {diff > 0 ? "+" : ""}{fmtNum(diff)}{deltaUnit}
                                 </div>
@@ -416,6 +432,37 @@ function SavedBattles() {
                                         <tr>
                                             <td colSpan={4} className="bg-black bg-opacity-25">
                                                 {renderPreview(previews[b._id])}
+                                                <div className="mt-3 d-flex flex-wrap gap-2 align-items-center">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline-secondary"
+                                                        disabled={!previews[b._id]?.battle}
+                                                        onClick={() => downloadBattle(b)}
+                                                    >
+                                                        Download JSON
+                                                    </Button>
+                                                    {b.shareToken ? (
+                                                        <>
+                                                            <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => copyLink(b._id, b.shareToken)}>
+                                                                {copiedId === b._id ? "Copied" : "Copy share link"}
+                                                            </Button>
+                                                            <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => handleUnshare(b._id)}>
+                                                                Stop sharing
+                                                            </Button>
+                                                            <code className="small text-muted text-break">{shareLinkFor(b.shareToken)}</code>
+                                                        </>
+                                                    ) : (
+                                                        <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => handleShare(b._id)}>
+                                                            Create share link
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                                {b.shareToken && (
+                                                    <div className="text-muted small mt-2">
+                                                        Anyone with this link can read this battle without an account. Stop sharing to
+                                                        revoke it.
+                                                    </div>
+                                                )}
                                             </td>
                                         </tr>
                                     )}
@@ -459,6 +506,23 @@ function SavedBattles() {
                                 <Form.Select value={view} onChange={e => setView(e.target.value)}>
                                     {METRIC_VIEWS.map(v => <option key={v.key} value={v.key}>{v.label}</option>)}
                                 </Form.Select>
+                            </Col>
+                            <Col xs={12}>
+                                <Button
+                                    size="sm"
+                                    variant="outline-secondary"
+                                    className="me-2"
+                                    onClick={() => downloadFile("battle-comparison.csv", "text/csv", comparisonToCSV(columns, view))}
+                                >
+                                    Export CSV
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline-secondary"
+                                    onClick={() => downloadFile("battle-comparison.json", "application/json", comparisonToJSON(columns, view))}
+                                >
+                                    Export JSON
+                                </Button>
                             </Col>
                         </Row>
                     )}
@@ -593,29 +657,11 @@ function SavedBattles() {
                                     );
                                 })}
 
-                                <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Results</td></tr>
-                                {METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, m.kind))}
-
-                                <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage removed from the fight</td></tr>
-                                {PREVENTED_METRICS.map(m => metricRow(m.key, m.label, b => b.summary[m.key] ?? 0, "plain", m.label.startsWith("...")))}
-
-                                {conditionNames.length > 0 && (
-                                    <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage added per condition</td></tr>
-                                )}
-                                {conditionNames.map(cond => metricRow(cond, cond, b => b.summary.byCondition[cond] ?? 0, "damage", true))}
-
-                                {actors.length > 0 && (
-                                    <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage dealt per actor</td></tr>
-                                )}
-                                {actors.map(a => metricRow(
-                                    a.key,
-                                    <span>
-                                        {a.name}
-                                        <span className="text-muted small ms-2">{a.side === "hero" ? "hero" : a.side === "foe" ? "foe" : "unplaced"}</span>
-                                    </span>,
-                                    b => a.damageByBattle[b.id] ?? 0,
-                                    "damage",
-                                    true,
+                                {table.map(section => (
+                                    <Fragment key={section.title}>
+                                        <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">{section.title}</td></tr>
+                                        {section.rows.map(metricRow)}
+                                    </Fragment>
                                 ))}
                             </tbody>
                         </Table>

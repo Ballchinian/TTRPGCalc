@@ -19,6 +19,12 @@ const savedBattleSchema = new mongoose.Schema({
         //Capped so the list stays readable and one battle cannot bloat the metadata-only listing
         validate: { validator: (v) => v.length <= 10, message: "A battle can carry at most 10 tags" },
     },
+    /*
+        Capability token for the read-only public view, absent when the battle is not shared. Left
+        absent rather than defaulted to null on purpose: a sparse unique index skips missing fields but
+        treats null as a value, so a default would make the second unshared battle collide with the first.
+    */
+    shareToken: { type: String, index: { unique: true, sparse: true } },
     data: { type: mongoose.Schema.Types.Mixed, required: true },
     /*
         Mirror of data.schemaVersion, which stays the authoritative copy because it travels with the

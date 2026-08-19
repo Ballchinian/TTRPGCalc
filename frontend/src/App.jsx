@@ -17,6 +17,7 @@ import CharacterDesign from './components/CharacterDesign/CharacterDesign';
 import BattleCalculator from './components/BattleCalculator/BattleCalculator';
 import BattleManager from './components/BattleSimulator/BattleManager';
 import SavedBattles from './components/SavedBattles/SavedBattles';
+import SharedBattle from './components/SavedBattles/SharedBattle.jsx';
 
 //Redirects unauthenticated users to login instead of showing a broken UI
 function ProtectedRoute({ authed, children }) {
@@ -56,6 +57,8 @@ function App() {
             <Route path="/" element={authed ? <Navigate to="/home" replace /> : <LoginPage onLogin={handleLogin} />} />
             <Route path="/register" element={authed ? <Navigate to="/home" replace /> : <RegisterPage onLogin={handleLogin} />} />
             <Route path="/reset-password/:token" element={authed ? <Navigate to="/home" replace /> : <ResetPassword />} />
+            {/* Public: a share link has to open for someone with no account, so this sits outside protect() */}
+            <Route path="/shared-battle/:token" element={<SharedBattle />} />
             <Route path="/home" element={wrap(<Homepage />)} />
             <Route path="/action-builder" element={wrap(<ActionBuilder />)} />
             <Route path="/action-builder/weapon" element={wrap(<WeaponBuilder />)} />

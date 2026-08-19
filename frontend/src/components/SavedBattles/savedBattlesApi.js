@@ -57,6 +57,32 @@ export async function updateSavedBattle(id, { name, data, notes, tags }) {
     return res.json();
 }
 
+export async function shareSavedBattle(id) {
+    const res = await apiFetch(`${BASE}/${id}/share`, { method: "POST" });
+    if (!res) throw new Error("Session expired - please refresh the page.");
+    if (!res.ok) throw await parseError(res, "Failed to create a share link.");
+    return res.json();
+}
+
+export async function unshareSavedBattle(id) {
+    const res = await apiFetch(`${BASE}/${id}/share`, { method: "DELETE" });
+    if (!res) throw new Error("Session expired - please refresh the page.");
+    if (!res.ok) throw await parseError(res, "Failed to revoke the share link.");
+    return res.json();
+}
+
+//Plain fetch, not apiFetch: a share link has to open for someone with no account, so this call must
+//not carry or require a session.
+export async function getSharedBattle(token) {
+    const res = await fetch(`${BACKEND_BASE_URL}/shared-battles/${token}`);
+    if (!res.ok) throw await parseError(res, "Failed to load that shared battle.");
+    return res.json();
+}
+
+//The link handed to someone else. Built from the page the app is served on rather than a configured
+//host so it is right in development and in production without a second setting to keep in step.
+export const shareLinkFor = (token) => `${window.location.origin}/shared-battle/${token}`;
+
 export async function deleteSavedBattle(id) {
     const res = await apiFetch(`${BASE}/${id}`, { method: "DELETE" });
     if (!res) throw new Error("Session expired - please refresh the page.");

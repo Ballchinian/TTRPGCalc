@@ -127,7 +127,7 @@ Do these first. Several later items are impossible without them.
       dice mode, and the top condition, so a battle can be identified without loading it and destroying
       the current one.
 - [x] **Confirm before delete.** Deleting is irreversible, one click, and against a hard slot cap.
-- [ ] **Let a comparison leave the app.** Export a battle or a comparison as JSON and CSV, and add a
+- [x] **Let a comparison leave the app.** Export a battle or a comparison as JSON and CSV, and add a
       read-only share link. Discussing results with a table is the whole reason someone runs these.
 - [x] **Stop matching actors to sides by name.** `summarizeRecap` maps `actorName -> side` via the saved
       parties; a renamed or duplicated character silently reports 0 hero damage and 0 foe damage rather

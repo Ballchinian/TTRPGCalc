@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import mongoose from "mongoose";
 import SavedBattle from "../models/savedBattleModel.js";
 
@@ -42,7 +43,7 @@ const cleanNotes = (notes) => (typeof notes === "string" ? notes.trim().slice(0,
 export const listSavedBattles = async (req, res) => {
     try {
         const battles = await SavedBattle.find({ ownerID: req.userID })
-            .select("name notes tags createdAt updatedAt schemaVersion")
+            .select("name notes tags shareToken createdAt updatedAt schemaVersion")
             .sort({ updatedAt: -1 })
             .lean();
         return res.json(battles);
@@ -124,6 +125,68 @@ export const updateSavedBattle = async (req, res) => {
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Failed to update saved battle" });
+    }
+};
+
+/*
+    Turns on the read-only public view and returns the token addressing it. The token is the whole of
+    the access check, so it is 16 random bytes rather than anything derived from the battle or the
+    user: guessing one must not be possible, and it must not leak who owns the battle.
+
+    Sharing twice returns the same token, so a link already handed out keeps working.
+*/
+export const shareSavedBattle = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid battle ID" });
+        const battle = await SavedBattle.findOne({ _id: req.params.id, ownerID: req.userID });
+        if (!battle) return res.status(404).json({ message: "Saved battle not found" });
+
+        if (!battle.shareToken) {
+            battle.shareToken = crypto.randomBytes(16).toString("hex");
+            await battle.save();
+        }
+        return res.json({ shareToken: battle.shareToken });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to share saved battle" });
+    }
+};
+
+//Revokes the link. $unset rather than setting null: the sparse unique index counts nulls as values.
+export const unshareSavedBattle = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid battle ID" });
+        const updated = await SavedBattle.findOneAndUpdate(
+            { _id: req.params.id, ownerID: req.userID },
+            { $unset: { shareToken: "" } },
+        );
+        if (!updated) return res.status(404).json({ message: "Saved battle not found" });
+        return res.json({ success: true });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to unshare saved battle" });
+    }
+};
+
+/*
+    The public read of a shared battle. Unauthenticated by design: the token is the credential. Only
+    what the read-only view renders is returned, and never the owner, so a link says nothing about
+    whose battle it is.
+*/
+export const getSharedBattle = async (req, res) => {
+    try {
+        const token = req.params.token;
+        if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token)) {
+            return res.status(400).json({ message: "Invalid share link" });
+        }
+        const battle = await SavedBattle.findOne({ shareToken: token })
+            .select("name notes tags data schemaVersion createdAt updatedAt")
+            .lean();
+        if (!battle) return res.status(404).json({ message: "This share link is no longer valid." });
+        return res.json(battle);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to load shared battle" });
     }
 };
 

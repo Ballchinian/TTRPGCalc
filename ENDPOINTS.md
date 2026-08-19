@@ -342,9 +342,37 @@ resending (and so without rewriting) the recorded fight.
 
 ---
 
+## POST `/api/saved-battles/:id/share`
+
+Turn on the read-only public view and return its token. Sharing an already shared battle returns the
+same token, so a link already handed out keeps working.
+
+---
+
+## DELETE `/api/saved-battles/:id/share`
+
+Revoke the share link. Any link already handed out stops resolving.
+
+---
+
 ## DELETE `/api/saved-battles/:id`
 
 Delete a saved battle.
+
+---
+
+# Shared Battles
+
+The one unauthenticated area: a share link has to open for someone with no account, so the token in
+the path is the whole credential.
+
+## GET `/api/shared-battles/:token`
+
+Read a battle that has been shared. Returns its name, notes, tags and snapshot only, never the owner.
+
+### Notes
+
+* 404 once the owner revokes the link.
 
 ---
 
