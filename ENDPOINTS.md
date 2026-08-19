@@ -314,7 +314,7 @@ Save the current battle.
 
 ### Notes
 
-* Rejected once the five-battle limit is reached.
+* Rejected once the saved-battle limit is reached (`MAX_SAVED_BATTLES`, currently 30).
 
 ---
 
