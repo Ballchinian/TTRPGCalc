@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatAction } from "../modules/resolveActionHelper/formatAction.js";
-import successTable from "../utility/successTable.js";
+import { formatAction } from "../../../modules/resolveActionHelper/formatAction.js";
+import successTable from "../../../utility/successTable.js";
 
 /*
     formatAction turns a stored action plus two combatants into the numbers a roll is actually made

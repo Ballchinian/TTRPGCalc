@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectStats } from "../modules/resolveActionHelper/statsCollector.js";
-import likelihoodTable from "../utility/likelihoodTable.js";
-import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../data/outcomeDefs.js";
+import { collectStats } from "../../../modules/resolveActionHelper/statsCollector.js";
+import likelihoodTable from "../../../utility/likelihoodTable.js";
+import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../../data/outcomeDefs.js";
 
 /*
     The attribution layer: given a resolved action, how much of what happened is owed to the

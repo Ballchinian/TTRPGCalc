@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sumOfDice, avgOfDice, diceFormat } from "../utility/diceUtils.js";
+import { sumOfDice, avgOfDice, diceFormat } from "../../utility/diceUtils.js";
 
 test("avgOfDice: deterministic mean of the dice plus modifier", () => {
     //2d6 averages 7, +3 modifier = 10

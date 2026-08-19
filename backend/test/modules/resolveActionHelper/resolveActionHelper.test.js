@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveActionHelper } from "../modules/resolveActionHelper/resolveActionHelper.js";
+import { resolveActionHelper } from "../../../modules/resolveActionHelper/resolveActionHelper.js";
 
 /*
     The whole resolution path end to end: bonuses, the roll, damage against the target's defences,

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDamageModifiers, getDamageModInfo, conditionResolution } from "../modules/resolveActionHelper/actionResolution.js";
-import { applyDamageToPools, tempHPAbsorbed } from "../utility/hpPools.js";
+import { applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
+import { applyDamageToPools, tempHPAbsorbed } from "../../../utility/hpPools.js";
 
 //--- applyDamageModifiers: PF2e resistance / weakness / immunity ---
 

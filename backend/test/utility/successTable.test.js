@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import successTable from "../utility/successTable.js";
+import successTable from "../../utility/successTable.js";
 
 /*
     The degree-of-success table every roll in the app passes through. Cases are written as
