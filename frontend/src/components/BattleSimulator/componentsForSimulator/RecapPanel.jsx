@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "react-bootstrap";
-import { useRecapStore } from "../../../store/recapStore";
+import { useRecapStore, describeDroppedRounds } from "../../../store/recapStore";
 import { useBattleStore } from "../../../store/battleStore";
 import { summarizeSession } from "../../Recap/recapSummary";
 import SaveBattleModal from "./SaveBattleModal";
@@ -19,11 +19,13 @@ function RecapPanel() {
     const [showSave, setShowSave] = useState(false);
 
     const recapHistory = useRecapStore(state => state.recapHistory);
+    const droppedRounds = useRecapStore(state => state.droppedRounds);
     //Reactive: only allow saving once there's at least one combatant to save
     const hasBattle = useBattleStore(state => (state.parties.heroes.length + state.parties.foes.length) > 0);
 
     const session = useMemo(() => summarizeSession(recapHistory), [recapHistory]);
     const { roundCount, actionCount, totalDamage, topCondition } = session;
+    const droppedNotice = describeDroppedRounds(droppedRounds);
 
     return (
         <>
@@ -43,6 +45,12 @@ function RecapPanel() {
                                 {topCondition[0]}: {topCondition[1] > 0 ? "+" : ""}{topCondition[1]} dmg
                             </div>
                         )}
+                    </div>
+                )}
+
+                {droppedNotice && (
+                    <div className="text-warning mb-2" style={summaryStyle}>
+                        {droppedNotice} no longer kept
                     </div>
                 )}
 

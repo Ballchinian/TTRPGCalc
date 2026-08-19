@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Accordion } from "react-bootstrap";
-import { useRecapStore } from "../../store/recapStore";
+import { useRecapStore, MAX_RECAP_ROUNDS, describeDroppedRounds } from "../../store/recapStore";
 import { useBattleStore } from "../../store/battleStore";
 import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
 import { RoundSummary } from "./RoundSummary";
@@ -21,6 +21,7 @@ function RecapPage() {
     const [showSave, setShowSave] = useState(false);
 
     const recapHistory = useRecapStore(state => state.recapHistory);
+    const droppedRounds = useRecapStore(state => state.droppedRounds);
     const clearRecap = useRecapStore(state => state.clearRecap);
     const resetRound = useBattleStore(state => state.resetRound);
     const resetBattle = useBattleStore(state => state.resetBattle);
@@ -34,6 +35,8 @@ function RecapPage() {
     const session = useMemo(() => summarizeSession(recapHistory), [recapHistory]);
     const { rounds, totalDamage } = session;
 
+    const droppedNotice = describeDroppedRounds(droppedRounds);
+
     const handleClearRecap = () => { clearRecap(); resetRound(); };
     const handleResetBattle = () => { clearRecap(); resetBattle(); navigate(SIMULATOR_PATH); };
 
@@ -46,6 +49,13 @@ function RecapPage() {
                 <Button variant="outline-secondary" onClick={handleClearRecap}>Clear Recap</Button>
                 <Button variant="danger" onClick={handleResetBattle}>Reset Battle</Button>
             </div>
+
+            {droppedNotice && (
+                <div className="alert alert-warning py-2 px-3">
+                    {droppedNotice} no longer in this recap. Only the most recent {MAX_RECAP_ROUNDS} rounds are
+                    kept, so every total below is for the rounds still shown.
+                </div>
+            )}
 
             <RecapToggleBar
                 toggles={toggles}

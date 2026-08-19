@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach } from "vitest";
-import { useRecapStore } from "./recapStore";
+import { useRecapStore, MAX_RECAP_ROUNDS, describeDroppedRounds } from "./recapStore";
 
 /*
     The recap is the record everything else in the app reads from, so an entry landing on the wrong
@@ -45,5 +45,51 @@ describe("appendCritSpec", () => {
     test("does nothing when the round holds no entries", () => {
         useRecapStore.getState().appendCritSpec(4, "a-1", { text: "x", kind: "none" });
         expect(useRecapStore.getState().recapHistory[4]).toBeUndefined();
+    });
+});
+
+describe("the round cap", () => {
+    test("keeps the newest rounds and records what fell off", () => {
+        const { addEntry } = useRecapStore.getState();
+        for (let r = 1; r <= MAX_RECAP_ROUNDS + 3; r++) addEntry(r, entry(`a-${r}`, "Valeros"));
+
+        const { recapHistory, droppedRounds } = useRecapStore.getState();
+        expect(Object.keys(recapHistory)).toHaveLength(MAX_RECAP_ROUNDS);
+        expect(recapHistory[1]).toBeUndefined();
+        expect(recapHistory[MAX_RECAP_ROUNDS + 3]).toBeDefined();
+        expect(droppedRounds).toEqual([1, 2, 3]);
+    });
+
+    test("drops nothing while the fight is within the cap", () => {
+        const { addEntry } = useRecapStore.getState();
+        for (let r = 1; r <= MAX_RECAP_ROUNDS; r++) addEntry(r, entry(`a-${r}`, "Valeros"));
+
+        expect(useRecapStore.getState().droppedRounds).toEqual([]);
+    });
+
+    test("clearing forgets the dropped rounds too", () => {
+        const { addEntry } = useRecapStore.getState();
+        for (let r = 1; r <= MAX_RECAP_ROUNDS + 1; r++) addEntry(r, entry(`a-${r}`, "Valeros"));
+        useRecapStore.getState().clearRecap();
+
+        expect(useRecapStore.getState().droppedRounds).toEqual([]);
+    });
+});
+
+describe("describeDroppedRounds", () => {
+    test("says nothing when nothing was dropped", () => {
+        expect(describeDroppedRounds([])).toBeNull();
+    });
+
+    test("reads a run as a range", () => {
+        expect(describeDroppedRounds([1, 2, 3])).toBe("Rounds 1-3 are");
+    });
+
+    test("lists rounds that are not a run", () => {
+        expect(describeDroppedRounds([1, 2, 5])).toBe("Rounds 1, 2 and 5 are");
+    });
+
+    test("keeps a single round singular", () => {
+        expect(describeDroppedRounds([4])).toBe("Round 4 is");
     });
 });
