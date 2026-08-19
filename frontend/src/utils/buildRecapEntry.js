@@ -98,11 +98,20 @@ export function buildRecapEntry(actor, actionName, actorEffects, targetsBefore, 
         };
     });
 
+    return { ...entryBase(actor, actionName, actorEffects, targets), conditionsApplied };
+}
+
+/*
+    Everything an entry says about its targets as a whole, derived from the targets themselves.
+    Exported because the recap filter narrows an entry to one target and has to restate the totals:
+    deriving them in both places is how a filtered view ends up quoting the unfiltered damage.
+*/
+export function aggregateTargets(targets = []) {
     const hasLuckDelta = targets.some(t => t.luckDelta !== null);
     const totalLuckDelta = hasLuckDelta ? targets.reduce((sum, t) => sum + (t.luckDelta ?? 0), 0) : null;
 
     const offGuardGainSum = targets.reduce((sum, t) =>
-        sum + t.offGuardImpacts.reduce((s, imp) => s + (imp.damageGain ?? 0), 0), 0
+        sum + (t.offGuardImpacts ?? []).reduce((s, imp) => s + (imp.damageGain ?? 0), 0), 0
     );
     const totalOffGuardGain = offGuardGainSum > 0 ? offGuardGainSum : null;
 
@@ -146,20 +155,25 @@ export function buildRecapEntry(actor, actionName, actorEffects, targetsBefore, 
     }, { resistance: 0, immunity: 0, tempHP: 0, debuffs: 0 });
 
     return {
-        actorId: actor?.id ?? null,
-        actorName: actor?.name ?? null,
-        actorSide: actor?.side ?? null,
-        actionName,
-        actorEffects,
-        targets,
-        totalDamage:    targets.reduce((sum, t) => sum + t.damageTaken, 0),
+        totalDamage: targets.reduce((sum, t) => sum + (t.damageTaken ?? 0), 0),
         totalDamagePrevented,
         totalDamageAddedByWeakness: targets.reduce((sum, t) => sum + (t.damageAddedByWeakness ?? 0), 0),
         totalLuckDelta,
         totalOffGuardGain,
         conditionBreakdown,
         conditionInstances,
-        conditionsApplied,
+    };
+}
+
+function entryBase(actor, actionName, actorEffects, targets) {
+    return {
+        actorId: actor?.id ?? null,
+        actorName: actor?.name ?? null,
+        actorSide: actor?.side ?? null,
+        actionName,
+        actorEffects,
+        targets,
+        ...aggregateTargets(targets),
         critSpecImpacts: [], //filled in later by crit spec prompts (see critSpecPrompts.js)
     };
 }

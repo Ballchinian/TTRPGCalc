@@ -156,7 +156,7 @@ Do these first. Several later items are impossible without them.
 - [ ] **Make a condition traceable end to end.** Clicking a condition should show where it came from,
       how long it stuck, every action it modified afterwards, and the running total it was worth. This
       is the "what did that Fear three rounds ago actually do" question, stated literally.
-- [ ] **Filter the recap.** By actor, target, condition, action, and round range. Long fights are a wall
+- [x] **Filter the recap.** By actor, target, condition, action, and round range. Long fights are a wall
       of indented arrow rows.
 - [x] **Surface the 20 round cap.** recapStore silently drops the oldest round past 20. A long fight
       loses its early rounds, which are exactly the rounds a debuff question is usually about. Warn, or

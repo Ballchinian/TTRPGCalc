@@ -7,6 +7,8 @@ import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
 import { RoundSummary } from "./RoundSummary";
 import RecapToggleBar from "./RecapToggleBar";
 import SuppressedPercent from "./SuppressedPercent";
+import RecapFilterBar from "./RecapFilterBar";
+import { NO_FILTER, filterRecap, filterOptions, countActions, isFiltering } from "./recapFilter";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
 
@@ -20,6 +22,7 @@ const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
 function RecapPage() {
     const navigate = useNavigate();
     const [showSave, setShowSave] = useState(false);
+    const [filter, setFilter] = useState(NO_FILTER);
 
     const recapHistory = useRecapStore(state => state.recapHistory);
     const droppedRounds = useRecapStore(state => state.droppedRounds);
@@ -33,8 +36,12 @@ function RecapPage() {
     //Reactive: only allow saving once there's at least one combatant to save
     const hasBattle = useBattleStore(state => (state.parties.heroes.length + state.parties.foes.length) > 0);
 
-    const session = useMemo(() => summarizeSession(recapHistory), [recapHistory]);
+    //Everything below reads the filtered recap, so the totals always describe the rows on screen
+    const options = useMemo(() => filterOptions(recapHistory), [recapHistory]);
+    const shownHistory = useMemo(() => filterRecap(recapHistory, filter), [recapHistory, filter]);
+    const session = useMemo(() => summarizeSession(shownHistory), [shownHistory]);
     const { rounds, totalDamage } = session;
+    const totalActions = useMemo(() => countActions(recapHistory), [recapHistory]);
 
     const droppedNotice = describeDroppedRounds(droppedRounds);
 
@@ -64,11 +71,23 @@ function RecapPage() {
                 onPreset={setRecapToggles}
             />
 
+            {totalActions > 0 && (
+                <RecapFilterBar
+                    filter={filter}
+                    onChange={setFilter}
+                    options={options}
+                    shown={session.actionCount}
+                    total={totalActions}
+                />
+            )}
+
             {rounds.length === 0
-                ? <p className="text-muted">No actions resolved yet.</p>
+                ? <p className="text-muted">
+                    {isFiltering(filter) ? "No actions match this filter." : "No actions resolved yet."}
+                  </p>
                 : <>
                     <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
-                        {rounds.map(r => <RoundSummary key={r} round={r} actions={recapHistory[r]} toggles={toggles} />)}
+                        {rounds.map(r => <RoundSummary key={r} round={r} actions={shownHistory[r]} toggles={toggles} />)}
                     </Accordion>
                     {toggles.luck && session.luckDelta !== null && (
                         <div className={`mt-3 text-center fw-semibold ${session.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
