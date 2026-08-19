@@ -10,6 +10,15 @@ const savedBattleSchema = new mongoose.Schema({
         required: true,
     },
     name: { type: String, required: true, minlength: 1, maxlength: 100 },
+    //What the run was testing, in the user's words. Listed without loading `data` so a battle can be
+    //identified from the list a week later, which a name alone rarely manages.
+    notes: { type: String, maxlength: 1000, default: "" },
+    tags: {
+        type: [{ type: String, maxlength: 30 }],
+        default: [],
+        //Capped so the list stays readable and one battle cannot bloat the metadata-only listing
+        validate: { validator: (v) => v.length <= 10, message: "A battle can carry at most 10 tags" },
+    },
     data: { type: mongoose.Schema.Types.Mixed, required: true },
     /*
         Mirror of data.schemaVersion, which stays the authoritative copy because it travels with the

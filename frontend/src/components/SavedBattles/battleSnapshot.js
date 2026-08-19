@@ -189,7 +189,8 @@ export function compareSettings(a = {}, b = {}) {
 
 /*
     Everything the compare table has to warn about, for a set of battles read against one baseline.
-    Each battle is { id, name, summary, settings, parties, notes }.
+    Each battle is { id, name, summary, settings, parties, migrationNotes }. `migrationNotes` is what
+    the migration could not vouch for, not the user's own note about the run.
 
     Every warning is measured against the baseline rather than between all pairs: a comparison here is
     a set of readings against one control, so a setting the baseline and one variant share is not worth
@@ -216,7 +217,7 @@ export function comparisonWarnings(battles = [], baselineId = null) {
         //Battles whose own totals mix resolution modes, which no baseline can correct for
         mixedMode: battles.filter(b => Object.keys(b.summary.byDiceMode ?? {}).length > 1),
         unmatched: battles.filter(b => (b.summary.unmatchedActors ?? []).length > 0),
-        migrationNotes: battles.filter(b => (b.notes ?? []).length > 0),
+        migrationNotes: battles.filter(b => (b.migrationNotes ?? []).length > 0),
     };
 }
 

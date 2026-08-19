@@ -1,7 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-bootstrap";
-import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
+import {
+    listSavedBattles, getSavedBattle, deleteSavedBattle, updateSavedBattle,
+    MAX_SAVED_BATTLES, MAX_TAGS, parseTags,
+} from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
     comparisonWarnings, actorRows, rescaleMetric, METRIC_VIEWS, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
@@ -55,6 +58,11 @@ function SavedBattles() {
     const [busy, setBusy] = useState(false);
     //The battle the delete confirmation is asking about; null when the dialog is closed
     const [pendingDelete, setPendingDelete] = useState(null);
+    //The battle whose name, notes and tags are being edited, plus the in-progress values. Editing here
+    //rather than only at save time means a run can be annotated without loading it and losing the
+    //battle currently in progress.
+    const [editing, setEditing] = useState(null);
+    const [editFields, setEditFields] = useState({ name: "", notes: "", tags: "" });
 
     //Detach the loaded-battle tag if the slot it points at gets deleted, so a later Save won't try to
     //overwrite a battle that no longer exists.
@@ -67,7 +75,7 @@ function SavedBattles() {
         from the fetch so rebaselining an existing table costs nothing.
     */
     const [selectedIds, setSelectedIds] = useState([]);
-    const [comparison, setComparison] = useState(null); //[{ id, name, summary, notes, settings, parties }]
+    const [comparison, setComparison] = useState(null); //[{ id, name, summary, notes, tags, settings, parties }]
     const [baselineId, setBaselineId] = useState("");
     const [comparing, setComparing] = useState(false);
     //Which scaling the figures are read at: raw totals, per round, per action, or share of damage
@@ -121,6 +129,31 @@ function SavedBattles() {
         }
     };
 
+    const openEditor = (battle) => {
+        setEditing(battle);
+        setEditFields({ name: battle.name, notes: battle.notes ?? "", tags: (battle.tags ?? []).join(", ") });
+    };
+
+    const handleSaveEdits = async () => {
+        setError("");
+        if (!editFields.name.trim()) { setError("A battle needs a name."); return; }
+        setBusy(true);
+        try {
+            //No data field, so the recorded fight is left exactly as it was
+            await updateSavedBattle(editing._id, {
+                name: editFields.name.trim(),
+                notes: editFields.notes,
+                tags: parseTags(editFields.tags),
+            });
+            setEditing(null);
+            await refresh();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const handleCompare = async () => {
         setError("");
         if (selectedIds.length < 2) { setError("Pick at least two battles to compare."); return; }
@@ -139,7 +172,9 @@ function SavedBattles() {
                 id: battle._id,
                 name: battle.name,
                 summary: summarizeRecap(result.data?.recap, result.data?.battle?.parties),
-                notes: result.notes,
+                migrationNotes: result.notes,
+                notes: battle.notes ?? "",
+                tags: battle.tags ?? [],
                 settings: result.data?.battle?.settings ?? {},
                 parties: result.data?.battle?.parties ?? null,
             }));
@@ -254,10 +289,19 @@ function SavedBattles() {
                                                 onChange={() => toggleSelected(b._id)}
                                             />
                                         </td>
-                                        <td>{b.name}</td>
+                                        <td>
+                                            <div>{b.name}</div>
+                                            {b.notes && <div className="text-muted small">{b.notes}</div>}
+                                            {(b.tags ?? []).length > 0 && (
+                                                <div className="mt-1 d-flex flex-wrap gap-1">
+                                                    {b.tags.map(t => <span key={t} className="badge bg-secondary">{t}</span>)}
+                                                </div>
+                                            )}
+                                        </td>
                                         <td className="text-muted small">{fmtDate(b.updatedAt || b.createdAt)}</td>
-                                        <td className="text-end">
+                                        <td className="text-end text-nowrap">
                                             <Button size="sm" variant="outline-success" className="me-2" disabled={busy} onClick={() => handleLoad(b._id)}>Load</Button>
+                                            <Button size="sm" variant="outline-secondary" className="me-2" disabled={busy} onClick={() => openEditor(b)}>Edit</Button>
                                             <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => setPendingDelete(b)}>Delete</Button>
                                         </td>
                                     </tr>
@@ -379,7 +423,7 @@ function SavedBattles() {
                     {warnings && warnings.migrationNotes.length > 0 && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
                             {warnings.migrationNotes.flatMap(b =>
-                                b.notes.map(n => <div key={`${b.id}-${n}`}><strong>{b.name}:</strong> {n}</div>)
+                                b.migrationNotes.map(n => <div key={`${b.id}-${n}`}><strong>{b.name}:</strong> {n}</div>)
                             )}
                         </div>
                     )}
@@ -398,6 +442,24 @@ function SavedBattles() {
                                 </tr>
                             </thead>
                             <tbody>
+                                {columns.some(b => b.notes) && (
+                                    <tr>
+                                        <td className="text-muted small">What was tested</td>
+                                        {columns.map(b => <td key={b.id} className="small">{b.notes || <span className="text-muted">-</span>}</td>)}
+                                    </tr>
+                                )}
+                                {columns.some(b => b.tags.length > 0) && (
+                                    <tr>
+                                        <td className="text-muted small">Tags</td>
+                                        {columns.map(b => (
+                                            <td key={b.id} className="small">
+                                                <span className="d-flex flex-wrap gap-1 justify-content-end">
+                                                    {b.tags.map(t => <span key={t} className="badge bg-secondary">{t}</span>)}
+                                                </span>
+                                            </td>
+                                        ))}
+                                    </tr>
+                                )}
                                 <tr>
                                     <td className="text-muted small">Resolved as</td>
                                     {columns.map(b => <td key={b.id} className="text-end small">{describeModes(b.summary)}</td>)}
@@ -445,6 +507,46 @@ function SavedBattles() {
                     )}
                 </Card.Body>
             </Card>
+
+            <Modal show={!!editing} onHide={() => setEditing(null)} centered>
+                <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">
+                    <Modal.Title>Edit battle</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="bg-dark text-white">
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted mb-1">Name</Form.Label>
+                        <Form.Control
+                            value={editFields.name}
+                            onChange={e => setEditFields(f => ({ ...f, name: e.target.value }))}
+                            autoFocus
+                        />
+                    </Form.Group>
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted mb-1">What were you testing?</Form.Label>
+                        <Form.Control
+                            as="textarea"
+                            rows={3}
+                            maxLength={1000}
+                            placeholder="e.g. same party, no Fear this time, to see what the debuff was worth"
+                            value={editFields.notes}
+                            onChange={e => setEditFields(f => ({ ...f, notes: e.target.value }))}
+                        />
+                    </Form.Group>
+                    <Form.Group>
+                        <Form.Label className="small text-muted mb-1">Tags</Form.Label>
+                        <Form.Control
+                            placeholder="comma separated, e.g. control, fear, level 5"
+                            value={editFields.tags}
+                            onChange={e => setEditFields(f => ({ ...f, tags: e.target.value }))}
+                        />
+                        <Form.Text className="text-muted">Up to {MAX_TAGS}. The recorded fight is not touched.</Form.Text>
+                    </Form.Group>
+                </Modal.Body>
+                <Modal.Footer className="bg-dark border-secondary">
+                    <Button variant="secondary" onClick={() => setEditing(null)} disabled={busy}>Cancel</Button>
+                    <Button variant="success" onClick={handleSaveEdits} disabled={busy}>{busy ? "Saving..." : "Save"}</Button>
+                </Modal.Footer>
+            </Modal>
 
             <Modal show={!!pendingDelete} onHide={() => setPendingDelete(null)} centered>
                 <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">

@@ -132,7 +132,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Stop matching actors to sides by name.** `summarizeRecap` maps `actorName -> side` via the saved
       parties; a renamed or duplicated character silently reports 0 hero damage and 0 foe damage rather
       than failing. Key on id, and surface a warning when an actor in the recap is not in the parties.
-- [ ] **Give battles notes and tags.** A saved battle needs a line of "what was I testing" or the
+- [x] **Give battles notes and tags.** A saved battle needs a line of "what was I testing" or the
       comparison is archaeology a week later.
 
 ## 3. The analysis surface

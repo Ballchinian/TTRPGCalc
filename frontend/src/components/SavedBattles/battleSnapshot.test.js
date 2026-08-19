@@ -339,7 +339,7 @@ describe("comparisonWarnings", () => {
         summary: { byDiceMode: { avg: 4 }, unmatchedActors: [] },
         settings: avg,
         parties: { heroes: [{ id: "h1", name: "Ezren", level: 5 }], foes: [] },
-        notes: [],
+        migrationNotes: [],
         ...overrides,
     });
 
@@ -398,7 +398,7 @@ describe("comparisonWarnings", () => {
     test("collects unmatched actors and migration notes from every battle, baseline included", () => {
         const w = comparisonWarnings([
             battle("a", { summary: { byDiceMode: { avg: 1 }, unmatchedActors: [{ name: "Ghost" }] } }),
-            battle("b", { notes: ["saved before actor ids"] }),
+            battle("b", { migrationNotes: ["saved before actor ids"] }),
         ], "a");
         expect(w.unmatched.map(b => b.id)).toEqual(["a"]);
         expect(w.migrationNotes.map(b => b.id)).toEqual(["b"]);

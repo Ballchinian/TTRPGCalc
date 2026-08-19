@@ -299,7 +299,7 @@ A user may keep up to five saved battles.
 
 ## GET `/api/saved-battles`
 
-List the user's saved battles (metadata only, name and timestamps).
+List the user's saved battles (metadata only: name, notes, tags and timestamps).
 
 ---
 
@@ -311,6 +311,8 @@ Save the current battle.
 
 * Name
 * Battle data (parties and recap history)
+* Notes: optional, what the run was testing
+* Tags: optional, lowercased, deduplicated and capped at 10
 
 ### Notes
 
@@ -327,6 +329,16 @@ Load a saved battle, including its full data.
 ## PUT `/api/saved-battles/:id`
 
 Overwrite an existing saved battle without consuming another slot.
+
+### Input
+
+Every field is optional and only what is sent is written, so notes and tags can be edited without
+resending (and so without rewriting) the recorded fight.
+
+* Name
+* Battle data
+* Notes
+* Tags
 
 ---
 

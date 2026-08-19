@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Modal, Button, Form, Spinner } from "react-bootstrap";
-import { listSavedBattles, createSavedBattle, updateSavedBattle, MAX_SAVED_BATTLES } from "../../SavedBattles/savedBattlesApi";
+import { listSavedBattles, createSavedBattle, updateSavedBattle, MAX_SAVED_BATTLES, MAX_TAGS, parseTags } from "../../SavedBattles/savedBattlesApi";
 import { serializeCurrentBattle } from "../../SavedBattles/battleSnapshot";
 import { useBattleStore } from "../../../store/battleStore";
 
@@ -23,6 +23,10 @@ function SaveBattleModal({ show, onHide, onSaved }) {
     const [loading, setLoading] = useState(false);
     const [target, setTarget] = useState(NEW_SLOT); //NEW_SLOT or an existing battle _id
     const [name, setName] = useState("");
+    //What the run was testing. Written here rather than only in Saved Battles because this is the
+    //moment the answer is still in the user's head.
+    const [notes, setNotes] = useState("");
+    const [tagInput, setTagInput] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -41,14 +45,14 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                 setBattles(list);
                 const loadedSlot = loadedBattle && list.find(b => b._id === loadedBattle.id);
                 if (loadedSlot) {
-                    setTarget(loadedSlot._id);
-                    setName(loadedSlot.name);
+                    fillFrom(loadedSlot);
                 } else if (list.length >= MAX_SAVED_BATTLES) {
-                    setTarget(list[0]._id);
-                    setName(list[0].name);
+                    fillFrom(list[0]);
                 } else {
                     setTarget(NEW_SLOT);
                     setName(loadedBattle?.name ?? "");
+                    setNotes("");
+                    setTagInput("");
                 }
             } catch (err) {
                 if (!cancelled) setError(err.message);
@@ -59,10 +63,24 @@ function SaveBattleModal({ show, onHide, onSaved }) {
         return () => { cancelled = true; };
     }, [show, loadedBattle]);
 
-    //Picking a target prefills the name: a slot's existing name (editable), or blank for a new slot.
+    //Picking a target prefills from that slot so an overwrite keeps its name, notes and tags unless
+    //they are edited; a new slot starts blank.
+    const fillFrom = (slot) => {
+        setTarget(slot._id);
+        setName(slot.name);
+        setNotes(slot.notes ?? "");
+        setTagInput((slot.tags ?? []).join(", "));
+    };
+
     const chooseTarget = (value) => {
-        setTarget(value);
-        setName(value === NEW_SLOT ? "" : (battles.find(b => b._id === value)?.name ?? ""));
+        if (value !== NEW_SLOT) {
+            const slot = battles.find(b => b._id === value);
+            if (slot) { fillFrom(slot); return; }
+        }
+        setTarget(NEW_SLOT);
+        setName("");
+        setNotes("");
+        setTagInput("");
     };
 
     const handleSave = async () => {
@@ -71,11 +89,12 @@ function SaveBattleModal({ show, onHide, onSaved }) {
         setBusy(true);
         try {
             const data = serializeCurrentBattle();
+            const meta = { notes, tags: parseTags(tagInput) };
             if (target === NEW_SLOT) {
-                const created = await createSavedBattle(name.trim(), data);
+                const created = await createSavedBattle(name.trim(), data, meta);
                 setLoadedBattle({ id: created._id, name: created.name });
             } else {
-                const updated = await updateSavedBattle(target, { name: name.trim(), data });
+                const updated = await updateSavedBattle(target, { name: name.trim(), data, ...meta });
                 setLoadedBattle({ id: target, name: updated.name });
             }
             onSaved?.();
@@ -110,6 +129,28 @@ function SaveBattleModal({ show, onHide, onSaved }) {
                                 onKeyDown={e => { if (e.key === "Enter") handleSave(); }}
                                 autoFocus
                             />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3">
+                            <Form.Label className="small text-muted mb-1">What were you testing?</Form.Label>
+                            <Form.Control
+                                as="textarea"
+                                rows={2}
+                                maxLength={1000}
+                                placeholder="e.g. same party, no Fear this time, to see what the debuff was worth"
+                                value={notes}
+                                onChange={e => setNotes(e.target.value)}
+                            />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3">
+                            <Form.Label className="small text-muted mb-1">Tags</Form.Label>
+                            <Form.Control
+                                placeholder="comma separated, e.g. control, fear, level 5"
+                                value={tagInput}
+                                onChange={e => setTagInput(e.target.value)}
+                            />
+                            <Form.Text className="text-muted">Up to {MAX_TAGS}, for grouping runs of the same experiment.</Form.Text>
                         </Form.Group>
 
                         <Form.Label className="small text-muted mb-1">Save to</Form.Label>
