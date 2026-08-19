@@ -5,6 +5,22 @@ import { OFF_GUARD } from '../data/effectNames';
 import { applyDamageToPools } from '../utils/hpPools';
 import { buildConditionSource } from '../utils/conditionSource';
 
+/*
+    Which recap rows are on. Lives in settings (and so in localStorage) rather than in the recap
+    component: the same few toggles were being reset on every visit to the recap, so a reading built
+    up over a fight was thrown away by closing it.
+*/
+export const RECAP_TOGGLE_DEFAULTS = {
+    buffs: true,
+    successRate: true,
+    offGuard: false,
+    thresholds: false,
+    map: false,
+    luck: false,
+    actions: false,
+    critSpec: true,
+};
+
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
     ownerUserID: null,
@@ -19,6 +35,7 @@ const defaultState = {
         ignoreHP: false,
         showDamageModifiers: true,
         capOverkill: false,
+        recapToggles: { ...RECAP_TOGGLE_DEFAULTS },
     },
     round: 1,
     log: {},
@@ -299,6 +316,13 @@ export const useBattleStore = create(
                 //Switching dice mode clears the log since results are mode-specific
                 return { settings, ...(key === "diceMode" && { log: {} }) };
             }),
+
+            setRecapToggle: (key, value) => set(state => ({
+                settings: {
+                    ...state.settings,
+                    recapToggles: { ...RECAP_TOGGLE_DEFAULTS, ...state.settings.recapToggles, [key]: value },
+                },
+            })),
 
             //Target and action selection
 
@@ -592,13 +616,21 @@ export const useBattleStore = create(
             //_v2: bumped when the stored shape changed (Foundry-aligned outcome keys, damage
             //category, slug/value conditions, namespaced stats) - discards incompatible old state
             name: 'battleData_v2',
-            //version 1 migration: the Rotation Lab / Action Builder was removed - coerce its dice mode
-            //back to "avg" and drop the stale actionBuilder plan data from any persisted battle.
-            version: 1,
+            /*
+                version 1: the Rotation Lab / Action Builder was removed - coerce its dice mode back
+                to "avg" and drop the stale actionBuilder plan data from any persisted battle.
+                version 2: recap toggles moved into settings, so a battle saved before that has none.
+                persist replaces the whole settings object, which is why a missing nested key cannot
+                be left to the defaults.
+            */
+            version: 2,
             migrate: (persisted) => {
                 if (!persisted) return persisted;
                 if (persisted.settings?.diceMode === "actionBuilder") {
                     persisted.settings = { ...persisted.settings, diceMode: "avg" };
+                }
+                if (!persisted.settings?.recapToggles) {
+                    persisted.settings = { ...persisted.settings, recapToggles: { ...RECAP_TOGGLE_DEFAULTS } };
                 }
                 delete persisted.actionBuilder;
                 return persisted;

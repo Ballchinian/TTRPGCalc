@@ -141,7 +141,7 @@ Do these first. Several later items are impossible without them.
       a 260px sticky column, opening a `size="lg"` scrollable modal
       (frontend/src/components/BattleSimulator/componentsForSimulator/RecapPanel.jsx). Give it its own
       route and full width, and keep a compact in-simulator summary for the at-a-glance case.
-- [ ] **Persist the recap toggles.** All nine live in component `useState` and reset every time the
+- [x] **Persist the recap toggles.** All nine live in component `useState` and reset every time the
       modal is opened. Move them into settings alongside `showDamageModifiers`, which already persists.
 - [ ] **Rework the toggle row.** Nine identical pills labelled Buffs, Luck, MAP, Thresholds with the
       explanation hidden behind hover. Group them (attribution, probability, dice detail), and show

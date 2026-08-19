@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Accordion, OverlayTrigger, Tooltip } from "react-bootstrap";
 import { useRecapStore } from "../../store/recapStore";
-import { useBattleStore } from "../../store/battleStore";
+import { useBattleStore, RECAP_TOGGLE_DEFAULTS } from "../../store/battleStore";
 import { RoundSummary } from "./RoundSummary";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
@@ -62,7 +62,6 @@ const TOGGLE_DEFS = [
 function RecapPage() {
     const navigate = useNavigate();
     const [showSave, setShowSave] = useState(false);
-    const [toggles, setToggles] = useState({ buffs: true, successRate: true, offGuard: false, thresholds: false, map: false, luck: false, actions: false, critSpec: true });
 
     const recapHistory = useRecapStore(state => state.recapHistory);
     const clearRecap = useRecapStore(state => state.clearRecap);
@@ -70,13 +69,16 @@ function RecapPage() {
     const resetBattle = useBattleStore(state => state.resetBattle);
     const showDamageModifiers = useBattleStore(state => state.settings.showDamageModifiers ?? true);
     const updateSetting = useBattleStore(state => state.updateSetting);
+    //Fallback is the shared constant, not a literal, so the selector keeps returning one reference
+    const toggles = useBattleStore(state => state.settings.recapToggles ?? RECAP_TOGGLE_DEFAULTS);
+    const setRecapToggle = useBattleStore(state => state.setRecapToggle);
     //Reactive: only allow saving once there's at least one combatant to save
     const hasBattle = useBattleStore(state => (state.parties.heroes.length + state.parties.foes.length) > 0);
 
     const session = useMemo(() => summarizeSession(recapHistory), [recapHistory]);
     const { rounds, totalDamage } = session;
 
-    const toggleStat = key => setToggles(t => ({ ...t, [key]: !t[key] }));
+    const toggleStat = key => setRecapToggle(key, !toggles[key]);
 
     const handleClearRecap = () => { clearRecap(); resetRound(); };
     const handleResetBattle = () => { clearRecap(); resetBattle(); navigate(SIMULATOR_PATH); };
