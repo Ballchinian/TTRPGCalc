@@ -4,7 +4,7 @@ import { Card, Button, Form, Table, Spinner, Row, Col, Modal } from "react-boots
 import { listSavedBattles, getSavedBattle, deleteSavedBattle, MAX_SAVED_BATTLES } from "./savedBattlesApi";
 import {
     restoreBattle, summarizeRecap, migrateSnapshot,
-    compareSettings, compareLevels, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
+    comparisonWarnings, COMPARABILITY_SETTINGS, DICE_MODE_LABELS,
 } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
@@ -34,6 +34,9 @@ const PREVENTED_METRICS = [
     { key: "addedByWeakness", label: "Extra damage from weakness" },
 ];
 
+const GAIN = "#5fbf6b";
+const LOSS = "var(--app-danger)";
+
 function SavedBattles() {
     const navigate = useNavigate();
     const [battles, setBattles] = useState([]);
@@ -48,10 +51,14 @@ function SavedBattles() {
     const loadedBattle = useBattleStore(state => state.loadedBattle);
     const setLoadedBattle = useBattleStore(state => state.setLoadedBattle);
 
-    //Compare state: two selected ids and their fetched summaries
-    const [aId, setAId] = useState("");
-    const [bId, setBId] = useState("");
-    const [comparison, setComparison] = useState(null); //{ a:{name,summary}, b:{name,summary} }
+    /*
+        Compare state. selectedIds is what the checkboxes hold, comparison the fetched and migrated
+        battles, baselineId the control every other column is read against. The baseline is kept apart
+        from the fetch so rebaselining an existing table costs nothing.
+    */
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [comparison, setComparison] = useState(null); //[{ id, name, summary, notes, settings, parties }]
+    const [baselineId, setBaselineId] = useState("");
     const [comparing, setComparing] = useState(false);
 
     const refresh = useCallback(async () => {
@@ -67,6 +74,10 @@ function SavedBattles() {
     }, []);
 
     useEffect(() => { refresh(); }, [refresh]);
+
+    const toggleSelected = (id) => setSelectedIds(ids =>
+        ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+    );
 
     const handleLoad = async (id) => {
         setError("");
@@ -88,8 +99,7 @@ function SavedBattles() {
         try {
             await deleteSavedBattle(id);
             if (loadedBattle?.id === id) setLoadedBattle(null);
-            if (aId === id) setAId("");
-            if (bId === id) setBId("");
+            setSelectedIds(ids => ids.filter(x => x !== id));
             setComparison(null);
             await refresh();
         } catch (err) {
@@ -101,22 +111,28 @@ function SavedBattles() {
 
     const handleCompare = async () => {
         setError("");
-        if (!aId || !bId || aId === bId) { setError("Pick two different battles to compare."); return; }
+        if (selectedIds.length < 2) { setError("Pick at least two battles to compare."); return; }
         setComparing(true);
         try {
-            const [a, b] = await Promise.all([getSavedBattle(aId), getSavedBattle(bId)]);
-            //Refuse the pair outright rather than tabulating one battle a migration could not vouch for
-            const [ma, mb] = [migrateSnapshot(a.data), migrateSnapshot(b.data)];
-            const refused = !ma.ok ? { name: a.name, reason: ma.reason } : !mb.ok ? { name: b.name, reason: mb.reason } : null;
+            const fetched = await Promise.all(selectedIds.map(id => getSavedBattle(id)));
+            //Refuse the whole set rather than tabulating one battle a migration could not vouch for
+            const migrated = fetched.map(b => ({ battle: b, result: migrateSnapshot(b.data) }));
+            const refused = migrated.find(m => !m.result.ok);
             if (refused) {
                 setComparison(null);
-                setError(`Can't compare "${refused.name}": ${refused.reason}`);
+                setError(`Can't compare "${refused.battle.name}": ${refused.result.reason}`);
                 return;
             }
-            setComparison({
-                a: { name: a.name, summary: summarizeRecap(ma.data?.recap, ma.data?.battle?.parties), notes: ma.notes, settings: ma.data?.battle?.settings ?? {}, parties: ma.data?.battle?.parties ?? null },
-                b: { name: b.name, summary: summarizeRecap(mb.data?.recap, mb.data?.battle?.parties), notes: mb.notes, settings: mb.data?.battle?.settings ?? {}, parties: mb.data?.battle?.parties ?? null },
-            });
+            const rows = migrated.map(({ battle, result }) => ({
+                id: battle._id,
+                name: battle.name,
+                summary: summarizeRecap(result.data?.recap, result.data?.battle?.parties),
+                notes: result.notes,
+                settings: result.data?.battle?.settings ?? {},
+                parties: result.data?.battle?.parties ?? null,
+            }));
+            setComparison(rows);
+            setBaselineId(rows[0].id);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -124,19 +140,16 @@ function SavedBattles() {
         }
     };
 
+    const warnings = comparison ? comparisonWarnings(comparison, baselineId) : null;
+    //Baseline first, so the control is where the eye starts and the deltas read left to right
+    const columns = warnings ? [warnings.baseline, ...warnings.others] : [];
+    const baseline = warnings?.baseline ?? null;
+
     const conditionNames = comparison
-        ? [...new Set([...Object.keys(comparison.a.summary.byCondition), ...Object.keys(comparison.b.summary.byCondition)])]
+        ? [...new Set(comparison.flatMap(b => Object.keys(b.summary.byCondition)))]
         : [];
 
-    //Settings differences between the two, and any battle that switched dice mode part-way through
-    const settingDiffs = comparison ? compareSettings(comparison.a.settings, comparison.b.settings) : [];
-    const invalidating = settingDiffs.filter(d => d.kind === "units");
-    const mixedMode = comparison
-        ? [comparison.a, comparison.b].filter(s => Object.keys(s.summary.byDiceMode ?? {}).length > 1)
-        : [];
-    const levelGaps = comparison ? compareLevels(comparison.a.parties, comparison.b.parties) : [];
-
-    //How each battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
+    //How a battle's actions were actually resolved, e.g. "Average" or "Average (14), Lucky rolls (3)"
     const describeModes = (summary) => {
         const used = Object.entries(summary.byDiceMode ?? {});
         if (used.length === 0) return "no actions";
@@ -147,8 +160,32 @@ function SavedBattles() {
             .join(", ");
     };
 
+    //One metric row: the baseline's figure, then every other battle's figure with its delta beneath
+    const metricRow = (label, read, indent = false) => {
+        const baseValue = read(baseline.summary);
+        return (
+            <tr key={label}>
+                <td className={indent ? "ps-4" : undefined}>{label}</td>
+                {columns.map(b => {
+                    const value = read(b.summary);
+                    const diff = value - baseValue;
+                    return (
+                        <td key={b.id} className="text-end">
+                            {value}
+                            {b.id !== baseline.id && (
+                                <div className="small" style={{ color: diff > 0 ? GAIN : diff < 0 ? LOSS : undefined }}>
+                                    {diff > 0 ? "+" : ""}{diff}
+                                </div>
+                            )}
+                        </td>
+                    );
+                })}
+            </tr>
+        );
+    };
+
     return (
-        <div className="container py-4" style={{ maxWidth: "900px" }}>
+        <div className="container py-4" style={{ maxWidth: "1100px" }}>
             <h2 className="mb-3">Saved Battles</h2>
 
             {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -169,11 +206,25 @@ function SavedBattles() {
                     ) : (
                         <Table hover responsive variant="dark" className="align-middle mb-0">
                             <thead>
-                                <tr><th>Name</th><th>Saved</th><th className="text-end">Actions</th></tr>
+                                <tr>
+                                    <th style={{ width: "1%" }}>Compare</th>
+                                    <th>Name</th>
+                                    <th>Saved</th>
+                                    <th className="text-end">Actions</th>
+                                </tr>
                             </thead>
                             <tbody>
                                 {battles.map(b => (
                                     <tr key={b._id}>
+                                        <td>
+                                            <Form.Check
+                                                type="checkbox"
+                                                id={`cmp-${b._id}`}
+                                                aria-label={`Include ${b.name} in the comparison`}
+                                                checked={selectedIds.includes(b._id)}
+                                                onChange={() => toggleSelected(b._id)}
+                                            />
+                                        </td>
                                         <td>{b.name}</td>
                                         <td className="text-muted small">{fmtDate(b.updatedAt || b.createdAt)}</td>
                                         <td className="text-end">
@@ -191,79 +242,91 @@ function SavedBattles() {
             {/* Compare */}
             <Card>
                 <Card.Body>
-                    <h5 className="mb-3">Compare two battles</h5>
-                    <Row className="g-2 align-items-end">
+                    <h5 className="mb-3">Compare battles</h5>
+                    <Row className="g-2 align-items-center">
                         <Col>
-                            <Form.Label className="small text-muted mb-1">Battle A</Form.Label>
-                            <Form.Select value={aId} onChange={e => setAId(e.target.value)}>
-                                <option value="">-- select --</option>
-                                {battles.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}
-                            </Form.Select>
-                        </Col>
-                        <Col>
-                            <Form.Label className="small text-muted mb-1">Battle B</Form.Label>
-                            <Form.Select value={bId} onChange={e => setBId(e.target.value)}>
-                                <option value="">-- select --</option>
-                                {battles.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}
-                            </Form.Select>
+                            <span className="text-muted small">
+                                {selectedIds.length === 0
+                                    ? "Tick two or more battles above to compare them."
+                                    : `${selectedIds.length} selected. Every column is read against the baseline.`}
+                            </span>
                         </Col>
                         <Col xs="auto">
-                            <Button variant="success" onClick={handleCompare} disabled={comparing || battles.length < 2}>
+                            <Button variant="success" onClick={handleCompare} disabled={comparing || selectedIds.length < 2}>
                                 {comparing ? "Comparing..." : "Compare"}
                             </Button>
                         </Col>
                     </Row>
 
-                    {comparison && invalidating.length > 0 && (
+                    {comparison && (
+                        <Row className="g-2 align-items-end mt-2">
+                            <Col xs={12} md={6}>
+                                <Form.Label className="small text-muted mb-1">Baseline</Form.Label>
+                                <Form.Select value={baselineId} onChange={e => setBaselineId(e.target.value)}>
+                                    {comparison.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                                </Form.Select>
+                            </Col>
+                        </Row>
+                    )}
+
+                    {warnings && warnings.invalidating.length > 0 && (
                         <div className="alert alert-danger py-2 mt-3 mb-0">
-                            <div className="fw-semibold">These two battles are not directly comparable.</div>
+                            <div className="fw-semibold">Not directly comparable to the baseline.</div>
                             <div className="small">
-                                They were recorded under settings that change what a damage number means, so the
-                                totals below are not the same quantity. Rerun one to match the other before reading
-                                the difference.
+                                These were recorded under settings that change what a damage number means, so their
+                                totals are not the same quantity as the baseline's. Rerun one to match the other
+                                before reading the difference.
                                 <ul className="mb-0 mt-1">
-                                    {invalidating.map(d => (
-                                        <li key={d.key}>{d.label}: <strong>{d.a}</strong> vs <strong>{d.b}</strong></li>
-                                    ))}
+                                    {warnings.invalidating.flatMap(w => w.diffs.map(d => (
+                                        <li key={`${w.name}-${d.key}`}>
+                                            <strong>{w.name}</strong> - {d.label}: {d.b} (baseline: {d.a})
+                                        </li>
+                                    )))}
                                 </ul>
                             </div>
                         </div>
                     )}
 
-                    {comparison && mixedMode.length > 0 && (
+                    {warnings && warnings.mixedMode.length > 0 && (
                         <div className="alert alert-danger py-2 mt-3 mb-0 small">
-                            {mixedMode.map(s => (
-                                <div key={s.name}>
-                                    <strong>{s.name}</strong> switched dice mode part-way through ({describeModes(s.summary)}),
+                            {warnings.mixedMode.map(b => (
+                                <div key={b.id}>
+                                    <strong>{b.name}</strong> switched dice mode part-way through ({describeModes(b.summary)}),
                                     so its own totals mix expected values with single rolls.
                                 </div>
                             ))}
                         </div>
                     )}
 
-                    {comparison && levelGaps.length > 0 && (
+                    {warnings && warnings.levelGaps.length > 0 && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
-                            <span className="fw-semibold">Fought at different levels.</span>{" "}
-                            {levelGaps.map(g => `${g.side} average level ${g.a} vs ${g.b}`).join("; ")}. Damage
-                            totals scale with level, so the difference below is partly the level gap rather than
-                            the change you were testing.
+                            <span className="fw-semibold">Fought at a different level to the baseline.</span>
+                            {warnings.levelGaps.map(w => (
+                                <div key={w.name}>
+                                    <strong>{w.name}</strong>: {w.gaps.map(g => `${g.side} average level ${g.b} vs ${g.a}`).join("; ")}
+                                </div>
+                            ))}
+                            <div>Damage totals scale with level, so part of the difference is the level gap rather than the change you were testing.</div>
                         </div>
                     )}
 
-                    {comparison && settingDiffs.some(d => d.kind === "conduct") && (
+                    {warnings && warnings.conduct.length > 0 && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
-                            Run differently, though the numbers still mean the same thing:{" "}
-                            {settingDiffs.filter(d => d.kind === "conduct")
-                                .map(d => `${d.label} (${d.a} vs ${d.b})`).join(", ")}
+                            <div>Run differently to the baseline, though the numbers still mean the same thing:</div>
+                            {warnings.conduct.map(w => (
+                                <div key={w.name}>
+                                    <strong>{w.name}</strong>: {w.diffs.map(d => `${d.label} (${d.b} vs ${d.a})`).join(", ")}
+                                </div>
+                            ))}
                         </div>
                     )}
 
-                    {comparison && [comparison.a, comparison.b].some(s => s.summary.unmatchedActors.length > 0) && (
+                    {warnings && warnings.unmatched.length > 0 && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
-                            {[comparison.a, comparison.b].filter(s => s.summary.unmatchedActors.length > 0).map(s => (
-                                <div key={s.name}>
-                                    <strong>{s.name}:</strong> {s.summary.unmatchedActors.map(u => u.name).join(", ")}{" "}
-                                    acted in this battle but {s.summary.unmatchedActors.length === 1 ? "is" : "are"} not in
+                            {warnings.unmatched.map(b => (
+                                <div key={b.id}>
+                                    <strong>{b.name}:</strong> {b.summary.unmatchedActors.map(u => u.name).join(", ")}{" "}
+                                    acted in this battle but {b.summary.unmatchedActors.length === 1 ? "is" : "are"} not in
                                     its saved parties. That damage is still in the totals, but its side comes from the
                                     recap alone, so the hero/foe split may not add up.
                                 </div>
@@ -271,96 +334,56 @@ function SavedBattles() {
                         </div>
                     )}
 
-                    {comparison && [comparison.a, comparison.b].some(s => s.notes?.length > 0) && (
+                    {warnings && warnings.migrationNotes.length > 0 && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
-                            {[comparison.a, comparison.b].flatMap(s =>
-                                (s.notes ?? []).map(n => <div key={`${s.name}-${n}`}><strong>{s.name}:</strong> {n}</div>)
+                            {warnings.migrationNotes.flatMap(b =>
+                                b.notes.map(n => <div key={`${b.id}-${n}`}><strong>{b.name}:</strong> {n}</div>)
                             )}
                         </div>
                     )}
 
-                    {comparison && (
+                    {warnings && (
                         <Table bordered responsive variant="dark" className="mt-4 mb-0">
                             <thead>
                                 <tr>
                                     <th>Metric</th>
-                                    <th className="text-end">{comparison.a.name}</th>
-                                    <th className="text-end">{comparison.b.name}</th>
-                                    <th className="text-end">Δ (B - A)</th>
+                                    {columns.map(b => (
+                                        <th key={b.id} className="text-end">
+                                            {b.name}
+                                            {b.id === baseline.id && <span className="badge bg-secondary ms-2">baseline</span>}
+                                        </th>
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td className="text-muted small">Resolved as</td>
-                                    <td className="text-end small">{describeModes(comparison.a.summary)}</td>
-                                    <td className="text-end small">{describeModes(comparison.b.summary)}</td>
-                                    <td />
+                                    {columns.map(b => <td key={b.id} className="text-end small">{describeModes(b.summary)}</td>)}
                                 </tr>
                                 {COMPARABILITY_SETTINGS.filter(s => s.key !== "diceMode").map(s => {
-                                    const av = s.format(comparison.a.settings?.[s.key]);
-                                    const bv = s.format(comparison.b.settings?.[s.key]);
+                                    const baseValue = s.format(baseline.settings?.[s.key]);
                                     return (
                                         <tr key={s.key}>
                                             <td className="text-muted small">{s.label}</td>
-                                            <td className="text-end small">{av}</td>
-                                            <td className="text-end small">{bv}</td>
-                                            <td className="text-end small">
-                                                {av !== bv && <span className="text-warning">differs</span>}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                                <tr><td colSpan={4} className="text-muted small pt-3">Results</td></tr>
-                                {METRICS.map(m => {
-                                    const av = comparison.a.summary[m.key] ?? 0;
-                                    const bv = comparison.b.summary[m.key] ?? 0;
-                                    const diff = bv - av;
-                                    return (
-                                        <tr key={m.key}>
-                                            <td>{m.label}</td>
-                                            <td className="text-end">{av}</td>
-                                            <td className="text-end">{bv}</td>
-                                            <td className="text-end" style={{ color: diff > 0 ? "#5fbf6b" : diff < 0 ? "var(--app-danger)" : undefined }}>
-                                                {diff > 0 ? "+" : ""}{diff}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                                <tr><td colSpan={4} className="text-muted small pt-3">Damage removed from the fight</td></tr>
-                                {PREVENTED_METRICS.map(m => {
-                                    const av = comparison.a.summary[m.key] ?? 0;
-                                    const bv = comparison.b.summary[m.key] ?? 0;
-                                    const diff = bv - av;
-                                    return (
-                                        <tr key={m.key}>
-                                            <td className={m.label.startsWith("...") ? "ps-4" : undefined}>{m.label}</td>
-                                            <td className="text-end">{av}</td>
-                                            <td className="text-end">{bv}</td>
-                                            <td className="text-end" style={{ color: diff > 0 ? "#5fbf6b" : diff < 0 ? "var(--app-danger)" : undefined }}>
-                                                {diff > 0 ? "+" : ""}{diff}
-                                            </td>
+                                            {columns.map(b => {
+                                                const value = s.format(b.settings?.[s.key]);
+                                                const differs = b.id !== baseline.id && value !== baseValue;
+                                                return <td key={b.id} className={`text-end small${differs ? " text-warning" : ""}`}>{value}</td>;
+                                            })}
                                         </tr>
                                     );
                                 })}
 
+                                <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Results</td></tr>
+                                {METRICS.map(m => metricRow(m.label, s => s[m.key] ?? 0))}
+
+                                <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage removed from the fight</td></tr>
+                                {PREVENTED_METRICS.map(m => metricRow(m.label, s => s[m.key] ?? 0, m.label.startsWith("...")))}
+
                                 {conditionNames.length > 0 && (
-                                    <tr><td colSpan={4} className="text-muted small pt-3">Damage added per condition</td></tr>
+                                    <tr><td colSpan={columns.length + 1} className="text-muted small pt-3">Damage added per condition</td></tr>
                                 )}
-                                {conditionNames.map(cond => {
-                                    const av = comparison.a.summary.byCondition[cond] ?? 0;
-                                    const bv = comparison.b.summary.byCondition[cond] ?? 0;
-                                    const diff = bv - av;
-                                    return (
-                                        <tr key={cond}>
-                                            <td className="text-capitalize ps-4">{cond}</td>
-                                            <td className="text-end">{av}</td>
-                                            <td className="text-end">{bv}</td>
-                                            <td className="text-end" style={{ color: diff > 0 ? "#5fbf6b" : diff < 0 ? "var(--app-danger)" : undefined }}>
-                                                {diff > 0 ? "+" : ""}{diff}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                {conditionNames.map(cond => metricRow(cond, s => s.byCondition[cond] ?? 0, true))}
                             </tbody>
                         </Table>
                     )}

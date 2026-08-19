@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, SNAPSHOT_VERSION } from "./battleSnapshot";
+import { migrateSnapshot, summarizeRecap, compareSettings, compareLevels, comparisonWarnings, SNAPSHOT_VERSION } from "./battleSnapshot";
 
 const v1Snapshot = (recap = {}) => ({
     battle: { parties: { heroes: [], foes: [] }, settings: { diceMode: "avg" }, round: 3 },
@@ -322,5 +322,79 @@ describe("summarizeRecap totals", () => {
         expect(s.totalDamage).toBe(0);
         expect(s.byActor).toEqual({});
         expect(s.byCondition).toEqual({});
+    });
+});
+
+describe("comparisonWarnings", () => {
+    const avg = { diceMode: "avg", ignoreHP: false, capOverkill: false, autoDecrementConditions: true, autoActions: true, autoMAP: true };
+    const battle = (id, overrides = {}) => ({
+        id,
+        name: id,
+        summary: { byDiceMode: { avg: 4 }, unmatchedActors: [] },
+        settings: avg,
+        parties: { heroes: [{ id: "h1", name: "Ezren", level: 5 }], foes: [] },
+        notes: [],
+        ...overrides,
+    });
+
+    test("falls back to the first battle when the baseline id names none of them", () => {
+        const w = comparisonWarnings([battle("a"), battle("b")], "gone");
+        expect(w.baseline.id).toBe("a");
+        expect(w.others.map(o => o.id)).toEqual(["b"]);
+    });
+
+    test("reads every battle against the baseline rather than against each other", () => {
+        //b and c agree with each other and disagree with the baseline: both must be reported
+        const w = comparisonWarnings([
+            battle("a"),
+            battle("b", { settings: { ...avg, diceMode: "luck" } }),
+            battle("c", { settings: { ...avg, diceMode: "luck" } }),
+        ], "a");
+        expect(w.invalidating.map(x => x.name)).toEqual(["b", "c"]);
+    });
+
+    test("says nothing when a difference is only between two non-baseline battles", () => {
+        //Both differ from each other on a conduct setting but each matches the baseline on it
+        const w = comparisonWarnings([
+            battle("a", { settings: { ...avg, autoMAP: true } }),
+            battle("b", { settings: { ...avg, autoMAP: true } }),
+        ], "a");
+        expect(w.invalidating).toEqual([]);
+        expect(w.conduct).toEqual([]);
+    });
+
+    test("separates settings that invalidate the reading from settings that only change conduct", () => {
+        const w = comparisonWarnings([
+            battle("a"),
+            battle("b", { settings: { ...avg, capOverkill: true, autoMAP: false } }),
+        ], "a");
+        expect(w.invalidating[0].diffs.map(d => d.key)).toEqual(["capOverkill"]);
+        expect(w.conduct[0].diffs.map(d => d.key)).toEqual(["autoMAP"]);
+    });
+
+    test("flags a mixed-mode battle even when it is the baseline", () => {
+        //No choice of control fixes a battle whose own totals mix expected values with single rolls
+        const mixed = battle("a", { summary: { byDiceMode: { avg: 2, luck: 3 }, unmatchedActors: [] } });
+        const w = comparisonWarnings([mixed, battle("b")], "a");
+        expect(w.mixedMode.map(b => b.id)).toEqual(["a"]);
+    });
+
+    test("measures the level gap against the baseline party", () => {
+        const w = comparisonWarnings([
+            battle("a"),
+            battle("b", { parties: { heroes: [{ id: "h1", name: "Ezren", level: 12 }], foes: [] } }),
+        ], "a");
+        expect(w.levelGaps).toHaveLength(1);
+        expect(w.levelGaps[0]).toMatchObject({ name: "b" });
+        expect(w.levelGaps[0].gaps[0]).toMatchObject({ side: "Heroes", a: 5, b: 12 });
+    });
+
+    test("collects unmatched actors and migration notes from every battle, baseline included", () => {
+        const w = comparisonWarnings([
+            battle("a", { summary: { byDiceMode: { avg: 1 }, unmatchedActors: [{ name: "Ghost" }] } }),
+            battle("b", { notes: ["saved before actor ids"] }),
+        ], "a");
+        expect(w.unmatched.map(b => b.id)).toEqual(["a"]);
+        expect(w.migrationNotes.map(b => b.id)).toEqual(["b"]);
     });
 });

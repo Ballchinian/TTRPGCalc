@@ -120,7 +120,7 @@ Do these first. Several later items are impossible without them.
 - [ ] **Normalise the metrics.** A three round battle and a six round battle are compared on raw
       totals. Add per-round and per-action columns, and a percent-of-total column, so "did the debuff
       build do more" is answerable when the fights ran different lengths.
-- [ ] **Compare more than two, and compare against a baseline.** Fix one battle as the control and show
+- [x] **Compare more than two, and compare against a baseline.** Fix one battle as the control and show
       every other as a delta against it. Two-at-a-time forces repeated manual pairing.
 - [ ] **Preview a battle before loading it.** The list shows name and date only
       (frontend/src/components/SavedBattles/SavedBattles.jsx). Add rounds, participants, total damage,

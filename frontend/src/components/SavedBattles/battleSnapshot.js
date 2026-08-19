@@ -187,6 +187,39 @@ export function compareSettings(a = {}, b = {}) {
         .sort((x, y) => (x.kind === y.kind ? 0 : x.kind === "units" ? -1 : 1));
 }
 
+/*
+    Everything the compare table has to warn about, for a set of battles read against one baseline.
+    Each battle is { id, name, summary, settings, parties, notes }.
+
+    Every warning is measured against the baseline rather than between all pairs: a comparison here is
+    a set of readings against one control, so a setting the baseline and one variant share is not worth
+    reporting even when a third battle disagrees with both.
+*/
+export function comparisonWarnings(battles = [], baselineId = null) {
+    const baseline = battles.find(b => b.id === baselineId) ?? battles[0] ?? null;
+    const others = baseline ? battles.filter(b => b.id !== baseline.id) : [];
+    const diffsPerBattle = others.map(b => ({ battle: b, diffs: compareSettings(baseline.settings, b.settings) }));
+    const byKind = (kind) => diffsPerBattle
+        .map(({ battle, diffs }) => ({ name: battle.name, diffs: diffs.filter(d => d.kind === kind) }))
+        .filter(x => x.diffs.length > 0);
+
+    return {
+        baseline,
+        others,
+        //Settings that change what a damage number means, so the table is not a like-for-like reading
+        invalidating: byKind("units"),
+        //Settings that change how the fight was run while leaving the numbers the same quantity
+        conduct: byKind("conduct"),
+        levelGaps: others
+            .map(b => ({ name: b.name, gaps: compareLevels(baseline.parties, b.parties) }))
+            .filter(x => x.gaps.length > 0),
+        //Battles whose own totals mix resolution modes, which no baseline can correct for
+        mixedMode: battles.filter(b => Object.keys(b.summary.byDiceMode ?? {}).length > 1),
+        unmatched: battles.filter(b => (b.summary.unmatchedActors ?? []).length > 0),
+        migrationNotes: battles.filter(b => (b.notes ?? []).length > 0),
+    };
+}
+
 //True when there's something worth saving (at least one combatant on either side).
 export function currentBattleHasContent() {
     const { parties } = useBattleStore.getState();
