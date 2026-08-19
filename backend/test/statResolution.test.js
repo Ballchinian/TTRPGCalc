@@ -1,0 +1,235 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import applyStatChanges from "../modules/resolveActionHelper/statResolution.js";
+import { getStat, addToStat } from "../utility/statAccess.js";
+import { resolveItemBonus } from "../utility/resolveItemBonus.js";
+
+/*
+    Bonus and penalty stacking. This is where a debuff turns into a number, so the rules it encodes
+    are the ones the recap later attributes damage to: same bonus type does not stack (the largest
+    one applies), different types do, and a bonus and a penalty of the same type both land.
+*/
+
+const character = (effects = []) => ({
+    id: "c1",
+    name: "Test",
+    effects,
+    stats: {
+        attributes: { ac: 20, dc: 25, hp: 50, str: 4, strHit: 12, dexHit: 10, resilient: 0 },
+        saves: { fortitude: 10, reflex: 8, will: 12 },
+        perception: 6,
+        skills: { athletics: 9, acrobatics: 7, stealth: 5, thievery: 3, arcana: 4 },
+        currentHealth: 50,
+        maxHealth: 50,
+    },
+});
+
+const cond = (slug, value, duration = { type: "manual" }) => ({ slug, value, duration });
+
+//--- applyStatChanges: no input, no change ---
+
+test("applyStatChanges: leaves every stat alone when there are no bonuses or effects", () => {
+    const out = applyStatChanges({}, character());
+    assert.deepEqual(out.stats.attributes, character().stats.attributes);
+    assert.deepEqual(out.stats.saves, character().stats.saves);
+    assert.equal(out.stats.perception, 6);
+});
+
+test("applyStatChanges: does not mutate the character it was given", () => {
+    const original = character([cond("frightened", 3)]);
+    applyStatChanges({ ac: { status: 2 } }, original);
+    assert.equal(original.stats.attributes.ac, 20);
+    assert.equal(original.stats.saves.will, 12);
+    assert.equal(original.stats.perception, 6);
+});
+
+//--- Which stats a condition reaches ---
+
+test("applyStatChanges: frightened penalises every check and every DC by its value", () => {
+    const out = applyStatChanges({}, character([cond("frightened", 2)]));
+    //dcs: ac and the spell DC
+    assert.equal(out.stats.attributes.ac, 18);
+    assert.equal(out.stats.attributes.dc, 23);
+    //checks: saves, skills, perception and both attack stats
+    assert.equal(out.stats.saves.will, 10);
+    assert.equal(out.stats.saves.reflex, 6);
+    assert.equal(out.stats.skills.athletics, 7);
+    assert.equal(out.stats.perception, 4);
+    assert.equal(out.stats.attributes.strHit, 10);
+    assert.equal(out.stats.attributes.dexHit, 8);
+    //Not a check or a DC, so untouched
+    assert.equal(out.stats.attributes.str, 4);
+    assert.equal(out.stats.attributes.hp, 50);
+});
+
+test("applyStatChanges: clumsy reaches only the Dexterity-based stats", () => {
+    const out = applyStatChanges({}, character([cond("clumsy", 2)]));
+    assert.equal(out.stats.attributes.ac, 18);
+    assert.equal(out.stats.saves.reflex, 6);
+    assert.equal(out.stats.skills.acrobatics, 5);
+    assert.equal(out.stats.skills.stealth, 3);
+    assert.equal(out.stats.attributes.dexHit, 8);
+    //Strength-based and Will stay where they were
+    assert.equal(out.stats.skills.athletics, 9);
+    assert.equal(out.stats.saves.will, 12);
+    assert.equal(out.stats.attributes.strHit, 12);
+});
+
+test("applyStatChanges: prone penalises attack rolls but leaves AC to off-guard", () => {
+    //Both conditions grant off-guard; prone owning an AC penalty as well would double-count it
+    const out = applyStatChanges({}, character([cond("prone", 1)]));
+    assert.equal(out.stats.attributes.strHit, 10);
+    assert.equal(out.stats.attributes.dexHit, 8);
+    assert.equal(out.stats.attributes.ac, 20);
+});
+
+test("applyStatChanges: a condition with no stat modifier changes nothing", () => {
+    //slowed, stunned and panache cost actions or gate features, they do not shift a number
+    const out = applyStatChanges({}, character([cond("slowed", 2), cond("stunned", 3), cond("panache", 1)]));
+    assert.deepEqual(out.stats.attributes, character().stats.attributes);
+    assert.deepEqual(out.stats.saves, character().stats.saves);
+});
+
+//--- Stacking rules ---
+
+test("applyStatChanges: two penalties of the same type do not stack, the larger one applies", () => {
+    //frightened 3 and clumsy 1 are both status penalties to AC
+    const out = applyStatChanges({}, character([cond("frightened", 3), cond("clumsy", 1)]));
+    assert.equal(out.stats.attributes.ac, 17, "AC should drop by 3, not by 4");
+    assert.equal(out.stats.skills.acrobatics, 4, "acrobatics is hit by both, so also only by 3");
+    //Only frightened reaches athletics, so the value is the same either way
+    assert.equal(out.stats.skills.athletics, 6);
+});
+
+test("applyStatChanges: penalties of different types do stack", () => {
+    //frightened is a status penalty, off-guard a circumstance one
+    const out = applyStatChanges({}, character([cond("frightened", 3), cond("off-guard", 1)]));
+    assert.equal(out.stats.attributes.ac, 15, "3 status + 2 circumstance both apply");
+});
+
+test("applyStatChanges: a bonus and a penalty of the same type both apply", () => {
+    //inspired-courage is a +1 status to attacks, frightened a -2 status to the same stat
+    const out = applyStatChanges({}, character([cond("inspired-courage", 1), cond("frightened", 2)]));
+    assert.equal(out.stats.attributes.strHit, 11, "+1 and -2 net to -1");
+    assert.equal(out.stats.attributes.dexHit, 9);
+});
+
+test("applyStatChanges: fixedValue overrides the condition's own value", () => {
+    //off-guard is always exactly -2 to AC, whatever level it is stored at
+    const heavy = applyStatChanges({}, character([cond("off-guard", 5)]));
+    const light = applyStatChanges({}, character([cond("off-guard", 1)]));
+    assert.equal(heavy.stats.attributes.ac, 18);
+    assert.equal(light.stats.attributes.ac, 18);
+});
+
+test("applyStatChanges: manual bonuses and condition penalties are independent halves of the same type", () => {
+    const out = applyStatChanges({ ac: { status: 1 } }, character([cond("frightened", 2)]));
+    assert.equal(out.stats.attributes.ac, 19, "+1 status bonus and -2 status penalty both land");
+});
+
+test("applyStatChanges: the larger of a manual bonus and a condition bonus wins", () => {
+    //Both are status bonuses to attack rolls, so they do not stack
+    const out = applyStatChanges({ strHit: { status: 3 } }, character([cond("inspired-courage", 1)]));
+    assert.equal(out.stats.attributes.strHit, 15, "the +3 applies, the +1 is absorbed");
+});
+
+test("applyStatChanges: a negative manual bonus is read as a penalty of that type", () => {
+    const out = applyStatChanges({ ac: { circumstance: -2 } }, character());
+    assert.equal(out.stats.attributes.ac, 18);
+});
+
+//--- The breakdown the tooltips and the attribution maths read ---
+
+test("applyStatChanges: records each contribution with its source, size and type", () => {
+    const out = applyStatChanges({ ac: { item: 1 } }, character([cond("frightened", 2), cond("off-guard", 1)]));
+    const ac = out._breakdown.ac;
+    assert.deepEqual(
+        [...ac].sort((a, b) => a.source.localeCompare(b.source)),
+        [
+            { source: "frightened", valueChange: -2, type: "status" },
+            { source: "item bonus", valueChange: 1, type: "item" },
+            { source: "off-guard", valueChange: -2, type: "circumstance" },
+        ],
+    );
+});
+
+test("applyStatChanges: an untouched stat gets no breakdown entry at all", () => {
+    const out = applyStatChanges({}, character([cond("clumsy", 1)]));
+    assert.ok(out._breakdown.ac, "AC is affected by clumsy");
+    assert.equal(out._breakdown.athletics, undefined, "athletics is not");
+});
+
+test("applyStatChanges: the breakdown names only the source that actually applied", () => {
+    //clumsy 1 loses to frightened 3, so it must not appear as if it contributed
+    const out = applyStatChanges({}, character([cond("frightened", 3), cond("clumsy", 1)]));
+    const sources = out._breakdown.ac.map(b => b.source);
+    assert.deepEqual(sources, ["frightened"]);
+});
+
+//--- Offensive bonus reshaping ---
+
+test("applyStatChanges: a weapon attack bonus reaches both attack stats", () => {
+    const out = applyStatChanges({ weapon: { attack: { item: 1 } } }, character());
+    assert.equal(out.stats.attributes.strHit, 13);
+    assert.equal(out.stats.attributes.dexHit, 11);
+});
+
+test("applyStatChanges: a spell attack bonus lands on the DC stat and its damage half is discarded", () => {
+    //dc.damage is a nested object; letting it into the flat map would produce NaN
+    const out = applyStatChanges({ dc: { attack: { status: 2 }, damage: { bonusDice: { numRolled: 1 } } } }, character());
+    assert.equal(out.stats.attributes.dc, 27);
+    assert.ok(Number.isFinite(out.stats.attributes.dc));
+});
+
+test("applyStatChanges: a bonus to a stat the character does not have is ignored", () => {
+    const out = applyStatChanges({ notAStat: { status: 5 } }, character());
+    assert.deepEqual(out.stats.attributes, character().stats.attributes);
+    assert.equal(out.stats.notAStat, undefined);
+});
+
+//--- statAccess: the flat-name-to-namespace mapping the above writes through ---
+
+test("getStat: finds a stat in any namespace, and at the top level", () => {
+    const { stats } = character();
+    assert.equal(getStat(stats, "ac"), 20);
+    assert.equal(getStat(stats, "will"), 12);
+    assert.equal(getStat(stats, "athletics"), 9);
+    assert.equal(getStat(stats, "perception"), 6);
+    assert.equal(getStat(stats, "currentHealth"), 50);
+});
+
+test("getStat: reports a missing stat as undefined rather than 0", () => {
+    //0 is a legitimate modifier, so the two must stay distinguishable
+    assert.equal(getStat(character().stats, "telepathy"), undefined);
+    assert.equal(getStat(null, "ac"), undefined);
+});
+
+test("addToStat: adds inside the namespace that holds the stat", () => {
+    const { stats } = character();
+    addToStat(stats, "ac", -2);
+    addToStat(stats, "will", 1);
+    addToStat(stats, "perception", 3);
+    assert.equal(stats.attributes.ac, 18);
+    assert.equal(stats.saves.will, 13);
+    assert.equal(stats.perception, 9);
+});
+
+test("addToStat: an unknown stat is a no-op, not a new top-level key", () => {
+    const { stats } = character();
+    addToStat(stats, "telepathy", 4);
+    assert.ok(!("telepathy" in stats));
+});
+
+//--- resolveItemBonus: runes summed off a bonus group ---
+
+test("resolveItemBonus: totals the values in a bonus group", () => {
+    assert.equal(resolveItemBonus({ potency: 2, striking: 1 }), 3);
+    assert.equal(resolveItemBonus({}), 0);
+    assert.equal(resolveItemBonus(), 0);
+});
+
+test("resolveItemBonus: coerces stored strings and shrugs off empty values", () => {
+    //Form fields arrive as strings; a blank one must read as 0 rather than NaN
+    assert.equal(resolveItemBonus({ potency: "3", striking: null, resilient: undefined, extra: "" }), 3);
+    assert.ok(Number.isFinite(resolveItemBonus({ a: null, b: undefined })));
+});
