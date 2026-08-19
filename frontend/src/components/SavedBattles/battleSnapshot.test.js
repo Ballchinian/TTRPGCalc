@@ -177,3 +177,93 @@ describe("summarizeRecap damage prevented", () => {
         expect(s.addedByWeakness).toBe(0);
     });
 });
+
+describe("summarizeRecap totals", () => {
+    const parties = {
+        heroes: [{ name: "Ezren", level: 5 }, { name: "Valeros", level: 5 }],
+        foes: [{ name: "Goblin", level: 3 }],
+    };
+    const entry = (actorName, overrides = {}) => ({ actorName, totalDamage: 10, ...overrides });
+
+    test("counts rounds and actions separately", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren"), entry("Valeros")], 2: [entry("Ezren")] });
+        expect(s.rounds).toBe(2);
+        expect(s.actions).toBe(3);
+        expect(s.totalDamage).toBe(30);
+    });
+
+    test("splits damage by the side the actor was on", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren"), entry("Goblin", { totalDamage: 4 })] }, parties);
+        expect(s.heroDamage).toBe(10);
+        expect(s.foeDamage).toBe(4);
+        expect(s.totalDamage).toBe(14);
+    });
+
+    test("leaves an actor the parties do not name out of the side split", () => {
+        //Their damage is still real, so it stays in the total rather than vanishing
+        const s = summarizeRecap({ 1: [entry("Someone Else")] }, parties);
+        expect(s.totalDamage).toBe(10);
+        expect(s.heroDamage).toBe(0);
+        expect(s.foeDamage).toBe(0);
+    });
+
+    test("keeps no side split at all when the parties were not supplied", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren")] });
+        expect(s.totalDamage).toBe(10);
+        expect(s.heroDamage).toBe(0);
+    });
+
+    test("totals each actor's damage across the whole fight", () => {
+        const s = summarizeRecap({
+            1: [entry("Ezren", { totalDamage: 12 }), entry("Valeros", { totalDamage: 8 })],
+            2: [entry("Ezren", { totalDamage: 5 })],
+        }, parties);
+        expect(s.byActor).toEqual({ Ezren: 17, Valeros: 8 });
+    });
+
+    test("totals each condition's contribution across the whole fight", () => {
+        const s = summarizeRecap({
+            1: [entry("Ezren", { conditionBreakdown: { frightened: 6, "off-guard": 3 } })],
+            2: [entry("Ezren", { conditionBreakdown: { frightened: 4 } })],
+        });
+        expect(s.byCondition).toEqual({ frightened: 10, "off-guard": 3 });
+        expect(s.conditionDamage).toBe(13);
+    });
+
+    test("counts a condition that cost the attacker damage as a negative contribution", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren", { conditionBreakdown: { clumsy: -5 } })] });
+        expect(s.conditionDamage).toBe(-5);
+        expect(s.byCondition.clumsy).toBe(-5);
+    });
+
+    test("tracks the off-guard hypothetical apart from real damage", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren", { totalOffGuardGain: 7 })] });
+        expect(s.offGuardDamage).toBe(7);
+        expect(s.totalDamage, "the hypothetical must not inflate what actually landed").toBe(10);
+    });
+
+    test("totals critical specialisation damage under either field name", () => {
+        //Older entries stored it as damageGain, newer ones as damage
+        const s = summarizeRecap({
+            1: [entry("Ezren", { critSpecImpacts: [{ damage: 6 }, { damageGain: 4 }] })],
+        });
+        expect(s.critSpecDamage).toBe(10);
+    });
+
+    test("counts every target dropped over the fight", () => {
+        const s = summarizeRecap({
+            1: [entry("Ezren", { targets: [{ wasKilled: true }, { wasKilled: false }] })],
+            2: [entry("Valeros", { targets: [{ wasKilled: true }] })],
+        });
+        expect(s.kills).toBe(2);
+    });
+
+    test("an empty recap totals to zero rather than to nothing", () => {
+        const s = summarizeRecap({});
+        expect(s.rounds).toBe(0);
+        expect(s.actions).toBe(0);
+        expect(s.totalDamage).toBe(0);
+        expect(s.byActor).toEqual({});
+        expect(s.byCondition).toEqual({});
+    });
+});
