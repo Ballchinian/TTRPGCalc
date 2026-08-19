@@ -4,22 +4,7 @@ import { createBattleCharacter, applyRenames, resolveDisplayName, foldResilientS
 import { OFF_GUARD } from '../data/effectNames';
 import { applyDamageToPools } from '../utils/hpPools';
 import { buildConditionSource } from '../utils/conditionSource';
-
-/*
-    Which recap rows are on. Lives in settings (and so in localStorage) rather than in the recap
-    component: the same few toggles were being reset on every visit to the recap, so a reading built
-    up over a fight was thrown away by closing it.
-*/
-export const RECAP_TOGGLE_DEFAULTS = {
-    buffs: true,
-    successRate: true,
-    offGuard: false,
-    thresholds: false,
-    map: false,
-    luck: false,
-    actions: false,
-    critSpec: true,
-};
+import { RECAP_TOGGLE_DEFAULTS } from '../data/recapViews';
 
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
@@ -33,8 +18,12 @@ const defaultState = {
         autoMAP: true,
         autoDecrementConditions: true,
         ignoreHP: false,
-        showDamageModifiers: true,
         capOverkill: false,
+        /*
+            Which recap rows are on (see data/recapViews). In settings, and so in localStorage,
+            rather than in the recap component: the toggles were being reset on every visit, so a
+            reading built up over a fight was thrown away by closing it.
+        */
         recapToggles: { ...RECAP_TOGGLE_DEFAULTS },
     },
     round: 1,
@@ -322,6 +311,12 @@ export const useBattleStore = create(
                     ...state.settings,
                     recapToggles: { ...RECAP_TOGGLE_DEFAULTS, ...state.settings.recapToggles, [key]: value },
                 },
+            })),
+
+            //Whole reading at once, from a preset. Defaults underneath so a preset written before a
+            //toggle existed still leaves every key set.
+            setRecapToggles: (toggles) => set(state => ({
+                settings: { ...state.settings, recapToggles: { ...RECAP_TOGGLE_DEFAULTS, ...toggles } },
             })),
 
             //Target and action selection
@@ -621,7 +616,8 @@ export const useBattleStore = create(
                 to "avg" and drop the stale actionBuilder plan data from any persisted battle.
                 version 2: recap toggles moved into settings, so a battle saved before that has none.
                 persist replaces the whole settings object, which is why a missing nested key cannot
-                be left to the defaults.
+                be left to the defaults. showDamageModifiers was the one recap toggle that already
+                persisted; it is now recapToggles.dmgModifiers, so its old value is carried over.
             */
             version: 2,
             migrate: (persisted) => {
@@ -630,8 +626,15 @@ export const useBattleStore = create(
                     persisted.settings = { ...persisted.settings, diceMode: "avg" };
                 }
                 if (!persisted.settings?.recapToggles) {
-                    persisted.settings = { ...persisted.settings, recapToggles: { ...RECAP_TOGGLE_DEFAULTS } };
+                    persisted.settings = {
+                        ...persisted.settings,
+                        recapToggles: {
+                            ...RECAP_TOGGLE_DEFAULTS,
+                            dmgModifiers: persisted.settings?.showDamageModifiers ?? RECAP_TOGGLE_DEFAULTS.dmgModifiers,
+                        },
+                    };
                 }
+                delete persisted.settings?.showDamageModifiers;
                 delete persisted.actionBuilder;
                 return persisted;
             },

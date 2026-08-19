@@ -143,7 +143,7 @@ Do these first. Several later items are impossible without them.
       route and full width, and keep a compact in-simulator summary for the at-a-glance case.
 - [x] **Persist the recap toggles.** All nine live in component `useState` and reset every time the
       modal is opened. Move them into settings alongside `showDamageModifiers`, which already persists.
-- [ ] **Rework the toggle row.** Nine identical pills labelled Buffs, Luck, MAP, Thresholds with the
+- [x] **Rework the toggle row.** Nine identical pills labelled Buffs, Luck, MAP, Thresholds with the
       explanation hidden behind hover. Group them (attribution, probability, dice detail), and show
       the current view as a preset such as "what did my debuffs do" rather than nine independent flags.
 - [ ] **Add the charts from the note above.** Nothing in the app is visual today, and there is no
