@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Accordion, OverlayTrigger, Tooltip } from "react-bootstrap";
-import { OUTCOME_LABELS } from "../../../data/outcomeDefs";
+import { OUTCOME_LABELS } from "../../data/outcomeDefs";
 
 //Static style for the inline condition-impact tooltip underline
 const dottedUnderline = { borderBottom: "1px dotted rgba(200,200,255,0.6)", cursor: "help" };

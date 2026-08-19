@@ -16,6 +16,7 @@ import CharacterSelection from './components/CharacterSelection/CharacterSelecti
 import CharacterDesign from './components/CharacterDesign/CharacterDesign';
 import BattleCalculator from './components/BattleCalculator/BattleCalculator';
 import BattleManager from './components/BattleSimulator/BattleManager';
+import RecapPage from './components/Recap/RecapPage';
 import SavedBattles from './components/SavedBattles/SavedBattles';
 import SharedBattle from './components/SavedBattles/SharedBattle.jsx';
 
@@ -67,6 +68,7 @@ function App() {
             <Route path="/character-selection/character-design/:characterID" element={wrap(<CharacterDesign />)} />
             <Route path="/battle-calculator" element={wrap(<BattleCalculator />)} />
             <Route path="/battle-calculator/battle-simulator" element={wrap(<BattleManager />)} />
+            <Route path="/battle-calculator/battle-simulator/recap" element={wrap(<RecapPage />)} />
             <Route path="/saved-battles" element={wrap(<SavedBattles />)} />
             <Route path="*" element={<div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}><h2>404: Page not found</h2></div>} />
         </Routes>

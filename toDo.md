@@ -137,7 +137,7 @@ Do these first. Several later items are impossible without them.
 
 ## 3. The analysis surface
 
-- [ ] **Promote the recap out of the modal.** The core purpose of the app is reached through a button in
+- [x] **Promote the recap out of the modal.** The core purpose of the app is reached through a button in
       a 260px sticky column, opening a `size="lg"` scrollable modal
       (frontend/src/components/BattleSimulator/componentsForSimulator/RecapPanel.jsx). Give it its own
       route and full width, and keep a compact in-simulator summary for the at-a-glance case.
