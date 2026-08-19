@@ -150,7 +150,7 @@ Do these first. Several later items are impossible without them.
       charting dependency in frontend/package.json, so pick one deliberately as part of this. The
       damage split by source (own damage, damage enabled for others, neutral sources such as flanking,
       hypothetical off-guard) is exactly what section 1's provenance work makes computable.
-- [ ] **Add a per-battle contribution view.** The recap groups by round then by actor, so a single
+- [x] **Add a per-battle contribution view.** The recap groups by round then by actor, so a single
       actor's total across the fight has to be assembled by eye. Add an actor-first view: total dealt,
       total enabled, total prevented, conditions applied and what each was worth.
 - [ ] **Make a condition traceable end to end.** Clicking a condition should show where it came from,

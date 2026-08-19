@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Accordion } from "react-bootstrap";
+import { Button, ButtonGroup, Accordion } from "react-bootstrap";
 import { useRecapStore, MAX_RECAP_ROUNDS, describeDroppedRounds } from "../../store/recapStore";
 import { useBattleStore } from "../../store/battleStore";
 import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
@@ -8,6 +8,7 @@ import { RoundSummary } from "./RoundSummary";
 import RecapToggleBar from "./RecapToggleBar";
 import SuppressedPercent from "./SuppressedPercent";
 import RecapFilterBar from "./RecapFilterBar";
+import ContributionTable from "./ContributionTable";
 import { NO_FILTER, filterRecap, filterOptions, countActions, isFiltering } from "./recapFilter";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
@@ -23,6 +24,8 @@ function RecapPage() {
     const navigate = useNavigate();
     const [showSave, setShowSave] = useState(false);
     const [filter, setFilter] = useState(NO_FILTER);
+    //"rounds": the fight in order. "actors": the same recap totalled per combatant.
+    const [view, setView] = useState("rounds");
 
     const recapHistory = useRecapStore(state => state.recapHistory);
     const droppedRounds = useRecapStore(state => state.droppedRounds);
@@ -81,14 +84,22 @@ function RecapPage() {
                 />
             )}
 
+            <ButtonGroup size="sm" className="mb-3">
+                <Button variant={view === "rounds" ? "info" : "outline-info"} onClick={() => setView("rounds")}>By round</Button>
+                <Button variant={view === "actors" ? "info" : "outline-info"} onClick={() => setView("actors")}>By combatant</Button>
+            </ButtonGroup>
+
             {rounds.length === 0
                 ? <p className="text-muted">
                     {isFiltering(filter) ? "No actions match this filter." : "No actions resolved yet."}
                   </p>
                 : <>
-                    <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
-                        {rounds.map(r => <RoundSummary key={r} round={r} actions={shownHistory[r]} toggles={toggles} />)}
-                    </Accordion>
+                    {view === "rounds"
+                        ? <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
+                            {rounds.map(r => <RoundSummary key={r} round={r} actions={shownHistory[r]} toggles={toggles} />)}
+                          </Accordion>
+                        : <ContributionTable recapHistory={shownHistory} />
+                    }
                     {toggles.luck && session.luckDelta !== null && (
                         <div className={`mt-3 text-center fw-semibold ${session.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
                             Session Luck: {session.luckDelta >= 0 ? "+" : ""}{session.luckDelta} dmg vs expected
