@@ -87,6 +87,21 @@ Do these first. Several later items are impossible without them.
       weakness, immunity, temp HP absorbed and misses forced by debuffs are all computed during
       resolution and then thrown away. Persist them per action so the "damage removed from the game"
       view in the note above has a real source.
+- [ ] **Keep the Strength modifier out of persistent damage.** `withStrMod`
+      (backend/modules/resolveActionHelper/formatAction.js:169) patches every damage effect of every
+      outcome, including the ones marked `category: "persistent"`. A melee weapon's 1d6 persistent
+      rider is therefore stored as 1d6+4 and burns for 7 a round rather than 3, and the error is
+      carried for the whole duration because the condition holds the inflated value. PF2e adds no
+      ability modifier to persistent damage. Skip persistent effects there the same way the function
+      already skips `_critSpec` and `_classRider`.
+- [ ] **Make end of round apply resistance and weakness in the documented order.** `applyMods` inside
+      `endRound` (frontend/src/store/battleStore.js:96) is commented as mirroring the backend and does
+      not: it subtracts resistance and clamps at 0 before adding weakness, where `applyDamageModifiers`
+      (backend/modules/resolveActionHelper/actionResolution.js:7) adds weakness first and clamps once
+      at the end. A creature with both a resistance and a weakness to one type diverges whenever the
+      damage is smaller than the resistance: raw 3 against resistance 5 and weakness 4 is 2 on the
+      server and 4 here. Persistent damage sits in exactly that size range, so the two halves of the
+      app disagree about a number the recap then attributes to whoever applied the condition.
 
 ## 2. Comparing stored battles
 
