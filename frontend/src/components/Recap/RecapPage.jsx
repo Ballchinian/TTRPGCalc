@@ -10,6 +10,7 @@ import SuppressedPercent from "./SuppressedPercent";
 import RecapFilterBar from "./RecapFilterBar";
 import ContributionTable from "./ContributionTable";
 import ConditionTrace from "./ConditionTrace";
+import RecapCharts from "./RecapCharts";
 import { NO_FILTER, filterRecap, filterOptions, countActions, isFiltering } from "./recapFilter";
 import SaveBattleModal from "../BattleSimulator/componentsForSimulator/SaveBattleModal";
 import { summarizeSession } from "./recapSummary";
@@ -25,7 +26,7 @@ function RecapPage() {
     const navigate = useNavigate();
     const [showSave, setShowSave] = useState(false);
     const [filter, setFilter] = useState(NO_FILTER);
-    //"rounds": the fight in order. "actors": the same recap totalled per combatant.
+    //"rounds": the fight in order. "actors": per combatant. "charts": the same split as two pies.
     const [view, setView] = useState("rounds");
     //Instance key of the condition being followed, null when the trace is closed
     const [tracedCondition, setTracedCondition] = useState(null);
@@ -90,6 +91,7 @@ function RecapPage() {
             <ButtonGroup size="sm" className="mb-3">
                 <Button variant={view === "rounds" ? "info" : "outline-info"} onClick={() => setView("rounds")}>By round</Button>
                 <Button variant={view === "actors" ? "info" : "outline-info"} onClick={() => setView("actors")}>By combatant</Button>
+                <Button variant={view === "charts" ? "info" : "outline-info"} onClick={() => setView("charts")}>Charts</Button>
             </ButtonGroup>
 
             {rounds.length === 0
@@ -97,12 +99,13 @@ function RecapPage() {
                     {isFiltering(filter) ? "No actions match this filter." : "No actions resolved yet."}
                   </p>
                 : <>
-                    {view === "rounds"
-                        ? <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
+                    {view === "rounds" && (
+                        <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
                             {rounds.map(r => <RoundSummary key={r} round={r} actions={shownHistory[r]} toggles={toggles} />)}
-                          </Accordion>
-                        : <ContributionTable recapHistory={shownHistory} onTraceCondition={setTracedCondition} />
-                    }
+                        </Accordion>
+                    )}
+                    {view === "actors" && <ContributionTable recapHistory={shownHistory} onTraceCondition={setTracedCondition} />}
+                    {view === "charts" && <RecapCharts recapHistory={shownHistory} includeOffGuard={toggles.offGuard} />}
                     {toggles.luck && session.luckDelta !== null && (
                         <div className={`mt-3 text-center fw-semibold ${session.luckDelta >= 0 ? "text-success" : "text-danger"}`}>
                             Session Luck: {session.luckDelta >= 0 ? "+" : ""}{session.luckDelta} dmg vs expected

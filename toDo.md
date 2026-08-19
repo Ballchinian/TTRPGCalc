@@ -146,7 +146,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Rework the toggle row.** Nine identical pills labelled Buffs, Luck, MAP, Thresholds with the
       explanation hidden behind hover. Group them (attribution, probability, dice detail), and show
       the current view as a preset such as "what did my debuffs do" rather than nine independent flags.
-- [ ] **Add the charts from the note above.** Nothing in the app is visual today, and there is no
+- [x] **Add the charts from the note above.** Nothing in the app is visual today, and there is no
       charting dependency in frontend/package.json, so pick one deliberately as part of this. The
       damage split by source (own damage, damage enabled for others, neutral sources such as flanking,
       hypothetical off-guard) is exactly what section 1's provenance work makes computable.
