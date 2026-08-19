@@ -8,8 +8,9 @@ import { useRecapStore } from "../../store/recapStore";
     1: original shape, no version field (anything unversioned is read as this)
     2: conditions carry a source stamp, recap entries carry conditionInstances (see conditionSource.js)
        and the dice mode each action was resolved under
+    3: recap entries carry actorId and actorSide, so attribution stops depending on the actor's name
 */
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 
 //Oldest version migrateSnapshot still knows how to bring forward
 const MIN_SUPPORTED_VERSION = 1;
@@ -82,6 +83,16 @@ export function migrateSnapshot(raw) {
         });
         data = { ...data, recap, schemaVersion: 2 };
         notes.push("Saved before conditions recorded who applied them, so damage cannot be split by applier.");
+    }
+
+    /*
+        2 -> 3: recap entries gained actorId/actorSide. The ids cannot be recovered, so summarizeRecap
+        falls back to matching the actor's name against the saved parties for this battle, which is
+        exactly the matching that goes wrong on a rename.
+    */
+    if (fromVersion < 3) {
+        data = { ...data, schemaVersion: 3 };
+        notes.push("Saved before actions recorded who took them, so damage is split by side using actor names.");
     }
 
     return { ok: true, data, fromVersion, notes };
@@ -182,14 +193,45 @@ export function currentBattleHasContent() {
     return (parties.heroes?.length ?? 0) + (parties.foes?.length ?? 0) > 0;
 }
 
+/*
+    Who a recap entry's actor is, resolved against the saved parties. The entry's actorId is the only
+    trustworthy key: names are editable and duplicated names get suffixed, so a rename between the
+    fight and the save silently moves damage to the wrong side. Falls back to the name only for
+    recaps written before entries carried an id (snapshot version < 3).
+
+    `matched: false` means nobody in the saved parties answers to this actor, which the caller warns
+    about rather than swallowing. Their damage is still attributed from the side the entry recorded,
+    because a character deleted mid-fight still dealt it.
+*/
+function resolveActor(entry, byId, byName) {
+    const name = entry.actorName ?? "(unnamed)";
+    if (entry.actorId) {
+        const member = byId.get(entry.actorId);
+        return member
+            ? { key: entry.actorId, id: entry.actorId, name: member.name, side: member.side, matched: true }
+            : { key: entry.actorId, id: entry.actorId, name, side: entry.actorSide ?? null, matched: false };
+    }
+    const member = byName.get(name);
+    return member
+        ? { key: member.id ?? `name:${name}`, id: member.id ?? null, name, side: member.side, matched: true }
+        : { key: `name:${name}`, id: null, name, side: entry.actorSide ?? null, matched: false };
+}
+
 //Aggregates a recap history ({ [round]: [entries] }) into comparison metrics. Damage figures come
 //straight from the recap entries the simulator already computes, so this never resolves anything again.
-//`parties` (the saved battle's { heroes, foes }) lets us split damage output by the acting side; names
-//are unique across both parties, so actorName -> side is unambiguous. Omit it and the split stays 0.
+//`parties` (the saved battle's { heroes, foes }) is what actors are matched against; omit it and the
+//side split stays 0 and nothing is reported as unmatched, since there is nothing to match against.
 export function summarizeRecap(recap = {}, parties = null) {
-    const sideByName = new Map();
-    (parties?.heroes ?? []).forEach(c => sideByName.set(c.name, "hero"));
-    (parties?.foes ?? []).forEach(c => sideByName.set(c.name, "foe"));
+    const byId = new Map();
+    const byName = new Map();
+    ["heroes", "foes"].forEach(key => {
+        const side = key === "heroes" ? "hero" : "foe";
+        (parties?.[key] ?? []).forEach(c => {
+            if (c.id) byId.set(c.id, { side, name: c.name });
+            byName.set(c.name, { side, id: c.id ?? null });
+        });
+    });
+    const hasParties = byId.size > 0 || byName.size > 0;
 
     const summary = {
         rounds: Object.keys(recap).length,
@@ -209,7 +251,12 @@ export function summarizeRecap(recap = {}, parties = null) {
         preventedByDebuffs: 0,
         addedByWeakness: 0,
         kills: 0,
-        byActor: {},          //actorName -> total damage dealt
+        //actorId (or "name:<name>" for a recap with no ids) -> { id, name, side, damage }. Keyed on
+        //identity rather than name so two characters sharing a display name never merge into one row.
+        byActor: {},
+        //Actors the saved parties do not account for. Their damage is still in the totals, so the
+        //comparison stays honest, but the side split for them cannot be trusted.
+        unmatchedActors: [],
         byCondition: {},      //conditionName -> total damage added
         //Modes the actions were actually resolved under: { avg: 12, luck: 3 }. More than one key means
         //the battle was run under mixed maths and its totals do not add up to a single quantity.
@@ -221,11 +268,17 @@ export function summarizeRecap(recap = {}, parties = null) {
             const dmg = e.totalDamage ?? 0;
             summary.actions += 1;
             summary.totalDamage += dmg;
-            const side = sideByName.get(e.actorName);
-            if (side === "hero") summary.heroDamage += dmg;
-            else if (side === "foe") summary.foeDamage += dmg;
+            const actor = resolveActor(e, byId, byName);
+            if (actor.side === "hero") summary.heroDamage += dmg;
+            else if (actor.side === "foe") summary.foeDamage += dmg;
             summary.offGuardDamage += e.totalOffGuardGain ?? 0;
-            summary.byActor[e.actorName] = (summary.byActor[e.actorName] ?? 0) + dmg;
+            if (!summary.byActor[actor.key]) {
+                summary.byActor[actor.key] = { id: actor.id, name: actor.name, side: actor.side, damage: 0 };
+            }
+            summary.byActor[actor.key].damage += dmg;
+            if (hasParties && !actor.matched && !summary.unmatchedActors.some(u => u.key === actor.key)) {
+                summary.unmatchedActors.push({ key: actor.key, name: actor.name, side: actor.side });
+            }
             //Entries saved before the mode was stamped group under "unrecorded" rather than being dropped
             const mode = e.diceMode ?? "unrecorded";
             summary.byDiceMode[mode] = (summary.byDiceMode[mode] ?? 0) + 1;

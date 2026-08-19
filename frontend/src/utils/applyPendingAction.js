@@ -100,7 +100,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             : pendingAction.updatedTargets;
 
         const entry = buildRecapEntry(
-            recapContext.actorName,
+            { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
             recapContext.actionName,
             recapContext.actorEffects,
             recapContext.targetsBefore,
@@ -192,7 +192,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         });
 
         const entry = buildRecapEntry(
-            recapContext.actorName,
+            { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
             recapContext.actionName,
             recapContext.actorEffects,
             recapContext.targetsBefore,

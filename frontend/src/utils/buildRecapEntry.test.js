@@ -26,10 +26,10 @@ const after = (currentHealth, overrides = {}) => ({
     ...overrides,
 });
 
-//buildRecapEntry(actorName, actionName, actorEffects, targetsBefore, updatedTargets, actionStats, chosenOutcomes, augments, capOverkill)
+//buildRecapEntry(actor, actionName, actorEffects, targetsBefore, updatedTargets, actionStats, chosenOutcomes, augments, capOverkill)
 const build = (targetsBefore, updatedTargets, actionStats = {}, opts = {}) =>
     buildRecapEntry(
-        opts.actorName ?? "Ezren",
+        opts.actor ?? { id: "a1", name: opts.actorName ?? "Ezren", side: "hero" },
         opts.actionName ?? "Fireball",
         opts.actorEffects ?? [],
         targetsBefore,
@@ -324,8 +324,11 @@ describe("the outcome shown against each target", () => {
     });
 
     test("carries the actor and action forward for the recap heading", () => {
-        const entry = build([before()], [after(30)], {}, { actorName: "Lem", actionName: "Bon Mot", actorEffects: [{ slug: "panache" }] });
+        const entry = build([before()], [after(30)], {}, { actor: { id: "lem-1", name: "Lem", side: "hero" }, actionName: "Bon Mot", actorEffects: [{ slug: "panache" }] });
         expect(entry.actorName).toBe("Lem");
+        //The id is what attribution reads; the name beside it is only ever displayed
+        expect(entry.actorId).toBe("lem-1");
+        expect(entry.actorSide).toBe("hero");
         expect(entry.actionName).toBe("Bon Mot");
         expect(entry.actorEffects).toEqual([{ slug: "panache" }]);
         expect(entry.critSpecImpacts).toEqual([]);

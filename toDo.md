@@ -129,7 +129,7 @@ Do these first. Several later items are impossible without them.
 - [x] **Confirm before delete.** Deleting is irreversible, one click, and against a hard slot cap.
 - [ ] **Let a comparison leave the app.** Export a battle or a comparison as JSON and CSV, and add a
       read-only share link. Discussing results with a table is the whole reason someone runs these.
-- [ ] **Stop matching actors to sides by name.** `summarizeRecap` maps `actorName -> side` via the saved
+- [x] **Stop matching actors to sides by name.** `summarizeRecap` maps `actorName -> side` via the saved
       parties; a renamed or duplicated character silently reports 0 hero damage and 0 foe damage rather
       than failing. Key on id, and surface a warning when an actor in the recap is not in the parties.
 - [ ] **Give battles notes and tags.** A saved battle needs a line of "what was I testing" or the

@@ -7,7 +7,9 @@
 //capOverkill: when true, the damage counted for a target is capped at its remaining HP, so a killing
 //or post-death hit only counts the HP it could actually remove (matters in ignoreHP/theoretical modes
 //where HP goes negative; in normal mode HP already floors at 0 so the cap is a no-op).
-export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefore, updatedTargets, actionStats = {}, chosenOutcomes = {}, augmentsByTarget = {}, capOverkill = false) {
+//actor: { id, name, side } of whoever took the action. The id is what later readings attribute on;
+//the name is display only and a rename must never move damage between sides.
+export function buildRecapEntry(actor, actionName, actorEffects, targetsBefore, updatedTargets, actionStats = {}, chosenOutcomes = {}, augmentsByTarget = {}, capOverkill = false) {
     //Track which conditions were newly applied this action for the action recap.
     //The source stamp rides along so a condition that never modified a roll still has its origin
     //recorded - the recap needs it to trace back from "what did that Fear do" to who cast it.
@@ -144,7 +146,9 @@ export function buildRecapEntry(actorName, actionName, actorEffects, targetsBefo
     }, { resistance: 0, immunity: 0, tempHP: 0, debuffs: 0 });
 
     return {
-        actorName,
+        actorId: actor?.id ?? null,
+        actorName: actor?.name ?? null,
+        actorSide: actor?.side ?? null,
         actionName,
         actorEffects,
         targets,

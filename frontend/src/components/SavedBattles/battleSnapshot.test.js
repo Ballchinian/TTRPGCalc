@@ -25,17 +25,26 @@ describe("migrateSnapshot", () => {
         expect(result.fromVersion).toBe(1);
     });
 
-    test("brings a version 1 recap up to the current shape and flags the missing attribution", () => {
+    test("brings a version 1 recap up to the current shape and flags every missing attribution", () => {
         const result = migrateSnapshot(v1Snapshot({
             1: [{ actorName: "Ezren", totalDamage: 12, conditionBreakdown: { frightened: 4 } }],
         }));
         expect(result.ok).toBe(true);
-        expect(result.data.schemaVersion).toBe(2);
+        expect(result.data.schemaVersion).toBe(SNAPSHOT_VERSION);
         expect(result.data.recap[1][0].conditionInstances).toEqual({});
         //Existing figures must survive the migration untouched
         expect(result.data.recap[1][0].totalDamage).toBe(12);
         expect(result.data.recap[1][0].conditionBreakdown).toEqual({ frightened: 4 });
+        //One for the missing condition source, one for the missing actor id
+        expect(result.notes).toHaveLength(2);
+    });
+
+    test("flags only the actor attribution when the snapshot already has condition sources", () => {
+        const result = migrateSnapshot({ ...v1Snapshot({ 1: [{ actorName: "Ezren" }] }), schemaVersion: 2 });
+        expect(result.ok).toBe(true);
+        expect(result.data.schemaVersion).toBe(SNAPSHOT_VERSION);
         expect(result.notes).toHaveLength(1);
+        expect(result.notes[0]).toMatch(/who took them/i);
     });
 
     test("leaves a current-version snapshot alone and reports nothing to warn about", () => {
@@ -180,10 +189,13 @@ describe("summarizeRecap damage prevented", () => {
 
 describe("summarizeRecap totals", () => {
     const parties = {
-        heroes: [{ name: "Ezren", level: 5 }, { name: "Valeros", level: 5 }],
-        foes: [{ name: "Goblin", level: 3 }],
+        heroes: [{ id: "h1", name: "Ezren", level: 5 }, { id: "h2", name: "Valeros", level: 5 }],
+        foes: [{ id: "f1", name: "Goblin", level: 3 }],
     };
-    const entry = (actorName, overrides = {}) => ({ actorName, totalDamage: 10, ...overrides });
+    const idByName = { Ezren: "h1", Valeros: "h2", Goblin: "f1" };
+    //A current-version entry: the actor is identified by id, the name rides along for display only
+    const entry = (actorName, overrides = {}) =>
+        ({ actorId: idByName[actorName] ?? null, actorName, totalDamage: 10, ...overrides });
 
     test("counts rounds and actions separately", () => {
         const s = summarizeRecap({ 1: [entry("Ezren"), entry("Valeros")], 2: [entry("Ezren")] });
@@ -199,12 +211,54 @@ describe("summarizeRecap totals", () => {
         expect(s.totalDamage).toBe(14);
     });
 
-    test("leaves an actor the parties do not name out of the side split", () => {
+    test("leaves an actor the parties do not name out of the side split, and says so", () => {
         //Their damage is still real, so it stays in the total rather than vanishing
         const s = summarizeRecap({ 1: [entry("Someone Else")] }, parties);
         expect(s.totalDamage).toBe(10);
         expect(s.heroDamage).toBe(0);
         expect(s.foeDamage).toBe(0);
+        expect(s.unmatchedActors).toEqual([{ key: "name:Someone Else", name: "Someone Else", side: null }]);
+    });
+
+    test("follows the actor id when the name in the recap no longer matches the party", () => {
+        //The rename is exactly the case name matching gets wrong: this must still read as hero damage
+        const renamed = { ...entry("Ezren"), actorName: "Ezren the Second" };
+        const s = summarizeRecap({ 1: [renamed] }, parties);
+        expect(s.heroDamage).toBe(10);
+        expect(s.unmatchedActors).toEqual([]);
+        expect(s.byActor.h1.name).toBe("Ezren");
+    });
+
+    test("keeps two actors sharing a display name apart", () => {
+        const twoGoblins = {
+            heroes: [],
+            foes: [{ id: "f1", name: "Goblin" }, { id: "f2", name: "Goblin" }],
+        };
+        const s = summarizeRecap({
+            1: [{ actorId: "f1", actorName: "Goblin", totalDamage: 6 }, { actorId: "f2", actorName: "Goblin", totalDamage: 4 }],
+        }, twoGoblins);
+        expect(s.foeDamage).toBe(10);
+        expect(Object.keys(s.byActor)).toEqual(["f1", "f2"]);
+    });
+
+    test("flags an actor whose id is gone from the parties but keeps their damage on the recorded side", () => {
+        const s = summarizeRecap({
+            1: [{ actorId: "deleted", actorName: "Ghost", actorSide: "foe", totalDamage: 9 }],
+        }, parties);
+        expect(s.totalDamage).toBe(9);
+        expect(s.foeDamage).toBe(9);
+        expect(s.unmatchedActors).toEqual([{ key: "deleted", name: "Ghost", side: "foe" }]);
+    });
+
+    test("falls back to name matching for a recap saved before entries carried an id", () => {
+        const s = summarizeRecap({ 1: [{ actorName: "Ezren", totalDamage: 10 }] }, parties);
+        expect(s.heroDamage).toBe(10);
+        expect(s.unmatchedActors).toEqual([]);
+    });
+
+    test("reports nothing as unmatched when there are no parties to match against", () => {
+        const s = summarizeRecap({ 1: [entry("Ezren")] });
+        expect(s.unmatchedActors).toEqual([]);
     });
 
     test("keeps no side split at all when the parties were not supplied", () => {
@@ -218,7 +272,10 @@ describe("summarizeRecap totals", () => {
             1: [entry("Ezren", { totalDamage: 12 }), entry("Valeros", { totalDamage: 8 })],
             2: [entry("Ezren", { totalDamage: 5 })],
         }, parties);
-        expect(s.byActor).toEqual({ Ezren: 17, Valeros: 8 });
+        expect(s.byActor).toEqual({
+            h1: { id: "h1", name: "Ezren", side: "hero", damage: 17 },
+            h2: { id: "h2", name: "Valeros", side: "hero", damage: 8 },
+        });
     });
 
     test("totals each condition's contribution across the whole fight", () => {

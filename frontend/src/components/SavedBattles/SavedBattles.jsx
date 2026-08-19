@@ -258,6 +258,19 @@ function SavedBattles() {
                         </div>
                     )}
 
+                    {comparison && [comparison.a, comparison.b].some(s => s.summary.unmatchedActors.length > 0) && (
+                        <div className="alert alert-warning py-2 mt-3 mb-0 small">
+                            {[comparison.a, comparison.b].filter(s => s.summary.unmatchedActors.length > 0).map(s => (
+                                <div key={s.name}>
+                                    <strong>{s.name}:</strong> {s.summary.unmatchedActors.map(u => u.name).join(", ")}{" "}
+                                    acted in this battle but {s.summary.unmatchedActors.length === 1 ? "is" : "are"} not in
+                                    its saved parties. That damage is still in the totals, but its side comes from the
+                                    recap alone, so the hero/foe split may not add up.
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {comparison && [comparison.a, comparison.b].some(s => s.notes?.length > 0) && (
                         <div className="alert alert-warning py-2 mt-3 mb-0 small">
                             {[comparison.a, comparison.b].flatMap(s =>
