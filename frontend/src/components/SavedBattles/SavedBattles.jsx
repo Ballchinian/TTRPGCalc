@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Form, Table, Spinner, Row, Col } from "react-bootstrap";
 import { listSavedBattles, getSavedBattle, deleteSavedBattle } from "./savedBattlesApi";
-import { restoreBattle, summarizeRecap } from "./battleSnapshot";
+import { restoreBattle, summarizeRecap, migrateSnapshot } from "./battleSnapshot";
 import { useBattleStore } from "../../store/battleStore";
 
 const MAX_SAVED = 5;
@@ -89,9 +89,17 @@ function SavedBattles() {
         setComparing(true);
         try {
             const [a, b] = await Promise.all([getSavedBattle(aId), getSavedBattle(bId)]);
+            //Refuse the pair outright rather than tabulating one battle a migration could not vouch for
+            const [ma, mb] = [migrateSnapshot(a.data), migrateSnapshot(b.data)];
+            const refused = !ma.ok ? { name: a.name, reason: ma.reason } : !mb.ok ? { name: b.name, reason: mb.reason } : null;
+            if (refused) {
+                setComparison(null);
+                setError(`Can't compare "${refused.name}": ${refused.reason}`);
+                return;
+            }
             setComparison({
-                a: { name: a.name, summary: summarizeRecap(a.data?.recap, a.data?.battle?.parties) },
-                b: { name: b.name, summary: summarizeRecap(b.data?.recap, b.data?.battle?.parties) },
+                a: { name: a.name, summary: summarizeRecap(ma.data?.recap, ma.data?.battle?.parties), notes: ma.notes },
+                b: { name: b.name, summary: summarizeRecap(mb.data?.recap, mb.data?.battle?.parties), notes: mb.notes },
             });
         } catch (err) {
             setError(err.message);
@@ -170,6 +178,14 @@ function SavedBattles() {
                             </Button>
                         </Col>
                     </Row>
+
+                    {comparison && [comparison.a, comparison.b].some(s => s.notes?.length > 0) && (
+                        <div className="alert alert-warning py-2 mt-3 mb-0 small">
+                            {[comparison.a, comparison.b].flatMap(s =>
+                                (s.notes ?? []).map(n => <div key={`${s.name}-${n}`}><strong>{s.name}:</strong> {n}</div>)
+                            )}
+                        </div>
+                    )}
 
                     {comparison && (
                         <Table bordered responsive variant="dark" className="mt-4 mb-0">

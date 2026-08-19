@@ -69,7 +69,7 @@ Do these first. Several later items are impossible without them.
       `appliedBy: { id, name, side }`, `appliedRound`, `appliedByAction`, and a stable `instanceId` at
       application time, carry them through the recap entry, and key attribution on the instance rather
       than the slug. This is the single change that unlocks the whole point of the site.
-- [ ] **Version the saved-battle payload.** `data` is `Mixed` with no version field
+- [x] **Version the saved-battle payload.** `data` is `Mixed` with no version field
       (backend/models/savedBattleModel.js), and `restoreBattle` defends only with `??` fallbacks
       (frontend/src/components/SavedBattles/battleSnapshot.js). Any recap reshape from the items below
       silently degrades every battle already saved. Add `schemaVersion` plus a migration step on load,

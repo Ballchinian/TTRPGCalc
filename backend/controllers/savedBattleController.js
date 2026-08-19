@@ -7,11 +7,14 @@ const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 //deletes one deliberately rather than silently losing an old battle.
 export const MAX_SAVED_BATTLES = 5;
 
+//Reads the payload's own version stamp; anything saved before versioning existed is format 1
+const versionOf = (data) => (Number.isFinite(data?.schemaVersion) ? data.schemaVersion : 1);
+
 //List metadata only (no heavy `data`) so the picker stays light; full data is fetched on load.
 export const listSavedBattles = async (req, res) => {
     try {
         const battles = await SavedBattle.find({ ownerID: req.userID })
-            .select("name createdAt updatedAt")
+            .select("name createdAt updatedAt schemaVersion")
             .sort({ updatedAt: -1 })
             .lean();
         return res.json(battles);
@@ -43,8 +46,8 @@ export const createSavedBattle = async (req, res) => {
         if (count >= MAX_SAVED_BATTLES) {
             return res.status(409).json({ message: `You can only keep ${MAX_SAVED_BATTLES} saved battles - delete one first.` });
         }
-        const saved = await new SavedBattle({ ownerID: req.userID, name: name.trim(), data }).save();
-        return res.status(201).json({ _id: saved._id, name: saved.name, createdAt: saved.createdAt, updatedAt: saved.updatedAt });
+        const saved = await new SavedBattle({ ownerID: req.userID, name: name.trim(), data, schemaVersion: versionOf(data) }).save();
+        return res.status(201).json({ _id: saved._id, name: saved.name, createdAt: saved.createdAt, updatedAt: saved.updatedAt, schemaVersion: saved.schemaVersion });
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Failed to save battle" });
@@ -58,14 +61,18 @@ export const updateSavedBattle = async (req, res) => {
         const { name, data } = req.body;
         const fields = {};
         if (name && name.trim()) fields.name = name.trim();
-        if (data && typeof data === "object") fields.data = data;
+        //Version tracks the blob, so it is only rewritten when the blob itself is
+        if (data && typeof data === "object") {
+            fields.data = data;
+            fields.schemaVersion = versionOf(data);
+        }
         if (Object.keys(fields).length === 0) return res.status(400).json({ message: "Nothing to update" });
 
         const updated = await SavedBattle.findOneAndUpdate(
             { _id: req.params.id, ownerID: req.userID },
             { $set: fields },
             { new: true, runValidators: true }
-        ).select("name createdAt updatedAt");
+        ).select("name createdAt updatedAt schemaVersion");
         if (!updated) return res.status(404).json({ message: "Saved battle not found" });
         return res.json(updated);
     } catch (err) {

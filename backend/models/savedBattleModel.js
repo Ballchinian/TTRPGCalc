@@ -11,6 +11,12 @@ const savedBattleSchema = new mongoose.Schema({
     },
     name: { type: String, required: true, minlength: 1, maxlength: 100 },
     data: { type: mongoose.Schema.Types.Mixed, required: true },
+    /*
+        Mirror of data.schemaVersion, which stays the authoritative copy because it travels with the
+        blob. Lifted out here so listing battles can report the format without loading the blob, and
+        so a record saved before versioning existed reads as 1 rather than unknown.
+    */
+    schemaVersion: { type: Number, default: 1, min: 1 },
 }, { timestamps: true });
 
 savedBattleSchema.index({ ownerID: 1 });
