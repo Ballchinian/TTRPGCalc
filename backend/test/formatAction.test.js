@@ -1,0 +1,417 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formatAction } from "../modules/resolveActionHelper/formatAction.js";
+import successTable from "../utility/successTable.js";
+
+/*
+    formatAction turns a stored action plus two combatants into the numbers a roll is actually made
+    with: which DC is being rolled against, what goes on the roll, and which effects belong to the
+    outcome. Everything downstream attributes damage against these figures, so a wrong DC here is a
+    wrong answer everywhere.
+*/
+
+const actor = (overrides = {}) => ({
+    id: "a1",
+    name: "Valeros",
+    side: "hero",
+    mapAttacks: 0,
+    stats: {
+        attributes: { ac: 18, dc: 24, hp: 40, str: 4, strHit: 14, dexHit: 9 },
+        saves: { fortitude: 8, reflex: 7, will: 6 },
+        perception: 5,
+        skills: { athletics: 12, acrobatics: 6 },
+        currentHealth: 40,
+        maxHealth: 40,
+    },
+    ...overrides,
+});
+
+const target = (overrides = {}) => ({
+    id: "t1",
+    name: "Goblin",
+    side: "foe",
+    stats: {
+        attributes: { ac: 22, dc: 20, hp: 60, str: 2, strHit: 10, dexHit: 8 },
+        saves: { fortitude: 11, reflex: 9, will: 13 },
+        perception: 7,
+        skills: { athletics: 8, acrobatics: 10 },
+        currentHealth: 60,
+        maxHealth: 60,
+    },
+    ...overrides,
+});
+
+const damageEffect = (numRolled = 1, diceRolled = 8, multiplier = 1) => ({
+    type: "damage",
+    damageType: "slashing",
+    number: { numRolled, diceRolled, modifier: 0 },
+    multiplier,
+});
+
+//A melee weapon Strike: attack trait, rolled against AC
+const weapon = (overrides = {}) => ({
+    name: "Longsword",
+    type: "roll",
+    category: "weapon",
+    targetType: "single",
+    traits: [{ name: "attack" }],
+    check: { actorStat: "strHit", targetStat: "ac" },
+    outcomes: {
+        criticalSuccess: { text: "crit", effects: [damageEffect(1, 8, 2)] },
+        success: { text: "hit", effects: [damageEffect(1, 8, 1)] },
+        failure: { text: "miss", effects: [] },
+        criticalFailure: { text: "miss", effects: [] },
+    },
+    ...overrides,
+});
+
+//A save spell: the target rolls, the actor's spell DC is the number to beat
+const saveSpell = (overrides = {}) => ({
+    name: "Fireball",
+    type: "roll",
+    category: "spell",
+    targetType: "aoe",
+    traits: [],
+    check: { actorStat: "dc", targetStat: "reflex", reverseOutcome: true },
+    outcomes: {
+        criticalSuccess: { text: "none", effects: [{ type: "damage", damageType: "fire", number: { numRolled: 6, diceRolled: 6, modifier: 0 } }] },
+        success: { text: "half", effects: [{ type: "damage", damageType: "fire", number: { numRolled: 6, diceRolled: 6, modifier: 0 } }] },
+        failure: { text: "full", effects: [{ type: "damage", damageType: "fire", number: { numRolled: 6, diceRolled: 6, modifier: 0 } }] },
+        criticalFailure: { text: "double", effects: [{ type: "damage", damageType: "fire", number: { numRolled: 6, diceRolled: 6, modifier: 0 } }] },
+    },
+    ...overrides,
+});
+
+const run = (mode, a, targets, actionData) => formatAction(mode, a, targets, { actionData });
+const first = (...args) => run(...args).entries[0];
+
+//--- Which DC is rolled against, and with what ---
+
+test("formatAction: an attack reads the target's AC as a full DC and the actor's attack stat", () => {
+    const entry = first("avg", actor(), [target()], weapon());
+    assert.equal(entry.targetDC.name, "ac");
+    assert.equal(entry.targetDC.value, 22, "AC is stored as a DC already, no conversion");
+    assert.equal(entry.rollModifier.name, "strHit");
+    assert.equal(entry.rollModifier.value, 14);
+    assert.equal(entry.reverseOutcome, false);
+    assert.equal(entry.actionType, "roll");
+});
+
+test("formatAction: a skill-versus-save action converts the save modifier into a DC", () => {
+    //Trip: Athletics against the target's Reflex DC, which is the modifier plus 10
+    const entry = first("avg", actor(), [target()], "Trip");
+    assert.equal(entry.targetDC.name, "reflex");
+    assert.equal(entry.targetDC.value, 19, "Reflex +9 becomes DC 19");
+    assert.equal(entry.rollModifier.name, "athletics");
+    assert.equal(entry.rollModifier.value, 12);
+});
+
+test("formatAction: a save spell swaps the roles, so the target rolls against the actor's spell DC", () => {
+    const entry = first("avg", actor(), [target()], saveSpell());
+    assert.equal(entry.reverseOutcome, true);
+    assert.equal(entry.targetDC.name, "dc");
+    assert.equal(entry.targetDC.value, 24, "the spell DC is a full DC, not a modifier");
+    assert.equal(entry.rollModifier.name, "reflex");
+    assert.equal(entry.rollModifier.value, 9, "the target's save modifier is what gets rolled");
+});
+
+test("formatAction: a save stat implies a reversed roll even with no explicit flag", () => {
+    const spell = saveSpell({ check: { actorStat: "dc", targetStat: "will" } });
+    const entry = first("avg", actor(), [target()], spell);
+    assert.equal(entry.reverseOutcome, true);
+    assert.equal(entry.rollModifier.value, 13);
+});
+
+test("formatAction: a spell attack rolls the spell attack modifier, which is the DC minus 10", () => {
+    const spellAttack = saveSpell({
+        name: "Produce Flame",
+        check: { actorStat: "strHit", targetStat: "ac", reverseOutcome: false },
+    });
+    const entry = first("avg", actor(), [target()], spellAttack);
+    assert.equal(entry.rollModifier.name, "spellAttack");
+    assert.equal(entry.rollModifier.value, 14, "spell DC 24 minus 10, not the weapon attack stat");
+});
+
+test("formatAction: a stat that was saved blank reads as 0 instead of poisoning the comparison", () => {
+    //NaN comparisons are always false, which would make every roll a success
+    const broken = target();
+    broken.stats.attributes.ac = NaN;
+    const entry = first("avg", actor(), [broken], weapon());
+    assert.equal(entry.targetDC.value, 0);
+    assert.ok(Number.isFinite(entry.targetDC.value));
+});
+
+test("formatAction: one entry per target, each carrying its own DC", () => {
+    const weak = target({ id: "t2", name: "Kobold" });
+    weak.stats.attributes.ac = 15;
+    const { entries } = run("avg", actor(), [target(), weak], weapon());
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries.map(e => e.targetDC.value), [22, 15]);
+    assert.deepEqual(entries.map(e => e.name), ["Goblin", "Kobold"]);
+});
+
+//--- Finesse and ranged pick the attack stat ---
+
+test("formatAction: finesse takes the better of the two attack stats", () => {
+    const finesseWeapon = weapon({ traits: [{ name: "attack" }, { name: "finesse" }] });
+    //Strength is the higher of the two here, so it stays
+    assert.equal(first("avg", actor(), [target()], finesseWeapon).rollModifier.value, 14);
+    //With a better Dexterity, finesse switches
+    const dexy = actor();
+    dexy.stats.attributes.dexHit = 17;
+    assert.equal(first("avg", dexy, [target()], finesseWeapon).rollModifier.value, 17);
+});
+
+test("formatAction: a ranged weapon always uses Dexterity, even when Strength is higher", () => {
+    const bow = weapon({ traits: [{ name: "attack" }, { name: "ranged" }] });
+    assert.equal(first("avg", actor(), [target()], bow).rollModifier.value, 9);
+});
+
+//--- The multiple attack penalty ---
+
+test("formatAction: the first attack of a turn takes no penalty but arms the next one", () => {
+    const { entries, newMapAttacks } = run("avg", actor(), [target()], weapon());
+    assert.equal(entries[0].rollModifier.value, 14);
+    assert.ok(!entries[0].rollModifier.breakdown.some(b => b.source === "MAP"));
+    assert.equal(newMapAttacks, 1);
+});
+
+test("formatAction: the second and third attacks take -5 and -10", () => {
+    const second = run("avg", actor({ mapAttacks: 1 }), [target()], weapon());
+    assert.equal(second.entries[0].rollModifier.value, 9);
+    assert.deepEqual(
+        second.entries[0].rollModifier.breakdown.find(b => b.source === "MAP"),
+        { source: "MAP", valueChange: -5 },
+    );
+    assert.equal(second.newMapAttacks, 2);
+
+    const third = run("avg", actor({ mapAttacks: 2 }), [target()], weapon());
+    assert.equal(third.entries[0].rollModifier.value, 4);
+    assert.equal(third.newMapAttacks, 2, "the counter stops at the third attack");
+});
+
+test("formatAction: an agile weapon takes -4 and -8 instead", () => {
+    const agile = weapon({ traits: [{ name: "attack" }, { name: "agile" }] });
+    assert.equal(first("avg", actor({ mapAttacks: 1 }), [target()], agile).rollModifier.value, 10);
+    assert.equal(first("avg", actor({ mapAttacks: 2 }), [target()], agile).rollModifier.value, 6);
+});
+
+test("formatAction: an action with no attack trait neither takes nor arms the penalty", () => {
+    const spell = saveSpell();
+    const { entries, newMapAttacks } = run("avg", actor({ mapAttacks: 2 }), [target()], spell);
+    assert.equal(entries[0].targetDC.value, 24, "an untouched spell DC");
+    assert.equal(newMapAttacks, null);
+});
+
+test("formatAction: on a reversed roll the penalty comes off the actor's DC instead", () => {
+    //The actor owns the number being rolled against, so that is where the penalty has to land
+    const attackSpell = saveSpell({ traits: [{ name: "attack" }] });
+    const entry = first("avg", actor({ mapAttacks: 1 }), [target()], attackSpell);
+    assert.equal(entry.targetDC.value, 19, "spell DC 24 less the -5 penalty");
+    assert.deepEqual(entry.targetDC.breakdown.find(b => b.source === "MAP"), { source: "MAP", valueChange: -5 });
+    assert.equal(entry.rollModifier.value, 9, "the target's save is untouched");
+});
+
+//--- Runes and the Strength modifier ---
+
+test("formatAction: a potency rune adds to the attack roll and says so in the breakdown", () => {
+    const entry = first("avg", actor(), [target()], weapon({ potency: 2 }));
+    assert.equal(entry.rollModifier.value, 16);
+    assert.deepEqual(
+        entry.rollModifier.breakdown.find(b => b.source === "Potency rune"),
+        { source: "Potency rune", valueChange: 2 },
+    );
+});
+
+test("formatAction: a potency rune on a spell is ignored", () => {
+    //Potency is a weapon rune; a spell carrying the field must not quietly gain an attack bonus
+    const entry = first("avg", actor(), [target()], saveSpell({ potency: 3 }));
+    assert.equal(entry.targetDC.value, 24);
+    assert.ok(!entry.rollModifier.breakdown.some(b => b.source === "Potency rune"));
+});
+
+test("formatAction: a melee weapon adds the actor's Strength modifier to its damage", () => {
+    const entry = first("avg", actor(), [target()], weapon());
+    const dmg = entry.effects.find(e => e.type === "damage");
+    assert.equal(dmg.number.modifier, 4, "Strength +4 on a 1d8 sword");
+    assert.equal(dmg.number.numRolled, 1);
+});
+
+test("formatAction: a ranged weapon gets no ability modifier to damage", () => {
+    const bow = weapon({ traits: [{ name: "attack" }, { name: "ranged" }] });
+    const dmg = first("avg", actor(), [target()], bow).effects.find(e => e.type === "damage");
+    assert.equal(dmg.number.modifier, 0);
+});
+
+test("formatAction: a striking rune adds weapon dice without touching the modifier", () => {
+    const dmg = first("avg", actor(), [target()], weapon({ striking: 1 })).effects.find(e => e.type === "damage");
+    assert.equal(dmg.number.numRolled, 2, "1d8 becomes 2d8");
+    assert.equal(dmg.number.diceRolled, 8);
+    assert.equal(dmg.number.modifier, 4, "Strength still applies once");
+
+    const greater = first("avg", actor(), [target()], weapon({ striking: 2 })).effects.find(e => e.type === "damage");
+    assert.equal(greater.number.numRolled, 3);
+});
+
+test("formatAction: a spell gets neither striking dice nor a Strength modifier", () => {
+    const entry = first("avg", actor(), [target()], saveSpell({ striking: 2 }));
+    const dmg = entry.effects.find(e => e.type === "damage");
+    assert.equal(dmg.number.numRolled, 6);
+    assert.equal(dmg.number.modifier, 0);
+});
+
+test("formatAction: the elemental damage trait appends its own die to every outcome", () => {
+    const flaming = weapon({
+        traits: [{ name: "attack" }, { name: "elementalDamage", data: { element: "fire", diceRolled: "1d6" } }],
+    });
+    const entry = first("avg", actor(), [target()], flaming);
+    const fire = entry.outcomeEffects.criticalSuccess.effects.find(e => e.damageType === "fire");
+    assert.deepEqual(fire.number, { numRolled: 1, diceRolled: 6, modifier: 0 });
+    //Left without a multiplier on purpose, so the outcome table governs it
+    assert.equal(fire.multiplier, undefined);
+    assert.ok(entry.outcomeEffects.failure.effects.some(e => e.damageType === "fire"));
+});
+
+//--- What each dice mode returns ---
+
+test("formatAction: avg mode reports the outcome odds and an expected multiplier", () => {
+    const entry = first("avg", actor(), [target()], weapon());
+    //DC 22 against +14 needs an 8, so faces 8-17 hit and 18-20 beat it by 10
+    assert.equal(entry.chanceOfOutcome.success, 10 / 20);
+    assert.equal(entry.chanceOfOutcome.criticalSuccess, 3 / 20);
+    assert.equal(entry.chanceOfOutcome.failure, 6 / 20);
+    assert.equal(entry.chanceOfOutcome.criticalFailure, 1 / 20, "the natural 1 steps down out of failure");
+    assert.equal(entry.totalAvgMultiplier, entry.chanceOfOutcome.success + entry.chanceOfOutcome.criticalSuccess * 2);
+    assert.equal(entry.diceResult, undefined, "avg mode rolls nothing");
+});
+
+test("formatAction: avg mode scales the baseline outcome's damage by the expected multiplier", () => {
+    //Damage always comes off the 1x outcome so the multiplier does the whole job
+    const entry = first("avg", actor(), [target()], weapon());
+    const dmg = entry.effects.find(e => e.type === "damage");
+    assert.equal(dmg.avgMultiplier, entry.totalAvgMultiplier);
+    assert.equal(dmg.multiplier, 1, "taken from the success outcome, not the critical one");
+});
+
+test("formatAction: avg mode takes conditions from the most likely outcome, not the baseline", () => {
+    /*
+        A 5% chance of success should not apply its conditions every time. Damage still scales off
+        the baseline, so the two halves of the effects list come from different outcomes.
+    */
+    const module = weapon({
+        outcomes: {
+            criticalSuccess: { text: "", effects: [damageEffect(1, 8, 2)] },
+            success: { text: "", effects: [damageEffect(1, 8, 1), { type: "addCondition", condition: "frightened", adjustBy: 1 }] },
+            failure: { text: "", effects: [{ type: "addCondition", condition: "clumsy", adjustBy: 2 }] },
+            criticalFailure: { text: "", effects: [] },
+        },
+    });
+    //AC 29 against +14 puts 9 of the 20 faces in the failure band, more than any other outcome
+    const tough = target();
+    tough.stats.attributes.ac = 29;
+    const entry = first("avg", actor(), [tough], module);
+    assert.equal(entry.mostLikelyKey, "failure");
+    const conditions = entry.effects.filter(e => e.type === "addCondition").map(e => e.condition);
+    assert.deepEqual(conditions, ["clumsy"], "the success condition must not apply");
+    assert.ok(entry.effects.some(e => e.type === "damage"), "damage still comes from the baseline outcome");
+});
+
+test("formatAction: luck mode rolls a die and reads its outcome off the same table as everything else", () => {
+    const realRandom = Math.random;
+    try {
+        //0.7 * 20 = 14, floored and shifted to a face of 15
+        Math.random = () => 0.7;
+        const entry = first("luck", actor(), [target()], weapon());
+        assert.equal(entry.diceResult, 15);
+        assert.equal(entry.outcomeKey, successTable(22, 14, 15));
+        assert.equal(entry.outcomeKey, "success");
+        //The applied effects are that outcome's, with the multiplier resolved
+        assert.equal(entry.effects.find(e => e.type === "damage").multiplier, 1);
+    } finally {
+        Math.random = realRandom;
+    }
+});
+
+test("formatAction: luck mode still reports the expected damage, so a roll can be read against it", () => {
+    const realRandom = Math.random;
+    try {
+        Math.random = () => 0.95;
+        const entry = first("luck", actor(), [target()], weapon());
+        assert.equal(entry.diceResult, 20);
+        assert.equal(entry.outcomeKey, "criticalSuccess");
+        //1d8+4 averages 8, times the expected multiplier of the roll
+        assert.equal(entry.avgDamage, Math.round(8 * entry.totalAvgMultiplier));
+    } finally {
+        Math.random = realRandom;
+    }
+});
+
+test("formatAction: luck mode always rolls inside 1 to 20", () => {
+    for (let i = 0; i < 300; i++) {
+        const { diceResult } = first("luck", actor(), [target()], weapon());
+        assert.ok(diceResult >= 1 && diceResult <= 20, `rolled ${diceResult}`);
+    }
+});
+
+test("formatAction: choose mode precomputes the damage of every outcome", () => {
+    const entry = first("choose", actor(), [target()], saveSpell());
+    assert.equal(entry.isChooseMode, true);
+    assert.deepEqual(entry.effects, [], "nothing is applied until an outcome is picked");
+    const value = key => entry.resolvedOutcomes[key].find(e => e.type === "damage").resolvedValue;
+    //6d6 averages 21, and a basic save reads from the target's point of view
+    assert.equal(value("failure"), 21);
+    assert.equal(value("success"), 10, "half, floored");
+    assert.equal(value("criticalFailure"), 42);
+    assert.equal(value("criticalSuccess"), 0);
+});
+
+test("formatAction: choose mode leaves persistent damage at zero, since the condition carries it", () => {
+    const persistentSpell = saveSpell({
+        outcomes: {
+            ...saveSpell().outcomes,
+            failure: { text: "", effects: [{ type: "damage", damageType: "fire", category: "persistent", number: { numRolled: 2, diceRolled: 6, modifier: 0 } }] },
+        },
+    });
+    const entry = first("choose", actor(), [target()], persistentSpell);
+    assert.equal(entry.resolvedOutcomes.failure[0].resolvedValue, 0);
+});
+
+test("formatAction: every mode reports the full outcome table for the log", () => {
+    ["avg", "luck", "choose"].forEach(mode => {
+        const entry = first(mode, actor(), [target()], weapon());
+        assert.deepEqual(
+            Object.keys(entry.outcomeEffects).sort(),
+            ["criticalFailure", "criticalSuccess", "failure", "success"],
+            `${mode} mode dropped an outcome`,
+        );
+        assert.ok(entry.chanceOfOutcome, `${mode} mode reported no odds`);
+    });
+});
+
+//--- Automatic actions ---
+
+test("formatAction: an automatic action returns its effects with no roll attached", () => {
+    const { entries, newMapAttacks } = run("avg", actor(), [], "Stand");
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].actionType, "automatic");
+    assert.equal(entries[0].targetDC, undefined);
+    assert.deepEqual(entries[0].effects, [{ type: "removeCondition", condition: "prone", target: "activeActor" }]);
+    assert.equal(newMapAttacks, null);
+});
+
+test("formatAction: a self-targeted automatic action falls back to the actor as its own target", () => {
+    const entry = run("avg", actor(), [], "Stand").entries[0];
+    assert.equal(entry.id, "a1");
+    assert.equal(entry.name, "Valeros");
+});
+
+test("formatAction: an unregistered action type resolves to nothing rather than throwing", () => {
+    const realError = console.error;
+    try {
+        console.error = () => {};
+        const result = run("avg", actor(), [target()], { name: "Mystery", type: "telepathy" });
+        assert.deepEqual(result, { entries: [], newMapAttacks: null });
+    } finally {
+        console.error = realError;
+    }
+});
