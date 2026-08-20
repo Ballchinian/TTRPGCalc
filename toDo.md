@@ -214,3 +214,81 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       when a creature is dropped before its turn comes round, or when a condition is applied after a
       creature has already acted. Documented on the condition descriptions, but worth revisiting if
       turn-level hooks ever exist.
+
+- Cant rename character to Loki? Is this because there is a character already named it in a test battle? Either way it causes the entire character not be able to be saved.
+- I tried to set acrobatics but it made all the skill boxes disapear
+- I want to make the estimations to the user appear up to 1 bullet point as well. Currently ~ 6 could mean 6.9
+- When clicking the action buttons: it should remove the latest green action point if you click a green/unused action point. If you click a grey action point then it would add the earliest possible action point. This is so an action point isnt in the middle or to the right of grey squares.
+- When I use vicious swing, it uses one action, not two like it should. It also lets me use it on one action remaining
+- ![alt text](image.png) when looking at the combat log, its very difficult to tell where the rolls are coming from, its nice to know its bludgening but what dice were used to calculate the average would be nice to add as well.
+
+---
+
+# Left undone by the audit pass
+
+Everything above is now applied. What follows is what that pass deliberately did not model,
+recorded so the next one starts from a true picture. Nothing here is broken: each is a rule the
+engine declines to apply, a value nothing fills in, or a reading worth a second opinion.
+
+## 4. Rules the engine still declines to apply
+
+- [ ] **Flourish is unlimited.** Vicious Swing charges its two attacks against the MAP now
+      (backend/data/classFeatures.js, the fighter strikeRider) but nothing stops a turn taking two
+      flourish actions. A once-per-turn gate would need the same per-turn ledger `spentRiders`
+      already keeps on the actor, keyed by trait rather than by rider id.
+- [ ] **Arcane Cascade always deals force.** backend/modules/effects/arcaneCascade.js defaults to
+      force, which is the stance with no spell behind it. PF2e swaps the type for the damage type of
+      the caster's most recent spell, and no spell history is kept. A `cascadeDamageType` config
+      field on the magus would cover it without one.
+- [ ] **The grip is stored, not chosen.** `two-hand` reads a Wielded field off the weapon
+      (backend/modules/actions/traitModules/traitModules.js), so a bastard sword needs two entries to
+      be swung both ways. PF2e picks the grip per Strike, which is what the versatile damage-type
+      prompt already does at confirm time. `fatal-aim` is inert for the same reason: it is fatal only
+      in two hands, and charging a one-handed shot for it would be worse than leaving it alone.
+- [ ] **jousting is still stored and inert.** Same shape deadly and fatal had before this pass: the
+      die is collected and shown, and resolves to nothing.
+- [ ] **Nothing has a position.** Forced movement is narrative in every action that deals it
+      (Reposition, Shove, Tumble Through, and the club, polearm and shield crit specs), the Rascal's
+      -10 circumstance penalty to Speed has no Speed to apply to, and no weapon has a range. Any of
+      these needs a board first.
+- [ ] **hidden still does not make anyone off-guard.** The one-sided model a Feint uses (`against` on
+      the stored condition, read in statResolution) is what backend/modules/effects/hidden.js was
+      waiting for, but nothing knows who the observers are, so the off-guard half stays a manual tick.
+- [ ] **Three conditions have to be taken off by hand.** `devised` outlives the Strike it buys,
+      Create a Diversion's `hidden` outlives the first obvious action, and Bon Mot's penalty has no
+      Retort to end it and no encounter clock to run out on. The first is the closest: `devised` could
+      carry `consumedByStrike`, which backend/modules/effects/innerUpheaval.js already uses to retire
+      both halves of a condition on the Strike that spends it.
+- [ ] **End of round still stands in for end of turn.** Persistent damage, its recovery flat check
+      and the frightened decrement all run once for everyone in `endRound`
+      (frontend/src/store/battleStore.js). Both conditions now say so in their descriptions, which is
+      all the last pass set out to do. `selectTarget` already runs at the start of a creature's turn
+      and expires durations there, so the hook exists: what is missing is carrying damage through it,
+      and deciding how the recap attributes a tick that no longer belongs to a round.
+
+## 5. Values nothing fills in
+
+- [ ] **INT Hit is only ever typed in.** The new attributes field the Devise a Stratagem substitution
+      reads is derived by neither importer (frontend/src/utils/pathbuilderImport.js,
+      frontend/src/utils/foundryImport.js), both of which work strHit and dexHit out from level and
+      proficiency. An imported investigator sits at 0, and 0 never beats the stat it would replace, so
+      the substitution silently never fires until someone notices the field.
+- [ ] **The precision immunity name lives on one side.** frontend/src/data/damageCategories.js adds
+      Precision to the immunity picker, while the resolver matches the word in
+      `applyDamageModifiers`. Every other damage name reaches the frontend from
+      backend/data/damageTypes.js through /actions/damageTypes, so this one can drift.
+
+## 6. Readings worth a second opinion
+
+- [ ] **fatal doubles, deadly does not.** Deadly says outright that its die is rolled after the
+      doubling, so it carries multiplier 1. Fatal says nothing of the kind, so its extra die was
+      treated as part of the damage that doubles. That is the common reading, but it is a reading, and
+      it is the difference between a crit and a much larger crit.
+- [ ] **Avg mode spends a once-per-turn rider on the likeliest hit.** The ranger's precision edge is
+      spent by the Strike that lands, which luck resolves exactly. Avg has no discrete hit, so it
+      spends the rider when the most likely outcome is one, matching how avg already picks which
+      conditions to apply. Spreading the die's expected value across the attacks by the chance each is
+      the first to land would be truer, and is a change to the avg maths rather than to a gate.
+- [ ] **A pre-rolled d20 only exists in luck mode.** Devise a Stratagem rolls its die and the next
+      Strike reads it. Avg reports the whole distribution and choose picks an outcome, so neither has
+      a die to hold, and in both the stratagem shows only as its dice and its substitution.
