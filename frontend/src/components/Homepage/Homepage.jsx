@@ -48,6 +48,9 @@ function Homepage() {
                 <NavLink to="/battle-calculator/battle-simulator">
                     <Button variant="outline-light" size="lg">Open the simulator</Button>
                 </NavLink>
+                <NavLink to="/guide">
+                    <Button variant="outline-light" size="lg">How it works</Button>
+                </NavLink>
             </div>
         </div>
 

@@ -67,6 +67,13 @@ function Navbar({ onLogout }) {
                     >
                         Character Select
                     </Nav.Link>
+
+                    <Nav.Link
+                        onClick={() => navigate("/guide")}
+                        style={linkStyle}
+                    >
+                        How It Works
+                    </Nav.Link>
                     
                     <Nav.Link className="text-warning"
                         onClick={async () => {

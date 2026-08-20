@@ -21,6 +21,7 @@ import RecapPage from './components/Recap/RecapPage';
 import SavedBattles from './components/SavedBattles/SavedBattles';
 import SharedBattle from './components/SavedBattles/SharedBattle.jsx';
 import ExampleBattle from './components/Example/ExampleBattle.jsx';
+import Guide from './components/Guide/Guide.jsx';
 
 //Redirects unauthenticated users to login instead of showing a broken UI
 function ProtectedRoute({ authed, children }) {
@@ -68,6 +69,8 @@ function App() {
             {/* Public for the same reason: it is the one fight a visitor with no account can read
                 end to end. Signed in it goes through Layout so the navbar comes with it. */}
             <Route path="/example-battle" element={authed ? <Layout onLogout={handleLogout}><ExampleBattle authed /></Layout> : <ExampleBattle />} />
+            {/* Public too: the rules the engine applies are worth reading before deciding to sign up */}
+            <Route path="/guide" element={authed ? <Layout onLogout={handleLogout}><Guide /></Layout> : <Guide />} />
             <Route path="/home" element={wrap(<Homepage />)} />
             <Route path="/action-builder" element={wrap(<ActionBuilder />)} />
             <Route path="/action-builder/weapon" element={wrap(<WeaponBuilder />)} />

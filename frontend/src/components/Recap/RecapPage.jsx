@@ -61,6 +61,8 @@ function RecapPage() {
         <div className="w-100 text-white">
             <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <h3 className="mb-0 me-auto">Battle Recap</h3>
+                {/* Every row here is a rule being applied; the guide is what says which one */}
+                <Button variant="outline-light" onClick={() => navigate("/guide")}>How to read this</Button>
                 <Button variant="outline-light" onClick={() => navigate(SIMULATOR_PATH)}>Back to simulator</Button>
                 <Button variant="success" onClick={() => setShowSave(true)} disabled={!hasBattle}>Save Battle</Button>
                 <Button variant="outline-secondary" onClick={handleClearRecap}>Clear Recap</Button>
