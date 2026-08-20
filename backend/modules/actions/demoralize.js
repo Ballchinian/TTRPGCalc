@@ -2,7 +2,7 @@ export default {
     name: "Demoralize",
     type: "roll",
     targetType: "single",
-    traits: [],
+    traits: [{ name: "auditory" }, { name: "concentrate" }, { name: "emotion" }, { name: "fear" }, { name: "mental" }],
     check: {
         actorStat: "intimidation",
         targetStat: "will",

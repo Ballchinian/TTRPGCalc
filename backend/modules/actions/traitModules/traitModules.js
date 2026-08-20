@@ -102,8 +102,11 @@ export const traitModules = {
     },
     //Marker traits (no profile effect) - let condition/effect interactions match on actions and surface
     //in the trait editors. The frontend trait catalog (traitCatalog.js) adds many more inert names.
+    auditory:  { label: "Auditory",  render: null, effects: {}, resolve: () => {} },
     barbarian: { label: "Barbarian", render: null, effects: {}, resolve: () => {} },
     emotion:   { label: "Emotion",   render: null, effects: {}, resolve: () => {} },
+    fear:      { label: "Fear",      render: null, effects: {}, resolve: () => {} },
+    linguistic:{ label: "Linguistic",render: null, effects: {}, resolve: () => {} },
     mental:    { label: "Mental",    render: null, effects: {}, resolve: () => {} },
     rage:      { label: "Rage",      render: null, effects: {}, resolve: () => {} },
     stance:    { label: "Stance",    render: null, effects: {}, resolve: () => {} },

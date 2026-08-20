@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { featureActions } from "../../../modules/classFeatures/featureActions/featureActions.js";
+import { actionModules } from "../../../modules/actions/actionModules/actionModules.js";
 
 /*
     The class/style actions, checked as data rather than through the resolver: an action cost, a
@@ -91,4 +92,10 @@ test("Bon Mot: the penalty is the condition's value, -2 or -3 on a critical succ
     assert.equal(rebound.condition, "bon-mot");
     assert.equal(rebound.target, "activeActor");
     assert.equal(rebound.adjustBy, 2);
+});
+
+test("Demoralize: carries the traits PF2e gives it, so an interaction can match on them", () => {
+    //The frightened it applies is blocked by immunity off the condition; nothing else could see the action
+    const names = actionModules.Demoralize.traits.map(t => t.name).sort();
+    assert.deepEqual(names, ["auditory", "concentrate", "emotion", "fear", "mental"]);
 });

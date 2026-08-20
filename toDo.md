@@ -192,7 +192,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       `targetLevel > 2 * rank`, so a level 5 actor's ability needs a level 7 target rather than a
       level 6 one. PF2e's rule for a non-spell effect is simply that a creature of higher level than
       the effect improves its degree of success. Compare against the actor's level directly.
-- [ ] **Demoralize is missing its traits.** backend/modules/actions/demoralize.js has `traits: []`
+- [x] **Demoralize is missing its traits.** backend/modules/actions/demoralize.js has `traits: []`
       where PF2e lists auditory, concentrate, emotion, fear and mental. The frightened it applies is
       still blocked correctly by immunity, because that check runs off the condition rather than the
       action, but nothing else can match on it. Feint, Create a Diversion and Bon Mot carry partial
