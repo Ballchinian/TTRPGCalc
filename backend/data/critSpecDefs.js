@@ -31,9 +31,11 @@ const CRIT_SPEC_DEFS = {
     hammer: null, //Fort save or prone - frontend prompt
     knife: persistentBleed(6),
     pick: (dbAction) => {
-        //+2 damage per weapon damage die; multiplier:1 because this IS the crit bonus, not doubled again
+        //+2 damage per weapon damage die; multiplier:1 because this IS the crit bonus, not doubled again.
+        //The striking rune's dice count here, and this runs before formatAction's withStriking adds
+        //them to the weapon's own damage, so they are read off the rune rather than off the effect.
         const primary = primaryDmgEffect(dbAction);
-        const numRolled = primary?.number?.numRolled ?? 1;
+        const numRolled = (primary?.number?.numRolled ?? 1) + (dbAction?.striking || 0);
         const damageType = primary?.damageType ?? "piercing";
         return { type: "damage", number: { numRolled: 0, diceRolled: 1, modifier: numRolled * 2 }, multiplier: 1, damageType, _critSpec: true, target: "targetCharacters" };
     },
