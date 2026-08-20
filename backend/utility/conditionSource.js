@@ -10,14 +10,17 @@ export function newConditionInstanceId(slug) {
     return `${slug}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-//provenance: { actor, round, actionName }, all optional - a manual application has no actor or action
+//provenance: { actor, round, actionName, origin }, all optional - a manual application has no actor or action
 export function buildConditionSource(slug, provenance = {}) {
-    const { actor = null, round = null, actionName = null } = provenance;
+    const { actor = null, round = null, actionName = null, origin = null } = provenance;
     return {
         instanceId: newConditionInstanceId(slug),
         appliedBy: actor ? { id: actor.id, name: actor.name, side: actor.side } : null,
         appliedRound: round,
         appliedByAction: actionName,
+        //What made it happen when no combatant did. Everything resolved here has an actor; the
+        //field exists so a hand application from the frontend keeps the same shape.
+        origin: actor ? "actor" : (origin ?? "unrecorded"),
     };
 }
 

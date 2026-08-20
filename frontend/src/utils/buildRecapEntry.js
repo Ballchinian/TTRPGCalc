@@ -29,6 +29,7 @@ export function buildRecapEntry(actor, actionName, actorEffects, targetsBefore, 
                 appliedBy: e.source?.appliedBy ?? null,
                 appliedRound: e.source?.appliedRound ?? null,
                 appliedByAction: e.source?.appliedByAction ?? null,
+                origin: e.source?.origin ?? null,
             }));
     });
 
@@ -156,6 +157,7 @@ export function aggregateTargets(targets = []) {
                     appliedBy: imp.appliedBy ?? null,
                     appliedRound: imp.appliedRound ?? null,
                     appliedByAction: imp.appliedByAction ?? null,
+                    origin: imp.origin ?? null,
                     onName: imp.onName ?? null,
                     damageGain: 0,
                 };

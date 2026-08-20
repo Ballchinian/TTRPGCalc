@@ -4,7 +4,9 @@ import { useGameDataStore } from "../../../store/gameDataStore";
 import { manageOffGuardFrontend } from "../../utility/manageOffGuard";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { isCoveredByHigher, supersededBy } from "../../../data/conditionHierarchy";
+import { UNRECORDED_ORIGIN } from "../../../data/conditionOrigins";
 import { buildConditionSource } from "../../../utils/conditionSource";
+import { provenanceFromChoice } from "./ConditionSourcePicker";
 
 const MAX_STACK = 99;
 
@@ -12,6 +14,12 @@ export function useCharacterCardActions(character) {
     const [addingEffect, setAddingEffect] = useState(false);
     const [pendingEffect, setPendingEffect] = useState(null);
     const [stackEdit, setStackEdit] = useState(null); //{ effect, inputValue }|null
+    /*
+        What a hand-toggled off-guard is credited to. Flanking by default because that is what the
+        box is nearly always used for, and crediting it to nobody is the honest reading: two players
+        standing on opposite sides did not spend anything on it (see data/conditionOrigins).
+    */
+    const [offGuardOrigin, setOffGuardOrigin] = useState("flanking");
 
     const updateCharacterInList = useBattleStore(state => state.updateCharacterInList);
     const deleteCharacterFromList = useBattleStore(state => state.deleteCharacterFromList);
@@ -19,6 +27,7 @@ export function useCharacterCardActions(character) {
     const setError = useBattleStore(state => state.setError);
     const target = useBattleStore(state => state.target);
     const round = useBattleStore(state => state.round);
+    const parties = useBattleStore(state => state.parties);
     const globalEffects = useGameDataStore(state => state.globalEffects);
     const offGuardActions = useGameDataStore(state => state.offGuardActions);
 
@@ -26,6 +35,11 @@ export function useCharacterCardActions(character) {
         () => Array.isArray(globalEffects) ? globalEffects.map(e => e.name) : [],
         [globalEffects]
     );
+
+    const everyone = [...parties.heroes, ...parties.foes];
+    //Conditions feeding off-guard (prone, grabbed, ...). While any is present the source is theirs.
+    const offGuardFedBy = (character.offGuardSources || []).filter(src => src !== "manual" && src !== OFF_GUARD);
+    const sourceProvenance = (choice) => provenanceFromChoice(choice, everyone, round ?? 1);
 
     const getEffectInfo = (name) =>
         globalEffects?.find(e => e.name.toLowerCase() === name.toLowerCase()) ?? null;
@@ -38,11 +52,11 @@ export function useCharacterCardActions(character) {
     const handleSelectEffect = (name) => {
         const nameLower = name.toLowerCase();
         if (nameLower === "persistent") {
-            setPendingEffect({ name: "persistent", durationType: "manual", remaining: 1, damageType: "", damageAmount: 1 });
+            setPendingEffect({ name: "persistent", durationType: "manual", remaining: 1, damageType: "", damageAmount: 1, source: UNRECORDED_ORIGIN });
             return;
         }
         const def = getEffectInfo(name)?.defaultDuration;
-        setPendingEffect({ name, durationType: def?.type ?? "manual", remaining: 1 });
+        setPendingEffect({ name, durationType: def?.type ?? "manual", remaining: 1, source: UNRECORDED_ORIGIN });
     };
 
     const handleConfirmEffect = () => {
@@ -71,7 +85,7 @@ export function useCharacterCardActions(character) {
                     ...(c.effects || []).filter(e => e.slug !== fullName),
                     {
                         slug: fullName, value: damageAmount, damageType: damageType.toLowerCase().trim(), duration,
-                        source: buildConditionSource(fullName, { round: round ?? 1 }),
+                        source: buildConditionSource(fullName, sourceProvenance(pendingEffect.source)),
                     },
                 ],
             }));
@@ -86,13 +100,13 @@ export function useCharacterCardActions(character) {
             updateCharacterInList(character.side, character.id, c => {
                 const filtered = toRemove.size ? (c.effects || []).filter(e => !toRemove.has(e.slug)) : (c.effects || []);
                 /*
-                    Applied by hand from the card, so it gets a round but no applier: crediting the
-                    selected active actor would attribute damage to whoever happened to be selected.
-                    Letting the player name an applier is UI work still to come.
+                    Applied by hand, so the applier is whatever the player named in the source picker
+                    rather than whoever happens to be the selected active actor. Left unnamed it
+                    credits nobody, which is what an unexplained condition is worth.
                 */
                 const next = { ...c, effects: [...filtered, {
                     slug: nameLower, value: 1, description: getEffectInfo(name)?.description, duration,
-                    source: buildConditionSource(nameLower, { round: round ?? 1 }),
+                    source: buildConditionSource(nameLower, sourceProvenance(pendingEffect.source)),
                 }] };
                 return syncOffGuard(next, nameLower, "add");
             });
@@ -109,9 +123,8 @@ export function useCharacterCardActions(character) {
                 is feeding it, it can only be cleared by removing that source. If nothing is feeding it,
                 it's a manual application the player added, so let the badge clear it directly.
             */
-            const feeding = (character.offGuardSources || []).filter(s => s !== "manual" && s !== OFF_GUARD);
-            if (feeding.length > 0) {
-                setError(`Off-guard is coming from ${feeding.join(", ")} - remove that to clear it (or use the box below).`);
+            if (offGuardFedBy.length > 0) {
+                setError(`Off-guard is coming from ${offGuardFedBy.join(", ")} - remove that to clear it (or use the box below).`);
                 return;
             }
             updateCharacterInList(character.side, character.id, c =>
@@ -196,8 +209,23 @@ export function useCharacterCardActions(character) {
         const isOffGuard = (character.effects || []).some(ef => ef.slug === OFF_GUARD);
         updateCharacterInList(character.side, character.id, c => {
             const copy = { ...c, effects: [...(c.effects || [])], offGuardSources: [...(c.offGuardSources || [])] };
-            return manageOffGuardFrontend(copy, "manual", isOffGuard ? "remove" : "add");
+            return manageOffGuardFrontend(copy, "manual", isOffGuard ? "remove" : "add", sourceProvenance(offGuardOrigin));
         });
+    };
+
+    //Correcting the source of an off-guard already on the board. The instance id is kept: it is the
+    //same application, so re-minting it would split its damage into two rows in the recap.
+    const handleOffGuardOriginChange = (choice) => {
+        setOffGuardOrigin(choice);
+        const existing = (character.effects || []).find(ef => ef.slug === OFF_GUARD);
+        if (!existing || offGuardFedBy.length > 0) return;
+        const fresh = buildConditionSource(OFF_GUARD, sourceProvenance(choice));
+        updateCharacterInList(character.side, character.id, c => ({
+            ...c,
+            effects: (c.effects || []).map(e => e.slug === OFF_GUARD
+                ? { ...e, source: { ...fresh, instanceId: e.source?.instanceId ?? fresh.instanceId } }
+                : e),
+        }));
     };
 
     const handleActionClick = (index) => {
@@ -220,12 +248,13 @@ export function useCharacterCardActions(character) {
         isActiveActor: target.activeActor?.id === character.id,
         isTargetCharacters: target.selectedTargetCharacters?.some(t => t.id === character.id) ?? false,
         isOffGuard: (character.effects || []).some(e => e.slug === OFF_GUARD),
+        offGuardOrigin, offGuardFedBy,
         hasActiveActor: !!target.activeActor,
         filteredEffects,
         //Store actions exposed for JSX use
         selectTarget, deleteCharacterFromList,
         //Handlers
         handleSelectEffect, handleConfirmEffect, handleChangedEffect,
-        handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleActionClick,
+        handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleOffGuardOriginChange, handleActionClick,
     };
 }

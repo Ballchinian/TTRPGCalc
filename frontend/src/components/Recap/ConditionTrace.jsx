@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Modal, Button, Table } from "react-bootstrap";
 import { traceCondition } from "./recapConditions";
+import { neutralOrigin } from "../../data/conditionOrigins";
 
 const smallStyle = { fontSize: "0.85em" };
 
@@ -11,7 +12,9 @@ function roundsLine(roundsChanged) {
 }
 
 function originLine(trace) {
-    const who = trace.appliedBy?.name ?? "an unrecorded source";
+    //A neutral origin is a real answer, so it is named rather than reported as nothing recorded
+    const neutral = neutralOrigin(trace.neutralOrigin);
+    const who = trace.appliedBy?.name ?? (neutral ? neutral.label.toLowerCase() : "an unrecorded source");
     const round = trace.appliedRound !== null ? `round ${trace.appliedRound}` : "an unrecorded round";
     const action = trace.appliedByAction ? ` with ${trace.appliedByAction}` : "";
     const on = trace.onName ? ` on ${trace.onName}` : "";

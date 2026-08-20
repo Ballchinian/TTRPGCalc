@@ -11,8 +11,12 @@
                      half of the same per-condition impacts
 
     Resistance, immunity and temp HP are deliberately not counted as prevention here: they belong to
-    the creature that has them, not to anyone's turn.
+    the creature that has them, not to anyone's turn. Neither is anything flanking or cover enabled:
+    those cost nobody a turn either, so they come back as `unattributed` rather than being folded
+    into a combatant's total, split by what caused them.
 */
+
+import { neutralOrigin, UNRECORDED_ORIGIN, UNRECORDED_LABEL } from "../../data/conditionOrigins";
 
 const keyOf = (who) => who?.id ?? who?.name ?? null;
 
@@ -46,8 +50,18 @@ function blankCondition(instanceKey, from) {
 
 export function contributionByActor(recapHistory = {}) {
     const actors = new Map();
-    //Gains from conditions whose applier was never recorded (applied by hand, or before provenance)
-    const unattributed = { enabled: 0, prevented: 0 };
+    //Gains from conditions no combatant is credited with, one row per cause: flanking is an answer,
+    //an unstamped hand application is not, and heaping them together loses which is which
+    const unattributed = new Map();
+
+    const noteUnattributed = (origin, gain) => {
+        const known = neutralOrigin(origin);
+        const key = known?.id ?? UNRECORDED_ORIGIN;
+        if (!unattributed.has(key)) unattributed.set(key, { key, label: known?.label ?? UNRECORDED_LABEL, enabled: 0, prevented: 0 });
+        const row = unattributed.get(key);
+        if (gain > 0) row.enabled += gain;
+        else row.prevented += -gain;
+    };
 
     const actorFor = (key, name, side) => {
         if (!actors.has(key)) actors.set(key, blankActor(key, name, side));
@@ -84,8 +98,7 @@ export function contributionByActor(recapHistory = {}) {
                 const applierKey = keyOf(impact.appliedBy);
 
                 if (applierKey === null) {
-                    if (gain > 0) unattributed.enabled += gain;
-                    else unattributed.prevented += -gain;
+                    noteUnattributed(impact.origin, gain);
                     return;
                 }
 
@@ -120,5 +133,10 @@ export function contributionByActor(recapHistory = {}) {
     //Ordered by what they put on the board, which is the question the view is here to answer
     list.sort((a, b) => (b.total + b.prevented) - (a.total + a.prevented));
 
-    return { actors: list, unattributed };
+    return {
+        actors: list,
+        unattributed: [...unattributed.values()]
+            .filter(row => row.enabled > 0 || row.prevented > 0)
+            .sort((a, b) => (b.enabled + b.prevented) - (a.enabled + a.prevented)),
+    };
 }

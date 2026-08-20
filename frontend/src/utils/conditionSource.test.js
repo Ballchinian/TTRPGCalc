@@ -42,6 +42,16 @@ describe("buildConditionSource", () => {
         expect(source.appliedBy).toBeNull();
         expect(source.appliedRound).toBeNull();
         expect(source.appliedByAction).toBeNull();
+        expect(source.origin).toBe("unrecorded");
+    });
+
+    test("names what caused it when no combatant did", () => {
+        //Flanking credits nobody, but the recap has to keep it apart from an unexplained application
+        expect(buildConditionSource("off-guard", { round: 2, origin: "flanking" }).origin).toBe("flanking");
+    });
+
+    test("an applier outranks a stated origin: someone did it, so they are credited", () => {
+        expect(buildConditionSource("frightened", { ...provenance, origin: "flanking" }).origin).toBe("actor");
     });
 
     test("keeps only the three fields of the applier, not the whole combatant", () => {

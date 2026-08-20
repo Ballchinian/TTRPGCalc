@@ -113,10 +113,15 @@ function ContributionTable({ recapHistory, onTraceCondition }) {
                 </tbody>
             </Table>
 
-            {(unattributed.enabled > 0 || unattributed.prevented > 0) && (
+            {unattributed.length > 0 && (
                 <div className="text-muted" style={conditionRowStyle}>
-                    Conditions with no recorded source moved {unattributed.enabled} damage on and {unattributed.prevented} off the
-                    board. Those were applied by hand, or before the app recorded who applied what.
+                    <div className="fw-semibold">Credited to nobody</div>
+                    {unattributed.map(row => (
+                        <div key={row.key}>
+                            {row.label} moved {row.enabled} damage on and {row.prevented} off the board.
+                        </div>
+                    ))}
+                    <div>Nobody spent a turn on these, so they belong to no combatant's total.</div>
                 </div>
             )}
         </>

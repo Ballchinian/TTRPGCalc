@@ -133,6 +133,8 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
             appliedBy: src?.appliedBy ?? null,
             appliedRound: src?.appliedRound ?? null,
             appliedByAction: src?.appliedByAction ?? null,
+            //Names what caused it when no combatant did, so flanking stays out of anyone's total
+            origin: src?.origin ?? null,
             onName: owner?.name ?? null,
         };
         const withoutDC = entry.targetDC.value - dcTotal;

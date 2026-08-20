@@ -4,7 +4,8 @@ import { buildConditionSource } from "../../utils/conditionSource.js";
 //PF2e: off-guard always gives a fixed -2 circumstance penalty to AC
 const OFF_GUARD_PENALTY = 2;
 
-export const manageOffGuardFrontend = (target, sourceCondition, action = "add") => {
+//provenance: only used for a "manual" toggle; a feeding condition supplies its own (see below)
+export const manageOffGuardFrontend = (target, sourceCondition, action = "add", provenance = {}) => {
     const offGuardSources = target.offGuardSources || [];
     const effects = target.effects || [];
 
@@ -16,12 +17,13 @@ export const manageOffGuardFrontend = (target, sourceCondition, action = "add") 
             Off-guard is granted by another condition, so it inherits that condition's applier rather
             than looking self-applied. It still gets its own instanceId: sharing the feeding
             condition's id would make the two count as one instance in the recap breakdown.
-            A "manual" toggle has no feeding condition and so no applier.
+            A "manual" toggle has no feeding condition, so it carries whatever the player named as
+            its source instead: usually flanking, which credits nobody.
         */
         const feeding = effects.find(e => e.slug === sourceCondition)?.source ?? null;
         const source = buildConditionSource(OFF_GUARD, feeding
-            ? { actor: feeding.appliedBy, round: feeding.appliedRound, actionName: feeding.appliedByAction }
-            : {});
+            ? { actor: feeding.appliedBy, round: feeding.appliedRound, actionName: feeding.appliedByAction, origin: feeding.origin }
+            : provenance);
         const newEffects = effects.some(e => e.slug === OFF_GUARD)
             ? effects
             : [...effects, {

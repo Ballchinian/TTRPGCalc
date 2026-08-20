@@ -4,6 +4,7 @@ import blankPicture from ".././../../images/characterImages/blank character.png"
 import SearchbarToggle from "../../utility/searchbarToggle";
 import { DURATION_DEFS } from "../../../data/durationDefs";
 import { useCharacterCardActions } from "./useCharacterCardActions";
+import ConditionSourcePicker from "./ConditionSourcePicker";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { useGameDataStore } from "../../../store/gameDataStore";
 
@@ -252,22 +253,35 @@ function CharacterCard({ character }) {
                 )}
 
                 <div
-                    onClick={card.handleOffGuardToggle}
-                    title="Toggle off-guard on this creature - e.g. when it's flanked, or for any manual off-guard (-2 circumstance AC)."
                     style={{
-                        display: "flex", alignItems: "center", gap: "6px",
-                        marginTop: "10px", cursor: "pointer", userSelect: "none",
-                        padding: "4px 6px", borderRadius: "6px",
+                        marginTop: "10px", padding: "4px 6px", borderRadius: "6px",
                         background: card.isOffGuard ? "rgba(255,100,100,0.15)" : "rgba(255,255,255,0.05)",
                         border: `1px solid ${card.isOffGuard ? "rgba(255,100,100,0.4)" : "rgba(255,255,255,0.1)"}`,
                     }}
                 >
-                    <div style={{
-                        width: "14px", height: "14px", borderRadius: "3px", flexShrink: 0,
-                        background: card.isOffGuard ? "var(--app-alert)" : "transparent",
-                        border: `2px solid ${card.isOffGuard ? "var(--app-alert)" : "#888"}`,
-                    }} />
-                    <span style={{ fontSize: "12px", color: card.isOffGuard ? "var(--app-alert)" : "#aaa" }}>Off-Guard (flank / manual)</span>
+                    <div
+                        onClick={card.handleOffGuardToggle}
+                        title="Toggle off-guard on this creature - e.g. when it's flanked, or for any manual off-guard (-2 circumstance AC)."
+                        style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", userSelect: "none" }}
+                    >
+                        <div style={{
+                            width: "14px", height: "14px", borderRadius: "3px", flexShrink: 0,
+                            background: card.isOffGuard ? "var(--app-alert)" : "transparent",
+                            border: `2px solid ${card.isOffGuard ? "var(--app-alert)" : "#888"}`,
+                        }} />
+                        <span style={{ fontSize: "12px", color: card.isOffGuard ? "var(--app-alert)" : "#aaa" }}>Off-Guard (flank / manual)</span>
+                    </div>
+                    {/* What it is credited to: flanking costs nobody a turn, an ally's Feint does not */}
+                    <div className="mt-1">
+                        <ConditionSourcePicker
+                            value={card.offGuardOrigin}
+                            onChange={card.handleOffGuardOriginChange}
+                            disabled={card.offGuardFedBy.length > 0}
+                            title={card.offGuardFedBy.length > 0
+                                ? `Coming from ${card.offGuardFedBy.join(", ")}, so it is credited to whoever applied that.`
+                                : "What made this creature off-guard, so the recap knows who to credit."}
+                        />
+                    </div>
                 </div>
 
                 {!card.addingEffect ? (
@@ -346,6 +360,13 @@ function CharacterCard({ character }) {
                                         style={roundsInputStyle}
                                     />
                                 )}
+                                {/* Left unnamed the condition credits nobody, which is what an unexplained one is worth */}
+                                <div style={pendingDurLabelStyle}>Source</div>
+                                <ConditionSourcePicker
+                                    value={card.pendingEffect.source}
+                                    onChange={choice => card.setPendingEffect(p => ({ ...p, source: choice }))}
+                                    title="Who or what applied this, so the recap can credit the damage it enables."
+                                />
                                 <div style={confirmRowStyle}>
                                     <Button size="sm" variant="success" className="w-100" onClick={card.handleConfirmEffect}>Add</Button>
                                     <Button size="sm" variant="secondary" className="w-100" onClick={() => { card.setPendingEffect(null); card.setAddingEffect(false); }}>Cancel</Button>

@@ -22,6 +22,7 @@ export function conditionInstanceList(recapHistory = {}) {
                 appliedBy: from.appliedBy ?? null,
                 appliedRound: from.appliedRound ?? null,
                 appliedByAction: from.appliedByAction ?? null,
+                origin: from.origin ?? null,
                 onName: from.onName ?? from.targetName ?? null,
                 level: from.level ?? null,
                 worth: 0,
@@ -66,6 +67,7 @@ export function traceCondition(recapHistory = {}, instanceKey = null) {
                     appliedBy: applied.appliedBy ?? null,
                     appliedRound: applied.appliedRound ?? round,
                     appliedByAction: applied.appliedByAction ?? entry.actionName ?? null,
+                    neutralOrigin: applied.origin ?? null,
                     onName: applied.targetName ?? null,
                 };
             });
@@ -86,6 +88,7 @@ export function traceCondition(recapHistory = {}, instanceKey = null) {
                         appliedBy: imp.appliedBy ?? null,
                         appliedRound: imp.appliedRound ?? null,
                         appliedByAction: imp.appliedByAction ?? null,
+                        neutralOrigin: imp.origin ?? null,
                         onName: imp.onName ?? null,
                     };
                 });

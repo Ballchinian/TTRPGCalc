@@ -178,7 +178,7 @@ Do these first. Several later items are impossible without them.
       editing HP and conditions, and re-running a round with one change means rebuilding the state
       manually. Snapshot per action and allow stepping back, which also gives fork-from-round-N in
       section 2 for free.
-- [ ] **Separate neutral sources from player-granted ones.** Flanking, aid and cover are not modelled as
+- [x] **Separate neutral sources from player-granted ones.** Flanking, aid and cover are not modelled as
       attributable sources at all, so damage they enable currently lands in the wrong bucket or
       nowhere. Needed before the contribution chart can be honest.
 

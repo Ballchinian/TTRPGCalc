@@ -112,6 +112,23 @@ describe("damageSourceSlices", () => {
         expect(drawn.value).toBe(6);
     });
 
+    test("gives a neutral source its own slice instead of heaping it with the unstamped ones", () => {
+        //Flanking costs nobody a turn, so it credits no combatant, but it is still a real answer
+        const slices = damageSourceSlices({
+            1: [entry({ totalDamage: 30, conditionInstances: {
+                "og-1": instance({ appliedBy: null, conditionName: "off-guard", origin: "flanking", damageGain: 9 }),
+                "fr-1": instance({ appliedBy: null, damageGain: 4 }),
+            } })],
+        });
+
+        expect(slice(slices, "Flanking").value).toBe(9);
+        expect(slice(slices, "Flanking").kind).toBe("neutral");
+        expect(slice(slices, "No recorded source").value).toBe(4);
+        //Neither is credited to a player, so the attacker's own slice loses both
+        expect(slice(slices, "Valeros").value).toBe(17);
+        expect(sliceTotal(slices)).toBe(30);
+    });
+
     test("has nothing to draw for an empty recap", () => {
         expect(damageSourceSlices({})).toEqual([]);
     });

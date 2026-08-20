@@ -113,8 +113,25 @@ describe("contributionByActor", () => {
             2: [entry({ conditionInstances: { "unattributed:slowed": instance({ appliedBy: null, conditionName: "slowed", damageGain: -6 }) } })],
         });
 
-        expect(result.unattributed).toEqual({ enabled: 4, prevented: 6 });
+        expect(result.unattributed).toEqual([
+            { key: "unrecorded", label: "No recorded source", enabled: 4, prevented: 6 },
+        ]);
         expect(find(result, "Ezren")).toBeUndefined();
+    });
+
+    test("keeps a neutral source apart from a condition that never said where it came from", () => {
+        //Flanking credits nobody, but it is a real answer and must not merge with an unstamped one
+        const result = contributionByActor({
+            1: [entry({ conditionInstances: {
+                "og-1": instance({ appliedBy: null, conditionName: "off-guard", origin: "flanking", damageGain: 9 }),
+                "fr-1": instance({ appliedBy: null, damageGain: 4 }),
+            } })],
+        });
+
+        expect(result.unattributed).toEqual([
+            { key: "flanking", label: "Flanking", enabled: 9, prevented: 0 },
+            { key: "unrecorded", label: "No recorded source", enabled: 4, prevented: 0 },
+        ]);
     });
 
     test("orders by what each combatant put on the board", () => {
@@ -129,6 +146,6 @@ describe("contributionByActor", () => {
     });
 
     test("has nothing to say about an empty recap", () => {
-        expect(contributionByActor({})).toEqual({ actors: [], unattributed: { enabled: 0, prevented: 0 } });
+        expect(contributionByActor({})).toEqual({ actors: [], unattributed: [] });
     });
 });

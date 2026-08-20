@@ -1,5 +1,6 @@
 import { allEntries } from "./recapSummary";
 import { entryCounterfactualTotals } from "../../utils/buildRecapEntry";
+import { NEUTRAL_ORIGINS, neutralOrigin, UNRECORDED_ORIGIN, UNRECORDED_LABEL } from "../../data/conditionOrigins";
 
 /*
     The two pies: where the damage on the board came from, and what was kept off it.
@@ -9,9 +10,11 @@ import { entryCounterfactualTotals } from "../../utils/buildRecapEntry";
     condition's gain is already inside the damage the attacker dealt, so the attacker's own slice is
     their total minus every gain credited to a condition, and the gains become slices of their own.
 
-    Flanking, aid and cover are not modelled as attributable sources yet, so anything they enabled
-    arrives here with no applier and lands in the neutral slice rather than being credited to a
-    player. Section 4 of toDo.md is what would separate them.
+    Damage nobody is credited with is kept split by what caused it rather than heaped together.
+    Flanking is a real answer to "where did this come from" and a hand application that never said is
+    not, so the two get their own slices; either way no player is credited, because neither cost
+    anyone a turn. Aid is not a neutral source: it is a combatant acting, and is recorded by naming
+    them as the applier.
 */
 
 const applierKey = (who) => who?.id ?? who?.name ?? null;
@@ -27,10 +30,14 @@ const HUES = {
     damage: { hue: 0, saturation: 68 },      //red: damage a combatant dealt itself
     conditions: { hue: 34, saturation: 78 }, //amber: damage their conditions added to someone's roll
     debuffs: { hue: 283, saturation: 48 },   //violet: damage their conditions took off someone's roll
+    neutral: { hue: 0, saturation: 0 },      //grey: nobody spent anything on it, so nobody is credited
 };
 
-const NEUTRAL = "hsl(0, 0%, 45%)";
 const HYPOTHETICAL = "hsl(207, 22%, 42%)";
+
+const NEUTRAL_DETAIL = Object.fromEntries(NEUTRAL_ORIGINS.map(o => [o.id, o.detail]));
+const UNRECORDED_DETAIL = "Applied by hand without saying where it came from, or before the app recorded who applied what.";
+const neutralDetail = (key) => NEUTRAL_DETAIL[key] ?? UNRECORDED_DETAIL;
 const DEFENCE_COLOURS = {
     resistance: "hsl(205, 55%, 44%)",
     immunity: "hsl(186, 42%, 38%)",
@@ -41,6 +48,12 @@ function tally(map, key, name, amount) {
     if (amount <= 0) return;
     if (!map.has(key)) map.set(key, { key, name: name ?? key, value: 0 });
     map.get(key).value += amount;
+}
+
+//Neutral damage grouped by what caused it; an origin the list does not know reads as unrecorded
+function tallyNeutral(map, origin, amount) {
+    const known = neutralOrigin(origin);
+    tally(map, known?.id ?? UNRECORDED_ORIGIN, known?.label ?? UNRECORDED_LABEL, amount);
 }
 
 const byValue = (a, b) => b.value - a.value;
@@ -65,7 +78,7 @@ function shaded(group, { hue, saturation }, kind, detailFor) {
 export function damageSourceSlices(recapHistory = {}, { hypothetical = null } = {}) {
     const own = new Map();
     const enabled = new Map();
-    let neutral = 0;
+    const neutral = new Map();
     let hypotheticalGain = 0;
     let hypotheticalLabel = null;
 
@@ -77,7 +90,7 @@ export function damageSourceSlices(recapHistory = {}, { hypothetical = null } = 
             if (gain <= 0) return;
             credited += gain;
             const key = applierKey(impact.appliedBy);
-            if (key === null) neutral += gain;
+            if (key === null) tallyNeutral(neutral, impact.origin, gain);
             else tally(enabled, key, impact.appliedBy?.name, gain);
         });
 
@@ -94,18 +107,8 @@ export function damageSourceSlices(recapHistory = {}, { hypothetical = null } = 
     const slices = [
         ...shaded(own, HUES.damage, "damage", s => `${s.name} dealt this much themselves, with every condition's share taken out of it.`),
         ...shaded(enabled, HUES.conditions, "conditions", s => `Damage other rolls gained from conditions ${s.name} applied.`),
+        ...shaded(neutral, HUES.neutral, "neutral", s => neutralDetail(s.key)),
     ];
-
-    if (neutral > 0) {
-        slices.push({
-            key: "neutral",
-            name: "No recorded source",
-            value: neutral,
-            kind: "neutral",
-            colour: NEUTRAL,
-            detail: "Conditions applied by hand, or before the app recorded who applied what. Flanking, aid and cover land here too: they are not modelled as attributable sources yet.",
-        });
-    }
 
     if (hypotheticalGain > 0) {
         slices.push({
@@ -132,7 +135,7 @@ export function damageSourceSlices(recapHistory = {}, { hypothetical = null } = 
 export function damagePreventedSlices(recapHistory = {}) {
     const defences = { resistance: 0, immunity: 0, tempHP: 0 };
     const byApplier = new Map();
-    let neutral = 0;
+    const neutral = new Map();
 
     allEntries(recapHistory).forEach(entry => {
         const prevented = entry.totalDamagePrevented ?? {};
@@ -142,13 +145,15 @@ export function damagePreventedSlices(recapHistory = {}) {
             const gain = impact.damageGain ?? 0;
             if (gain >= 0) return;
             const key = applierKey(impact.appliedBy);
-            if (key === null) neutral += -gain;
+            if (key === null) tallyNeutral(neutral, impact.origin, -gain);
             else tally(byApplier, key, impact.appliedBy?.name, -gain);
         });
     });
 
-    const slices = shaded(byApplier, HUES.debuffs, "debuffs",
-        s => `Damage that rolls lost to conditions ${s.name} applied.`);
+    const slices = [
+        ...shaded(byApplier, HUES.debuffs, "debuffs", s => `Damage that rolls lost to conditions ${s.name} applied.`),
+        ...shaded(neutral, HUES.neutral, "neutral", s => neutralDetail(s.key)),
+    ];
 
     const defenceDetail = {
         resistance: "Damage absorbed by the targets' resistances.",
@@ -168,17 +173,6 @@ export function damagePreventedSlices(recapHistory = {}) {
             detail: defenceDetail[key],
         });
     });
-
-    if (neutral > 0) {
-        slices.push({
-            key: "neutral",
-            name: "No recorded source",
-            value: neutral,
-            kind: "neutral",
-            colour: NEUTRAL,
-            detail: "Conditions that reduced damage without a recorded applier.",
-        });
-    }
 
     return slices.sort(byValue);
 }

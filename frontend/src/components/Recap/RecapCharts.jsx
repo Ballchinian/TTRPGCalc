@@ -18,7 +18,7 @@ const KIND_LABEL = {
     conditions: "damage enabled by conditions",
     debuffs: "damage removed by conditions",
     defence: "damage absorbed",
-    neutral: "no recorded source",
+    neutral: "credited to nobody",
     hypothetical: "hypothetical",
 };
 
