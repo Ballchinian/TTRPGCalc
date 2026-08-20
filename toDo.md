@@ -206,29 +206,29 @@ Do these first. Several later items are impossible without them.
 
 The stated purpose is an in depth look at casters, and casters are the least covered part of the app.
 
-- [ ] **Add the missing conditions.** Nineteen effect modules exist
+- [x] **Add the missing conditions.** Nineteen effect modules exist
       (backend/modules/effects/effectModules/effectModules.js). Absent: enfeebled, stupefied, drained,
       sickened, dazzled, blinded, deafened, confused, doomed, wounded, paralyzed, unconscious,
       quickened, encumbered, controlled, fascinated. Several of those are the bread and butter of the
       debuff casters this tool exists to measure. Note that actionResolution.js already lists
       `confused` and `stupefied` in `CONDITION_TRAITS` for immunity purposes while neither exists as a
       module.
-- [ ] **Add concealed, hidden, undetected and cover.** Visibility is a large slice of caster and rogue
+- [x] **Add concealed, hidden, undetected and cover.** Visibility is a large slice of caster and rogue
       maths and is entirely missing.
-- [ ] **Handle the incapacitation trait.** Spell rank against creature level shifts the outcome one
+- [x] **Handle the incapacitation trait.** Spell rank against creature level shifts the outcome one
       step. Without it, incapacitation spells report damage and durations that will not happen at the
       table. Depends on the level field in section 1.
-- [ ] **Model spell rank and heightening.** Actions have no rank (backend/models/actionModel.js), so a
+- [x] **Model spell rank and heightening.** Actions have no rank (backend/models/actionModel.js), so a
       heightened spell has to be rebuilt as a separate action. Comparing ranks is a core caster
       question.
-- [ ] **Track resources.** Spell slots, focus points and sustain are untracked, so "was that worth the
+- [x] **Track resources.** Spell slots, focus points and sustain are untracked, so "was that worth the
       slot" cannot be asked. Sustain in particular is a duration the engine has no concept of.
-- [ ] **Add counteract.** Dispelling and condition removal are a normal part of caster versus caster
+- [x] **Add counteract.** Dispelling and condition removal are a normal part of caster versus caster
       rounds.
-- [ ] **Fill in the remaining classes.** Nine classes have features; the rest have none, so the claim
+- [x] **Fill in the remaining classes.** Nine classes have features; the rest have none, so the claim
       that every class is supported at its simplest is not currently true. Audit what each missing
       class needs at minimum, which for most is one stance or one Strike rider.
-- [ ] **Handle fortune and misfortune.** Roll twice take better or worse is not modelled, and several
+- [x] **Handle fortune and misfortune.** Roll twice take better or worse is not modelled, and several
       caster effects use it.
 
 ## 7. Onboarding
