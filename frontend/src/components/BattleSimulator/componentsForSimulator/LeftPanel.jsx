@@ -66,7 +66,7 @@ function LeftPanel() {
                                     onClick={toggleTargetActiveActor}
                                     className="w-100"
                                 >
-                                    {targetMode === "activeActor" ? "Exit Target Mode" : "Select Active Character"}
+                                    {targetMode === "activeActor" ? "Stop Selecting" : "Select Active Character"}
                                 </Button>
                             </OverlayTrigger>
                         </Col>
@@ -79,7 +79,7 @@ function LeftPanel() {
                                         onClick={toggleTargetCharacters}
                                         className="w-100"
                                     >
-                                        {targetMode === "targetCharacters" ? "Exit Select Targets" : "Select Targets"}
+                                        {targetMode === "targetCharacters" ? "Stop Selecting" : "Select Targets"}
                                     </Button>
                                 </OverlayTrigger>
                             </Col>

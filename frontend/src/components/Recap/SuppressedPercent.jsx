@@ -3,7 +3,7 @@ import { OverlayTrigger, Tooltip } from "react-bootstrap";
 const noteStyle = { borderBottom: "1px dotted rgba(200,200,255,0.6)", cursor: "help", fontStyle: "italic" };
 
 export const SUPPRESSED_PERCENT_REASON =
-    "A share of total damage is only meaningful against expected damage, so it is shown in Avg Die mode only. " +
+    "A share of total damage is only meaningful against expected damage, so it is shown in Average dice mode only. " +
     "These results came from rolled or chosen outcomes, which are a single sample rather than an average.";
 
 /*

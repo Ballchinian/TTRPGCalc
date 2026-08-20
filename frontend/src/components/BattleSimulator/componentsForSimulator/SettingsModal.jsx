@@ -1,5 +1,6 @@
 import { Modal, Form, Button, Tabs, Tab } from "react-bootstrap";
 import { useBattleStore } from "../../../store/battleStore";
+import { DICE_MODES } from "../../../data/diceModes";
 
 /*
     Two tabs, because the settings answer two unrelated questions: what the numbers mean, and how much
@@ -61,15 +62,14 @@ function SettingsModal({ show, onHide }) {
                         {pendingAction && (
                             <p className="text-warning small mb-2">Resolve the pending outcome before changing dice mode.</p>
                         )}
-                        <DiceMode id="dice-avg" label="Avg Die" mode="avg" current={settings.diceMode} onPick={set("diceMode")} disabled={!!pendingAction}>
-                            Expected value - probability-weighted averages. Best for theorycrafting; the condition % breakdowns only appear in this mode.
-                        </DiceMode>
-                        <DiceMode id="dice-luck" label="Lucky Rolls (real dice)" mode="luck" current={settings.diceMode} onPick={set("diceMode")} disabled={!!pendingAction}>
-                            Rolls real dice once - a single sample, not an average. Shows how lucky/unlucky the roll was vs expected.
-                        </DiceMode>
-                        <DiceMode id="dice-choose" label="Choose Outcome" mode="choose" current={settings.diceMode} onPick={set("diceMode")} disabled={!!pendingAction}>
-                            You pick each result (crit/hit/miss) per target - for deliberate "what if" scenarios.
-                        </DiceMode>
+                        {DICE_MODES.map(m => (
+                            <DiceMode
+                                key={m.id} id={`dice-${m.id}`} label={m.label} mode={m.id}
+                                current={settings.diceMode} onPick={set("diceMode")} disabled={!!pendingAction}
+                            >
+                                {m.hint}
+                            </DiceMode>
+                        ))}
 
                         <hr className="border-secondary" />
                         <p className="text-muted small mb-2">What the recap counts</p>
@@ -87,7 +87,7 @@ function SettingsModal({ show, onHide }) {
 
                         <div className="border border-secondary rounded p-2 small">
                             <div className="fw-semibold mb-1">Repeating the same experiment</div>
-                            Avg Die, Ignore HP changes on, Cap overkill off. Every run then starts from the same board
+                            Average dice, Ignore HP changes on, Cap overkill off. Every run then starts from the same board
                             and counts the same damage, so two builds are compared on their totals rather than on which
                             one happened to drop a target first.
                         </div>

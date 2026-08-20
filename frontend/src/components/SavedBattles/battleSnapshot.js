@@ -2,6 +2,7 @@ import { useBattleStore } from "../../store/battleStore";
 import { useRecapStore } from "../../store/recapStore";
 import { useRewindStore } from "../../store/rewindStore";
 import { targetCounterfactuals, entryCounterfactualTotals } from "../../utils/buildRecapEntry";
+import { DICE_MODE_LABELS } from "../../data/diceModes";
 
 /*
     Version of the saved-battle payload. Bump whenever the stored battle or recap shape changes in a
@@ -158,8 +159,6 @@ export function restoreBattle(rawData, loaded = null) {
     useRewindStore.getState().clearRewind();
     markBattleSaved();
 }
-
-export const DICE_MODE_LABELS = { avg: "Average", luck: "Lucky rolls", choose: "Chosen outcomes" };
 
 //Average level of a side, or null when the battle has nobody on it
 function averageLevel(party = []) {

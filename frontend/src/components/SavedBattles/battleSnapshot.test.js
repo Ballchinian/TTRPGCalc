@@ -95,7 +95,7 @@ describe("compareSettings", () => {
     test("flags a dice mode difference as invalidating the comparison", () => {
         const diffs = compareSettings(avg, { ...avg, diceMode: "luck" });
         expect(diffs).toHaveLength(1);
-        expect(diffs[0]).toMatchObject({ key: "diceMode", kind: "units", a: "Average", b: "Lucky rolls" });
+        expect(diffs[0]).toMatchObject({ key: "diceMode", kind: "units", a: "Average dice", b: "Rolled dice" });
     });
 
     test("treats automation differences as conduct, not as invalidating", () => {
@@ -527,11 +527,11 @@ describe("rescaleMetric", () => {
 
 describe("describeDiceModes", () => {
     test("names a single mode plainly", () => {
-        expect(describeDiceModes({ byDiceMode: { avg: 12 } })).toBe("Average");
+        expect(describeDiceModes({ byDiceMode: { avg: 12 } })).toBe("Average dice");
     });
 
     test("names every mode with its count, commonest first, when a battle mixed them", () => {
-        expect(describeDiceModes({ byDiceMode: { luck: 3, avg: 14 } })).toBe("Average (14), Lucky rolls (3)");
+        expect(describeDiceModes({ byDiceMode: { luck: 3, avg: 14 } })).toBe("Average dice (14), Rolled dice (3)");
     });
 
     test("says so rather than going blank when nothing was resolved", () => {
@@ -565,7 +565,7 @@ describe("previewBattle", () => {
             totalDamage: 17,
             heroes: ["Ezren", "Valeros"],
             foes: ["Goblin"],
-            diceModes: "Average",
+            diceModes: "Average dice",
         });
     });
 

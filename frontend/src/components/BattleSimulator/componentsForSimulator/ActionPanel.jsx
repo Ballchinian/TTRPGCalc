@@ -278,7 +278,7 @@ function ActionPanel() {
                     disabled={!canResolve}
                     title="Shortcut: Enter"
                 >
-                    {resolving ? "Resolving..." : "Turn Commence!"}
+                    {resolving ? "Resolving..." : "Resolve Action"}
                 </Button>
 
                 {error && <p className="text-danger mt-2">{error}</p>}
