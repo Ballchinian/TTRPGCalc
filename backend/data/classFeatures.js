@@ -178,17 +178,18 @@ export const CLASS_FEATURES = {
     },
     fighter: {
         label: "Fighter",
-        //Power Attack: the one Strike choice a fighter makes, and the only rider here gated by nothing.
+        //Vicious Swing: the one Strike choice a fighter makes, and the only rider here gated by nothing.
+        //Stored key and option id keep the pre-remaster "powerAttack" spelling so saved characters still read.
         configFields: [
-            { key: "powerAttackDice", label: "Power Attack extra dice", type: "dmgDie", default: "1d8" },
+            { key: "powerAttackDice", label: "Vicious Swing extra dice", type: "dmgDie", default: "1d8" },
         ],
         strikeRider: {
-            //Two actions, so it is offered on the opening swing of a turn and not on the ones after it
-            onlyFirstAttack: true,
             weaponFilter: [{ melee: true }],
             options: [
                 { id: "normal", label: "Normal", default: true, damage: null },
-                { id: "powerAttack", label: "Power Attack (2 actions)", damage: { from: "powerAttackDice", kind: "dice" }, category: "untyped" },
+                //Counts as two attacks for MAP, so a third action after it swings at the -10 slot.
+                //The flourish trait's one-per-turn limit is not modelled.
+                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, damage: { from: "powerAttackDice", kind: "dice" }, category: "untyped" },
             ],
         },
     },

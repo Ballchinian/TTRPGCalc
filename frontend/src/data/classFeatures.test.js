@@ -53,6 +53,8 @@ describe("parity with the resolver's registry", () => {
             expect(here.weaponFilter, id).toEqual(there.weaponFilter);
             expect(here.requiresCondition, id).toBe(there.requiresCondition);
             expect(here.onlyFirstAttack, id).toBe(there.onlyFirstAttack);
+            //A rider that charges extra MAP on one side but not the other is silent drift in the numbers
+            expect(here.options.map(o => o.mapCost), id).toEqual(there.options.map(o => o.mapCost));
         }
     });
 });
@@ -61,14 +63,14 @@ describe("which rider the confirm-time modal offers", () => {
     const greatsword = { name: "Greatsword", group: "sword", traits: [{ name: "attack" }] };
     const fighter = (mapAttacks = 0) => ({ mapAttacks, effects: [], classOption: { feature: "fighter" } });
 
-    test("a fighter is asked about Power Attack on the opening swing", () => {
+    test("a fighter is asked about Vicious Swing on the opening swing", () => {
         const rider = getEligibleStrikeRider(fighter(0), greatsword);
         expect(rider?.options.map(o => o.id)).toEqual(["normal", "powerAttack"]);
     });
 
-    test("and is not asked again once the swings are stacking up", () => {
-        //Power Attack costs two actions, so it can only ever be the first Strike of the turn
-        expect(getEligibleStrikeRider(fighter(1), greatsword)).toBeNull();
+    test("and is asked again on a later swing, because Strike then Vicious Swing is a legal turn", () => {
+        const rider = getEligibleStrikeRider(fighter(1), greatsword);
+        expect(rider?.options.map(o => o.id)).toEqual(["normal", "powerAttack"]);
     });
 
     test("a swashbuckler with no panache has nothing to choose, so is not asked at all", () => {

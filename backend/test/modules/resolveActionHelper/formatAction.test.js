@@ -190,6 +190,16 @@ test("formatAction: the second and third attacks take -5 and -10", () => {
     assert.equal(third.newMapAttacks, 2, "the counter stops at the third attack");
 });
 
+test("formatAction: a rider with a mapCost charges that many attacks at once", () => {
+    //Vicious Swing is two actions and counts as two attacks, so the next Strike swings at -10
+    const viciousSwing = weapon({ mapCost: 2 });
+    const opening = run("avg", actor(), [target()], viciousSwing);
+    assert.ok(!opening.entries[0].rollModifier.breakdown.some(b => b.source === "MAP"), "the swing itself is unpenalised");
+    assert.equal(opening.newMapAttacks, 2);
+    //Still clamped at the third slot when it lands on an already-spent attack
+    assert.equal(run("avg", actor({ mapAttacks: 1 }), [target()], viciousSwing).newMapAttacks, 2);
+});
+
 test("formatAction: an agile weapon takes -4 and -8 instead", () => {
     const agile = weapon({ traits: [{ name: "attack" }, { name: "agile" }] });
     assert.equal(first("avg", actor({ mapAttacks: 1 }), [target()], agile).rollModifier.value, 10);

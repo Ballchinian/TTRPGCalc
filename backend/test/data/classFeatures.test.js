@@ -98,10 +98,10 @@ test("hydrateFeatureAction: a word config field keeps its word instead of being 
     assert.equal(out.outcomes.success.effects[0].damageType, "cold");
 });
 
-test("injectStrikeRider: a rider with no condition is open, but only on the opening swing", () => {
+test("injectStrikeRider: a rider with no condition is open on any swing of the turn", () => {
     const rider = getStrikeRider({ feature: "fighter" });
     assert.ok(rider, "fighter has a strike rider");
-    assert.equal(rider.requiresCondition, undefined, "nothing gates Power Attack");
+    assert.equal(rider.requiresCondition, undefined, "nothing gates Vicious Swing");
 
     const greatsword = {
         name: "Greatsword", category: "weapon", group: "sword", traits: [{ name: "attack" }],
@@ -116,7 +116,10 @@ test("injectStrikeRider: a rider with no condition is open, but only on the open
 
     const first = injectStrikeRider(greatsword, opening, { optionId: "powerAttack" });
     assert.equal(first.outcomes.success.effects.length, 2, "the extra die is appended on the opening swing");
-    assert.equal(injectStrikeRider(greatsword, later, { optionId: "powerAttack" }), greatsword, "and not after it");
+    //Strike then Vicious Swing is a legal three-action turn, so the rider survives a spent attack
+    const second = injectStrikeRider(greatsword, later, { optionId: "powerAttack" });
+    assert.equal(second.outcomes.success.effects.length, 2, "and on a later one too");
+    assert.equal(first.mapCost, 2, "and it charges two attacks against the MAP");
 });
 
 test("getAutoRiders: the gunslinger bonus only reaches a firearm or a crossbow", () => {

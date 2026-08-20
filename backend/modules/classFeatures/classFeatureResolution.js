@@ -117,7 +117,9 @@ export function injectStrikeRider(dbAction, activeActor, choice) {
     const number = augmentNumber(dmg);
     if (!number) return dbAction;
     const damageType = dbAction.outcomes?.success?.effects?.find(e => e.type === "damage")?.damageType ?? "untyped";
-    return { ...dbAction, outcomes: pushAugment(dbAction.outcomes, number, {
+    //mapCost rides on the action so formatAction can charge more than one attack for this swing
+    const mapCost = option.mapCost ?? rider.mapCost;
+    return { ...dbAction, ...(mapCost ? { mapCost } : {}), outcomes: pushAugment(dbAction.outcomes, number, {
         category: option.category ?? rider.category ?? "precision",
         damageType, source: rider.requiresCondition ?? option.id, label: option.label,
     }) };

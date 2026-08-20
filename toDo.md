@@ -67,7 +67,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       parity test against it, so both must change together. Separately, the keen editor field
       (backend/modules/actions/traitModules/traitModules.js:107) offers thresholds down to 15, which
       is a PF1e threat range: nothing in PF2e crits below 19, so clamp the minimum.
-- [ ] **Power Attack costs nothing.** PF2e Power Attack is two actions, has the flourish trait,
+- [x] **Power Attack costs nothing.** PF2e Power Attack is two actions, has the flourish trait,
         (ALSO IMPORTANT TO NOTE, this is renmaed to vicious swing in remastered)
       counts as two attacks when calculating the multiple attack penalty, and adds one die of weapon
       damage (two at 10th level, three at 18th). backend/data/classFeatures.js:186-192 grants the die

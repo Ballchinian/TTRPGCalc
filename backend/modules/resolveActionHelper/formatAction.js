@@ -260,7 +260,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                         }));
                     }
                 }
-                newMapAttacks = Math.min(mapIndex + 1, MAX_MAP_ATTACKS);
+                //A rider can charge more than one attack: Vicious Swing counts as two for MAP
+                const mapCost = Math.max(1, Math.trunc(module.mapCost ?? 1));
+                newMapAttacks = Math.min(mapIndex + mapCost, MAX_MAP_ATTACKS);
             }
 
             return { entries: resolveCheckedAction(targetValueList, reverseOutcome, effectiveModule, critThreshold, incapacitation, rollAdjust), newMapAttacks };

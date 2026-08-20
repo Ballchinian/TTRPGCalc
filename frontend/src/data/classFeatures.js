@@ -122,17 +122,17 @@ export const CLASS_FEATURES = {
     },
     fighter: {
         label: "Fighter",
+        //Stored key and option id keep the pre-remaster "powerAttack" spelling so saved characters still read
         configFields: [
-            { key: "powerAttackDice", label: "Power Attack extra dice", type: "dmgDie", default: "1d8" },
+            { key: "powerAttackDice", label: "Vicious Swing extra dice", type: "dmgDie", default: "1d8" },
         ],
         //The only rider here with nothing gating it, so both options are always offered
         strikeRider: {
-            //Two actions, so it is offered on the opening swing of a turn and not on the ones after it
-            onlyFirstAttack: true,
             weaponFilter: [{ melee: true }],
             options: [
                 { id: "normal", label: "Normal", default: true },
-                { id: "powerAttack", label: "Power Attack (2 actions)" },
+                //Counts as two attacks for MAP, charged by the resolver
+                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2 },
             ],
         },
     },
