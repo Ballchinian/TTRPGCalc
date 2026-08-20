@@ -94,7 +94,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       force by default (or the damage type of the caster's most recent spell), not the weapon's
       physical type, so `damageType: "same"` should default to force. Resistances make the difference
       visible.
-- [ ] **Precise Strike refuses agile weapons.** The melee clause of the swashbuckler's weaponFilter
+- [x] **Precise Strike refuses agile weapons.** The melee clause of the swashbuckler's weaponFilter
       is `{ traitsAny: ["finesse"], melee: true }` (backend/data/classFeatures.js:35). PF2e is "an
       agile or finesse melee weapon or agile or finesse unarmed attack", so an agile non-finesse
       weapon silently gets no Precise Strike and no finisher. The rogue's sneak attack filter twenty

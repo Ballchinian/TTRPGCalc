@@ -30,9 +30,9 @@ export const CLASS_FEATURES = {
         },
         strikeRider: {
             requiresCondition: "panache",
-            //Any matching clause qualifies the weapon (finesse melee, or agile/finesse unarmed)
+            //Any matching clause qualifies the weapon (agile/finesse melee, or agile/finesse unarmed)
             weaponFilter: [
-                { traitsAny: ["finesse"], melee: true },
+                { traitsAny: ["agile", "finesse"], melee: true },
                 { group: "brawling", traitsAny: ["agile", "finesse"] },
             ],
             options: [

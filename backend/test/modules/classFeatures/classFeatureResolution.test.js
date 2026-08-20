@@ -215,6 +215,13 @@ test("injectStrikeRider: without panache there is no rider to add", () => {
     assert.deepEqual(ridersOn(injectStrikeRider(rapier(), noPanache, { optionId: "preciseStrike" }), "success"), []);
 });
 
+test("injectStrikeRider: an agile melee weapon qualifies even without finesse", () => {
+    //PF2e reads "an agile or finesse melee weapon", so a light hammer earns Precise Strike too
+    const lightHammer = rapier({ name: "Light Hammer", group: "hammer", traits: [{ name: "attack" }, { name: "agile" }] });
+    const out = injectStrikeRider(lightHammer, swashbuckler(), { optionId: "preciseStrike" });
+    assert.equal(riderFrom(out, "success", "panache").number.modifier, 2);
+});
+
 test("injectStrikeRider: the weapon still has to qualify", () => {
     //Precise Strike wants a finesse melee weapon, or an agile/finesse brawling one
     assert.deepEqual(ridersOn(injectStrikeRider(greatsword(), swashbuckler(), { optionId: "preciseStrike" }), "success"), []);

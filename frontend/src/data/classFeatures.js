@@ -21,7 +21,7 @@ export const CLASS_FEATURES = {
         strikeRider: {
             requiresCondition: "panache",
             weaponFilter: [
-                { traitsAny: ["finesse"], melee: true },
+                { traitsAny: ["agile", "finesse"], melee: true },
                 { group: "brawling", traitsAny: ["agile", "finesse"] },
             ],
             options: [
