@@ -83,7 +83,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       unarmed attack is agile. The `strikeDamage` shape has no notion of halving on a trait: it needs
       a flag read in `conditionStrikeAugments`
       (backend/modules/classFeatures/classFeatureResolution.js:139).
-- [ ] **Tempest Surge is wrong on four counts.**
+- [x] **Tempest Surge is wrong on four counts.**
       backend/modules/classFeatures/featureActions/tempestSurge.js sets `actionCost: 1` where the
       spell is two actions; applies clumsy 1 on a failure and clumsy 2 on a critical failure where
       PF2e is clumsy 2 on any failed save; omits the 1 persistent electricity damage a failed save
