@@ -1,3 +1,4 @@
+import { Button } from "react-bootstrap";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import LeftPanel from "./componentsForSimulator/LeftPanel";
@@ -12,6 +13,8 @@ function BattleSimulator() {
     const addHero = useBattleStore(state => state.addHero);
     const addFoe = useBattleStore(state => state.addFoe);
     const characterList = useGameDataStore(state => state.characterList);
+    const compactCards = useBattleStore(state => state.settings.compactCards);
+    const updateSetting = useBattleStore(state => state.updateSetting);
 
     return (
         <div className="sim-layout">
@@ -24,6 +27,16 @@ function BattleSimulator() {
 
             {/* Right side: character grids */}
             <div className="sim-board d-flex flex-column align-items-center">
+
+                <div className="sim-board-toolbar">
+                    <Button
+                        variant="outline-secondary" size="sm"
+                        onClick={() => updateSetting("compactCards", !compactCards)}
+                        title="Compact cards drop the portrait and the boxes below the conditions, so a six versus six board fits on one screen."
+                    >
+                        {compactCards ? "Full cards" : "Compact cards"}
+                    </Button>
+                </div>
 
                 <CharacterSection label="Heroes" buttonLabel="Add Hero" color="success" characterList={characterList} onAdd={addHero} />
                 <CharacterGrid side="hero" />

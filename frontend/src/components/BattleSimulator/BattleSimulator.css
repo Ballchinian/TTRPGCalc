@@ -36,6 +36,12 @@
     padding-top: 40px;
 }
 
+.sim-board-toolbar {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+}
+
 @media (max-width: 991.98px) {
     .sim-layout {
         flex-direction: column;

@@ -19,6 +19,8 @@ const defaultState = {
         autoDecrementConditions: true,
         ignoreHP: false,
         capOverkill: false,
+        //Strips the card back to name, health, actions and conditions, for a six versus six board
+        compactCards: false,
         /*
             Which recap rows are on (see data/recapViews). In settings, and so in localStorage,
             rather than in the recap component: the toggles were being reset on every visit, so a

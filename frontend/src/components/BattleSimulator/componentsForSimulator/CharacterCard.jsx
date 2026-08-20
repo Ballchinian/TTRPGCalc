@@ -7,9 +7,14 @@ import { useCharacterCardActions } from "./useCharacterCardActions";
 import ConditionSourcePicker from "./ConditionSourcePicker";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { useGameDataStore } from "../../../store/gameDataStore";
+import { useBattleStore } from "../../../store/battleStore";
 
 //Static card dimensions; shadow is reactive and added inline
 const cardBaseStyle = { width: "230px", padding: "0", margin: "0 20px 30px 20px", height: "fit-content" };
+//Compact board: no portrait, and narrow enough to fit six a row where the full card fits three
+const compactCardStyle = { width: "148px", padding: "0", margin: "0 6px 10px 6px", height: "fit-content" };
+//Expand/collapse chevron, opposite the delete button
+const expandBtnStyle = { position: "absolute", top: "4px", left: "4px", padding: "0px 6px", lineHeight: 1.2 };
 //Tiny duration badge next to effect name
 const durationLabelStyle = { fontSize: "11px", opacity: 0.6 };
 //Delete button position
@@ -23,8 +28,10 @@ const effectListStyle = {
 };
 //Individual effect badge (static portion; hover colour applied via onMouseEnter/Leave)
 const effectBadgeStyle = { padding: "5px 8px", background: "rgba(255,255,255,0.1)", borderRadius: "6px", cursor: "pointer", fontSize: "14px", whiteSpace: "nowrap" };
+const compactEffectBadgeStyle = { ...effectBadgeStyle, padding: "2px 5px", fontSize: "11px" };
 //Class effect/stance badge (panache, rage, arcane cascade...) - visually distinct from formal PF2e conditions
 const classEffectBadgeStyle = { ...effectBadgeStyle, background: "rgba(150,120,255,0.22)", border: "1px solid rgba(170,140,255,0.55)", fontStyle: "italic" };
+const compactClassEffectBadgeStyle = { ...compactEffectBadgeStyle, background: "rgba(150,120,255,0.22)", border: "1px solid rgba(170,140,255,0.55)", fontStyle: "italic" };
 //Health edit input
 const healthInputStyle = { width: "70px", background: "#222", color: "white", border: "1px solid #555", borderRadius: "4px", padding: "2px 4px" };
 //Stack-edit input
@@ -39,6 +46,9 @@ const confirmRowStyle = { display: "flex", gap: "4px" };
 const progressBarStyle = { cursor: "pointer" };
 //Character name heading
 const charNameStyle = { fontSize: "20px", color: "white", textAlign: "center", marginBottom: "8px" };
+const compactNameStyle = { ...charNameStyle, fontSize: "14px", marginTop: "14px", marginBottom: "6px" };
+//Compact body: the card is 148px wide, so the default Card.Body padding costs a third of it
+const compactBodyStyle = { padding: "8px" };
 //Skull icon margin
 const skullStyle = { marginRight: "4px" };
 //Stack-edit section labels
@@ -51,8 +61,16 @@ const pendingDurSectionStyle = { fontSize: "13px" };
 function CharacterCard({ character }) {
     const [healthInput, setHealthInput] = useState("");
     const [editingHealth, setEditingHealth] = useState(false);
+    const [expanded, setExpanded] = useState(false);
 
     const card = useCharacterCardActions(character);
+    const compact = useBattleStore(state => state.settings.compactCards);
+    /*
+        Compact keeps what is read at a glance and what is edited mid-turn: name, health, actions and
+        conditions. Everything else is one click away rather than gone, because a compact board still
+        needs the off-guard box and Add Effect on the odd creature.
+    */
+    const detailed = !compact || expanded;
     const globalEffects = useGameDataStore(state => state.globalEffects);
     const damageTypes = useGameDataStore(state => state.damageTypes);
 
@@ -97,7 +115,7 @@ function CharacterCard({ character }) {
     return (
         <Card
             style={{
-                ...cardBaseStyle,
+                ...(compact ? compactCardStyle : cardBaseStyle),
                 boxShadow: card.isActiveActor ? "0 0 10px 3px" : "none",
                 cursor: card.clickSelects ? "pointer" : "default",
                 /* Dashed edge is the only sign that a bare click targets: no mode is on to say so */
@@ -107,6 +125,17 @@ function CharacterCard({ character }) {
         >
             {card.isTargetCharacters && <div>🛡️ TARGET</div>}
 
+            {compact && (
+                <Button
+                    variant="outline-secondary" size="sm"
+                    style={expandBtnStyle}
+                    title={expanded ? "Collapse this card" : "Show the portrait, off-guard box and Add Effect"}
+                    onClick={e => { e.stopPropagation(); setExpanded(v => !v); }}
+                >
+                    {expanded ? "▴" : "▾"}
+                </Button>
+            )}
+
             <Button
                 variant="outline-danger" size="sm"
                 style={deleteBtnStyle}
@@ -115,15 +144,15 @@ function CharacterCard({ character }) {
                 X
             </Button>
 
-            <Card.Body>
+            <Card.Body style={compact ? compactBodyStyle : undefined}>
                 {character?.name && (
-                    <h5 style={charNameStyle}>
+                    <h5 style={compact ? compactNameStyle : charNameStyle}>
                         {currentHealth <= 0 && <span title="Dead / 0 HP" style={skullStyle}>💀</span>}
                         {character.name}
                     </h5>
                 )}
 
-                <img src={character?.image || blankPicture} alt="Character" className="w-100 mb-2" />
+                {detailed && <img src={character?.image || blankPicture} alt="Character" className="w-100 mb-2" />}
 
                 {editingHealth ? (
                     <div className="d-flex gap-1 mb-2" onClick={e => e.stopPropagation()}>
@@ -144,13 +173,14 @@ function CharacterCard({ character }) {
                     />
                 )}
 
-                <div className="d-flex justify-content-center mb-3">
+                <div className={compact ? "d-flex justify-content-center mb-2" : "d-flex justify-content-center mb-3"}>
                     {(character.actionsRemaining || [true, true, true]).map((active, i) => (
                         <div
                             key={i}
                             onClick={e => { e.stopPropagation(); card.handleActionClick(i); }}
                             style={{
-                                width: "20px", height: "20px", margin: "5px",
+                                width: compact ? "13px" : "20px", height: compact ? "13px" : "20px",
+                                margin: compact ? "3px" : "5px",
                                 backgroundColor: active ? "limegreen" : "gray", cursor: "pointer",
                             }}
                         />
@@ -164,7 +194,9 @@ function CharacterCard({ character }) {
                                 <OverlayTrigger key={effect.slug} placement="top" overlay={<Tooltip>{getEffectDescription(effect)}</Tooltip>}>
                                     <div
                                         onClick={e => { e.stopPropagation(); card.handleChangedEffect(effect); }}
-                                        style={getEffectCategory(effect) !== "condition" ? classEffectBadgeStyle : effectBadgeStyle}
+                                        style={getEffectCategory(effect) !== "condition"
+                                            ? (compact ? compactClassEffectBadgeStyle : classEffectBadgeStyle)
+                                            : (compact ? compactEffectBadgeStyle : effectBadgeStyle)}
                                         onMouseEnter={e => { e.currentTarget.style.color = "var(--app-success)"; e.currentTarget.style.transform = "scale(1.05)"; }}
                                         onMouseLeave={e => { e.currentTarget.style.color = ""; e.currentTarget.style.transform = "scale(1)"; }}
                                     >
@@ -258,6 +290,7 @@ function CharacterCard({ character }) {
                     </div>
                 )}
 
+                {detailed && (
                 <div
                     style={{
                         marginTop: "10px", padding: "4px 6px", borderRadius: "6px",
@@ -289,8 +322,9 @@ function CharacterCard({ character }) {
                         />
                     </div>
                 </div>
+                )}
 
-                {!card.addingEffect ? (
+                {detailed && (!card.addingEffect ? (
                     <Button
                         variant="outline-info" className="w-100 mt-3"
                         onClick={e => { e.stopPropagation(); if (character.name) card.setAddingEffect(true); }}
@@ -380,7 +414,7 @@ function CharacterCard({ character }) {
                             </div>
                         )}
                     </div>
-                )}
+                ))}
             </Card.Body>
         </Card>
     );
