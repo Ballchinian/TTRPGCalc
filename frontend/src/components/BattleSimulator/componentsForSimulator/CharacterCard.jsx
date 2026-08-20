@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Button, Card, ProgressBar, OverlayTrigger, Tooltip } from "react-bootstrap";
 import blankPicture from ".././../../images/characterImages/blank character.png";
 import SearchbarToggle from "../../utility/searchbarToggle";
-import { DURATION_DEFS } from "../../../data/durationDefs";
+import { DURATION_DEFS, ACTOR_DURATIONS } from "../../../data/durationDefs";
 import { useCharacterCardActions } from "./useCharacterCardActions";
 import ConditionSourcePicker from "./ConditionSourcePicker";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { useGameDataStore } from "../../../store/gameDataStore";
 import { useBattleStore } from "../../../store/battleStore";
+import { poolIsEmpty, slotRanks } from "../../../utils/resources";
+import { rankLabel } from "../../../data/spellRanks";
 
 //Static card dimensions; shadow is reactive and added inline
 const cardBaseStyle = { width: "230px", padding: "0", margin: "0 20px 30px 20px", height: "fit-content" };
@@ -32,6 +34,10 @@ const compactEffectBadgeStyle = { ...effectBadgeStyle, padding: "2px 5px", fontS
 //Class effect/stance badge (panache, rage, arcane cascade...) - visually distinct from formal PF2e conditions
 const classEffectBadgeStyle = { ...effectBadgeStyle, background: "rgba(150,120,255,0.22)", border: "1px solid rgba(170,140,255,0.55)", fontStyle: "italic" };
 const compactClassEffectBadgeStyle = { ...compactEffectBadgeStyle, background: "rgba(150,120,255,0.22)", border: "1px solid rgba(170,140,255,0.55)", fontStyle: "italic" };
+//Spell slot and focus pills, and the row they sit in
+const resourceRowStyle = { display: "flex", flexWrap: "wrap", gap: "4px", justifyContent: "center", marginTop: "8px" };
+const resourcePillStyle = { fontSize: "11px", padding: "1px 6px", borderRadius: "999px", background: "rgba(120,170,255,0.18)", border: "1px solid rgba(120,170,255,0.45)", whiteSpace: "nowrap" };
+const spentPillStyle = { ...resourcePillStyle, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)", opacity: 0.5 };
 //Health edit input
 const healthInputStyle = { width: "70px", background: "#222", color: "white", border: "1px solid #555", borderRadius: "4px", padding: "2px 4px" };
 //Stack-edit input
@@ -94,6 +100,10 @@ function CharacterCard({ character }) {
         const info = globalEffects?.find(e => e.name.toLowerCase() === effect.slug.toLowerCase());
         return info?.category ?? "condition";
     };
+
+    //Nothing recorded on the sheet means nothing to show, and nothing blocking a cast either
+    const pool = character?.resources;
+    const showResources = !poolIsEmpty(pool);
 
     const maxHealth = character?.stats?.maxHealth ?? 0;
     const currentHealth = character?.stats?.currentHealth ?? 0;
@@ -187,6 +197,25 @@ function CharacterCard({ character }) {
                     ))}
                 </div>
 
+                {showResources && (
+                    <div style={resourceRowStyle} onClick={e => e.stopPropagation()}>
+                        {pool.focus?.max > 0 && (
+                            <OverlayTrigger placement="top" overlay={<Tooltip>Focus points left. Click to restore everything to full.</Tooltip>}>
+                                <span style={pool.focus.current > 0 ? resourcePillStyle : spentPillStyle} role="button" onClick={card.handleRefillResources}>
+                                    ✦ {pool.focus.current}/{pool.focus.max}
+                                </span>
+                            </OverlayTrigger>
+                        )}
+                        {slotRanks(pool).map(rank => (
+                            <OverlayTrigger key={rank} placement="top" overlay={<Tooltip>{rankLabel(rank)}-rank slots left. Click to restore everything to full.</Tooltip>}>
+                                <span style={pool.slots[rank].current > 0 ? resourcePillStyle : spentPillStyle} role="button" onClick={card.handleRefillResources}>
+                                    {rankLabel(rank)} {pool.slots[rank].current}/{pool.slots[rank].max}
+                                </span>
+                            </OverlayTrigger>
+                        ))}
+                    </div>
+                )}
+
                 {character.effects && character.effects.length > 0 && (
                     <div className="mt-2">
                         <div style={effectListStyle}>
@@ -205,6 +234,7 @@ function CharacterCard({ character }) {
                                         {effect.duration?.type === "endOfRound"   && <span style={durationLabelStyle}> [eor]</span>}
                                         {effect.duration?.type === "currentTurn"  && <span style={durationLabelStyle}> [this turn]</span>}
                                         {effect.duration?.type === "endOfNextTurn" && <span style={durationLabelStyle}> [eont]</span>}
+                                        {effect.duration?.type === "sustained"     && <span style={durationLabelStyle}> [sust]</span>}
                                     </div>
                                 </OverlayTrigger>
                             ))}
@@ -254,7 +284,7 @@ function CharacterCard({ character }) {
                         <div style={stackDurLabelStyle}>Duration:</div>
                         <div style={durPillRowStyle}>
                             {DURATION_DEFS.map(def => {
-                                const needsActor = (def.type === "endOfNextTurn" || def.type === "currentTurn") && !card.hasActiveActor;
+                                const needsActor = ACTOR_DURATIONS.has(def.type) && !card.hasActiveActor;
                                 const isSelected = card.stackEdit.durationType === def.type;
                                 return (
                                     <OverlayTrigger key={def.type} placement="top" popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`tt-dur-se-${def.type}`}>{needsActor ? "Requires an active actor to be selected" : def.desc}</Tooltip>}>
@@ -367,7 +397,7 @@ function CharacterCard({ character }) {
                                 )}
                                 <div style={durPillRowStyle}>
                                     {DURATION_DEFS.map(def => {
-                                        const needsActor = (def.type === "endOfNextTurn" || def.type === "currentTurn") && !card.hasActiveActor;
+                                        const needsActor = ACTOR_DURATIONS.has(def.type) && !card.hasActiveActor;
                                         const isSelected = card.pendingEffect.durationType === def.type;
                                         return (
                                             <OverlayTrigger key={def.type} placement="top" popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`tt-dur-cc-${def.type}`}>{needsActor ? "Requires an active actor to be selected" : def.desc}</Tooltip>}>

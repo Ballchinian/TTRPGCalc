@@ -4,6 +4,7 @@ import { createBattleCharacter, applyRenames, resolveDisplayName, foldResilientS
 import { OFF_GUARD } from '../data/effectNames';
 import { applyDamageToPools } from '../utils/hpPools';
 import { buildConditionSource } from '../utils/conditionSource';
+import { canAfford, spendResource, refillPool } from '../utils/resources';
 import { RECAP_TOGGLE_DEFAULTS } from '../data/recapViews';
 import { useGameDataStore } from './gameDataStore';
 
@@ -183,6 +184,8 @@ export const useBattleStore = create(
                                 if (e.duration?.type === "decrement")     return e.value > 0;
                                 if (e.duration?.type === "rounds")        return (e.duration.remaining ?? 0) > 0;
                                 if (e.duration?.type === "endOfNextTurn") return true;
+                                //Sustained expires on the caster's turn like endOfNextTurn, unless they Sustain it there
+                                if (e.duration?.type === "sustained")     return true;
                                 if (e.duration?.type === "startOfTargetTurn") return true; //expires on the target's turn, handled in selectTarget
                                 if (e.duration?.type === "manual")        return true;
                                 if (e.duration?.type === "flatCheck")     return true; //stays until flat check succeeds
@@ -406,10 +409,11 @@ export const useBattleStore = create(
                         ["heroes", "foes"].forEach(k => {
                             updatedParties[k].forEach(char => {
                                 (char.effects || []).forEach(effect => {
-                                    if (effect.duration?.type === "endOfNextTurn" &&
+                                    //Sustained runs on the same clock; it just offers the caster a way to push it on
+                                    if ((effect.duration?.type === "endOfNextTurn" || effect.duration?.type === "sustained") &&
                                         effect.duration.actorId === newActorId &&
                                         effect.duration.appliedRound < state.round) {
-                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: effect.duration.actorName });
+                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: effect.duration.actorName, sustained: effect.duration.type === "sustained" });
                                     }
                                     //startOfTargetTurn expires at the start of the AFFLICTED creature's turn
                                     if (effect.duration?.type === "startOfTargetTurn" &&
@@ -442,6 +446,22 @@ export const useBattleStore = create(
 
                 return {};
             }),
+
+            //Resources
+
+            //True when the actor can pay for the cast, which an untracked pool always is
+            canAffordCast: (ref, cost) => {
+                const char = get().getCharByRef(ref);
+                return !cost || !char || canAfford(char.resources, cost);
+            },
+
+            spendCast: (ref, cost) => {
+                if (!ref || !cost) return;
+                get().updateCharacterInList(ref.side, ref.id, c => ({ ...c, resources: spendResource(c.resources, cost) }));
+            },
+
+            //Back to a full night's rest, for rerunning the same fight without rebuilding the character
+            refillResources: (side, id) => get().updateCharacterInList(side, id, c => ({ ...c, resources: refillPool(c.resources) })),
 
             //Drops targets an action never reached, e.g. the ones a concealment flat check missed
             dropTargets: (ids) => set(state => ({
@@ -484,6 +504,29 @@ export const useBattleStore = create(
             //Remove one entry from the expiring notification; if action is "remove" also strips the condition from the character
             dismissExpiringCondition: (charId, effectName, action) => set(state => {
                 const remaining = state.expiringConditions.filter(e => !(e.charId === charId && e.effectName === effectName));
+                /*
+                    Sustaining restamps the round the condition was applied in, which is the clock the
+                    expiry check reads, so it comes back round on the caster's next turn instead of now.
+                    The action it costs is spent on the caster's card, as the app does not know which of
+                    their three this was.
+                */
+                if (action === "sustain") {
+                    const entry = state.expiringConditions.find(e => e.charId === charId && e.effectName === effectName);
+                    if (!entry) return { expiringConditions: remaining };
+                    const key = entry.charSide === "hero" ? "heroes" : "foes";
+                    return {
+                        expiringConditions: remaining,
+                        parties: {
+                            ...state.parties,
+                            [key]: state.parties[key].map(c => c.id !== charId ? c : {
+                                ...c,
+                                effects: (c.effects || []).map(e => e.slug === effectName
+                                    ? { ...e, duration: { ...e.duration, appliedRound: state.round ?? 1 } }
+                                    : e),
+                            }),
+                        },
+                    };
+                }
                 if (action !== "remove") return { expiringConditions: remaining };
                 const entry = state.expiringConditions.find(e => e.charId === charId && e.effectName === effectName);
                 if (!entry) return { expiringConditions: remaining };

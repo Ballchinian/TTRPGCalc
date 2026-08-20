@@ -66,6 +66,23 @@ function isImmuneToCondition(char, slug) {
     return (CONDITION_TRAITS[slug] ?? []).some(t => imm.includes(t));
 }
 
+/*
+    Durations that end on the applier's turn need to know whose turn that is and which round they
+    started in. The stored action only names the type, so the clock is stamped on at application time
+    from the same provenance the condition source uses.
+*/
+const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "sustained"]);
+
+function stampActorClock(duration, provenance) {
+    if (!ACTOR_CLOCK_DURATIONS.has(duration?.type) || !provenance?.actor) return duration;
+    return {
+        ...duration,
+        actorId: duration.actorId ?? provenance.actor.id,
+        actorName: duration.actorName ?? provenance.actor.name,
+        appliedRound: duration.appliedRound ?? provenance.round ?? 1,
+    };
+}
+
 export const damageResolution = (characters, actionInfo) => {
     return characters.map(character => {
         const raw = resolveDiceAmount(actionInfo.number, actionInfo);
@@ -97,7 +114,7 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
             ? Math.min(rawLevel, mod.maxLevel)
             : rawLevel;
         //Prefer the action's own duration over the module default
-        const duration = actionInfo.duration ?? mod?.defaultDuration ?? { type: "manual" };
+        const duration = stampActorClock(actionInfo.duration ?? mod?.defaultDuration ?? { type: "manual" }, provenance);
 
         let effects = character.effects ?? [];
         if (actionInfo.type === "addCondition") {

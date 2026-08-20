@@ -4,6 +4,7 @@ import { apiFetch } from '../auth';
 import { BACKEND_BASE_URL } from '../config';
 import { applyPendingAction } from '../utils/applyPendingAction';
 import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
+import { castCost, costLabel } from '../utils/resources';
 
 //Encapsulates the full async turn-resolution pipeline.
 //Uses getState() so it always reads the latest values, not stale closure values.
@@ -21,6 +22,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         target, action, settings, round, parties,
         updateCharacterInList, setLog, setError,
         canSpendActions, spendActions, getCharByRef, setPendingAction,
+        canAffordCast, spendCast,
     } = useBattleStore.getState();
     const { allItems, spellData, featureActions } = useGameDataStore.getState();
 
@@ -74,6 +76,16 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
     }
     if ((actionType === "weapon" || actionType === "spell") && !actionData) {
         setError(`Could not find action data for "${action.selected}". Try reselecting the action.`);
+        return;
+    }
+
+    /*
+        What the cast spends. Untracked pools return null from canAffordCast, so a character with no
+        slots recorded is never stopped: the block only bites once someone has said what they have.
+    */
+    const cost = actionType === "spell" ? castCost(actionData, castRank) : null;
+    if (cost && !canAffordCast(target.activeActor, cost)) {
+        setError(`No ${costLabel(cost)} left to spend.`);
         return;
     }
     if (!actionData) { actionData = action.selected; }
@@ -160,6 +172,8 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         //Re-read activeActor ref from store: the user could have changed it during the await.
         const freshActorRef = useBattleStore.getState().target.activeActor;
         if (!settings.autoActions) spendActions(freshActorRef ?? target.activeActor, actionCost);
+        //Spent only once the cast happened, for the same reason actions are
+        if (cost) spendCast(freshActorRef ?? target.activeActor, cost);
 
         //Active actor always updates, MAP may have changed even in choose mode
         updateCharacterInList(data.updatedActiveActor.side, data.updatedActiveActor.id, c => ({

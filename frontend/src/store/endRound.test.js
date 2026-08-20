@@ -313,6 +313,17 @@ describe("actions lost to slowed and stunned", () => {
     });
 });
 
+describe("sustained conditions", () => {
+    test("a sustained condition survives the end of the round like an end-of-next-turn one", () => {
+        //It ends on the caster's turn, where they get the chance to push it on, not at the round break
+        const char = endRoundWith(character({
+            effects: [{ slug: "frightened", value: 2, duration: { type: "sustained", actorId: "a1", appliedRound: 1 } }],
+        })).char;
+        expect(effectNames(char)).toEqual(["frightened"]);
+        expect(char.effects[0].duration.type).toBe("sustained");
+    });
+});
+
 describe("off-guard sources", () => {
     test("off-guard survives while any condition still grants it", () => {
         //prone is manual and stays, so the off-guard it feeds has to stay too

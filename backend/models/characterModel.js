@@ -9,6 +9,18 @@ const dmgModSchema = new mongoose.Schema(
     { _id: false }
 );
 
+/*
+    Spell slots at one rank. Kept as a list rather than a fixed ten fields so a caster with three
+    ranks stores three entries, and so a rank nobody has is absent rather than sitting at zero.
+*/
+const spellSlotSchema = new mongoose.Schema(
+    {
+        rank: { type: Number, required: true, min: 1, max: 10 },
+        slots: { type: Number, required: true, min: 0, max: 20 },
+    },
+    { _id: false }
+);
+
 //Optional class ability (e.g. Swashbuckler). Generic shape so any entry in data/classFeatures.js
 //fits: which feature, the chosen style, and a free-form config map (e.g. preciseStrike, finisherDice).
 const classOptionSchema = new mongoose.Schema(
@@ -79,6 +91,15 @@ const characterSchema = new mongoose.Schema({
     weaknesses: { type: [dmgModSchema], default: [] },
     immunities: { type: [String], default: [] },
     classOption: { type: classOptionSchema, default: null },
+    /*
+        What a cast spends. Focus points pay for focus spells, spellSlots for everything with a rank,
+        and a cantrip costs neither. Both default to nothing, which is what turns the tracking off:
+        a character with no slots recorded is never stopped from casting.
+    */
+    resources: {
+        focusPoints: { type: Number, min: 0, max: 3, default: 0 },
+        spellSlots: { type: [spellSlotSchema], default: [] },
+    },
 }, { timestamps: true });
 
 characterSchema.index({ playerID: 1 });

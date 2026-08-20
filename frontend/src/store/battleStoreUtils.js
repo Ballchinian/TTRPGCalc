@@ -1,4 +1,5 @@
 import blankPicture from '../images/characterImages/blank character.png';
+import { createResourcePool } from '../utils/resources';
 
 //Folds the resilient rune (attributes.resilient) into the three saves so every battle consumer
 //(resolver, crit-spec prompts, UI) sees the effective save. Kept separate on the stored model so the
@@ -46,6 +47,8 @@ export function createBattleCharacter(char, side, displayName) {
         weaknesses: char.weaknesses ?? [],
         immunities: char.immunities ?? [],
         classOption: char.classOption ?? null,
+        //Spell slots and focus points as they stand this fight; empty when the sheet records none
+        resources: createResourcePool(char.resources),
     };
 }
 

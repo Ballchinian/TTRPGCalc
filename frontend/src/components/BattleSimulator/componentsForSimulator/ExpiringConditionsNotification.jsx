@@ -40,6 +40,15 @@ const removeButtonBlockedStyle = {
     borderRadius: "4px",
     cursor: "not-allowed",
 };
+const sustainButtonStyle = {
+    padding: "2px 10px",
+    fontSize: "12px",
+    backgroundColor: "rgba(90,140,255,0.75)",
+    color: "white",
+    border: "none",
+    borderRadius: "4px",
+    cursor: "pointer",
+};
 const keepButtonStyle = {
     padding: "2px 10px",
     fontSize: "12px",
@@ -72,6 +81,7 @@ function ExpiringConditionsNotification() {
             </div>
             <div style={headerSubStyle}>
                 The following conditions were set to expire at the end of {actorName}'s next turn.
+                A sustained one can be pushed on another round for an action.
             </div>
 
             {expiringConditions.map((entry) => {
@@ -102,6 +112,15 @@ function ExpiringConditionsNotification() {
                                 >
                                     Remove
                                 </button>
+                                {entry.sustained && (
+                                    <button
+                                        onClick={() => dismissExpiringCondition(entry.charId, entry.effectName, "sustain")}
+                                        title="Costs one of this actor's actions; spend it on their card"
+                                        style={sustainButtonStyle}
+                                    >
+                                        Sustain
+                                    </button>
+                                )}
                                 <button
                                     onClick={() => dismissExpiringCondition(entry.charId, entry.effectName, "keep")}
                                     style={keepButtonStyle}

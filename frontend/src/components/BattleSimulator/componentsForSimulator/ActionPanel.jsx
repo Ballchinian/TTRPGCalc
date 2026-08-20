@@ -9,6 +9,7 @@ import { getEligibleStrikeRider, getFeatureActions } from "../../../data/classFe
 import { getGatingFlatChecks, getTargetFlatChecks } from "../../../utils/traitFlatChecks";
 import { useHotkey } from "../../../hooks/useHotkey";
 import { castableRanks, cantripRankFor, isCantrip, rankLabel } from "../../../data/spellRanks";
+import { castCost, remainingFor, costLabel } from "../../../utils/resources";
 import AttackOptionsModal from "./AttackOptionsModal";
 import ManipulateCheckModal from "./ManipulateCheckModal";
 import TargetVisibilityModal from "./TargetVisibilityModal";
@@ -114,6 +115,10 @@ function ActionPanel() {
     const castRank = selectedSpellObj
         ? (isCantrip(spellRank) ? cantripRankFor(activeActorLive?.level) : (chosenRank ?? Math.max(1, spellRank ?? 1)))
         : null;
+
+    //What this cast spends and what is left of it; null when the actor records no such pool
+    const cost = useMemo(() => castCost(selectedSpellObj, castRank), [selectedSpellObj, castRank]);
+    const resourceLeft = remainingFor(activeActorLive?.resources, cost);
 
     const activeActorMap = activeActorLive?.mapAttacks ?? 0;
     const setActiveActorMap = useCallback((value) => {
@@ -302,6 +307,13 @@ function ActionPanel() {
                                 </Tooltip>
                             }>
                                 <span style={disabledMapStyle}>Cast at: {rankLabel(castRank)}</span>
+                            </OverlayTrigger>
+                        )}
+                        {resourceLeft !== null && (
+                            <OverlayTrigger overlay={<Tooltip>{resourceLeft > 0 ? `Spent when the cast resolves.` : `Nothing left to spend, so this cast is blocked.`}</Tooltip>}>
+                                <span style={{ ...disabledMapStyle, width: "auto", padding: "6px 10px", color: resourceLeft > 0 ? "#9ad" : "var(--app-danger)" }}>
+                                    {resourceLeft} {costLabel(cost)}{resourceLeft === 1 ? "" : "s"} left
+                                </span>
                             </OverlayTrigger>
                         )}
                     </div>

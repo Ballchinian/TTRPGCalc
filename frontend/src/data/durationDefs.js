@@ -7,4 +7,8 @@ export const DURATION_DEFS = [
     { type: "decrement", label: "Decrement", desc: "Reduces the condition level by 1 each round rather than removing it entirely." },
     { type: "endOfNextTurn", label: "End of Next Turn", desc: "Expires at the end of the caster's next turn. Tracks the actor who applied it." },
     { type: "startOfTargetTurn", label: "Start of Target's Turn", desc: "Expires at the start of the afflicted creature's next turn (not the applier's)." },
+    { type: "sustained", label: "Sustained", desc: "Expires at the end of the caster's next turn unless they spend an action to Sustain it. Tracks the actor who applied it." },
 ];
+
+//Durations that end on a particular combatant's turn, so one has to be selected before they can be used
+export const ACTOR_DURATIONS = new Set(["endOfNextTurn", "currentTurn", "sustained"]);

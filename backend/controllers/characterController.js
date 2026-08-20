@@ -5,8 +5,8 @@ const CLOUDINARY_RE = /^https:\/\/res\.cloudinary\.com\//;
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 //The editable character fields, shared by create + update so the two stay in sync
-const pickCharacterFields = ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption }) =>
-    ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption });
+const pickCharacterFields = ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, resources }) =>
+    ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, resources });
 
 export const fetchCharacters = async (req, res) => {
     try {

@@ -7,6 +7,7 @@ import { isCoveredByHigher, supersededBy } from "../../../data/conditionHierarch
 import { UNRECORDED_ORIGIN } from "../../../data/conditionOrigins";
 import { buildConditionSource } from "../../../utils/conditionSource";
 import { provenanceFromChoice } from "./ConditionSourcePicker";
+import { ACTOR_DURATIONS } from "../../../data/durationDefs";
 
 const MAX_STACK = 99;
 
@@ -22,6 +23,7 @@ export function useCharacterCardActions(character) {
     const [offGuardOrigin, setOffGuardOrigin] = useState("flanking");
 
     const updateCharacterInList = useBattleStore(state => state.updateCharacterInList);
+    const refillResources = useBattleStore(state => state.refillResources);
     const deleteCharacterFromList = useBattleStore(state => state.deleteCharacterFromList);
     const selectTarget = useBattleStore(state => state.selectTarget);
     const setError = useBattleStore(state => state.setError);
@@ -66,14 +68,16 @@ export function useCharacterCardActions(character) {
     const handleConfirmEffect = () => {
         if (!pendingEffect) return;
         const { name, durationType, remaining } = pendingEffect;
-        const needsActor = durationType === "endOfNextTurn" || durationType === "currentTurn";
+        const needsActor = ACTOR_DURATIONS.has(durationType);
         if (needsActor && !target.activeActor) {
             setError("Select an active actor before using this duration type.");
             return;
         }
         const duration =
             durationType === "rounds" ? { type: "rounds", remaining } :
-            durationType === "endOfNextTurn" ? { type: "endOfNextTurn", actorId: target.activeActor.id, actorName: target.activeActor.name, appliedRound: round ?? 1 } :
+            //Both end on the applier's turn, so both carry whose turn that is and when it started
+            (durationType === "endOfNextTurn" || durationType === "sustained")
+                ? { type: durationType, actorId: target.activeActor.id, actorName: target.activeActor.name, appliedRound: round ?? 1 } :
             durationType === "currentTurn" ? { type: "currentTurn", actorId: target.activeActor.id } :
             durationType === "startOfTargetTurn" ? { type: "startOfTargetTurn", appliedRound: round ?? 1 } :
             { type: durationType };
@@ -160,14 +164,15 @@ export function useCharacterCardActions(character) {
         const parsed = Number(inputValue);
         if (!Number.isInteger(parsed) || parsed < 0 || parsed > MAX_STACK) return;
         const name = effect.slug.toLowerCase();
-        const needsActor = durationType === "endOfNextTurn" || durationType === "currentTurn";
+        const needsActor = ACTOR_DURATIONS.has(durationType);
         if (needsActor && !target.activeActor) {
             setError("Select an active actor before using this duration type.");
             return;
         }
         const duration =
             durationType === "rounds" ? { type: "rounds", remaining } :
-            durationType === "endOfNextTurn" ? { type: "endOfNextTurn", actorId: target.activeActor?.id, actorName: target.activeActor?.name, appliedRound: round ?? 1 } :
+            (durationType === "endOfNextTurn" || durationType === "sustained")
+                ? { type: durationType, actorId: target.activeActor?.id, actorName: target.activeActor?.name, appliedRound: round ?? 1 } :
             durationType === "currentTurn" ? { type: "currentTurn", actorId: target.activeActor?.id } :
             { type: durationType };
 
@@ -232,6 +237,12 @@ export function useCharacterCardActions(character) {
         }));
     };
 
+    //Back to full, for rerunning the same fight without rebuilding the character
+    const handleRefillResources = (e) => {
+        e.stopPropagation();
+        refillResources(character.side, character.id);
+    };
+
     const handleActionClick = (index) => {
         //Read live state inside updater to avoid stale closure from rapid clicks
         updateCharacterInList(character.side, character.id, c => {
@@ -262,5 +273,6 @@ export function useCharacterCardActions(character) {
         //Handlers
         handleSelectEffect, handleConfirmEffect, handleChangedEffect,
         handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleOffGuardOriginChange, handleActionClick,
+        handleRefillResources,
     };
 }

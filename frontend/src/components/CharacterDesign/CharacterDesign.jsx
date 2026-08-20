@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import "./CharacterDesign.css";
 import CharacterSkills from "./CharacterSkills/CharacterSkills";
 import { DamageModifiers } from "./DamageModifiers";
+import { SpellResources } from "./SpellResources";
 import ImportWeaponsModal from "./ImportWeaponsModal";
 import ImageCropModal from "./ImageCropModal";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -102,6 +103,7 @@ function buildCharacterPayload(src) {
         weaknesses: src.weaknesses,
         immunities: src.immunities,
         classOption,
+        resources: src.resources,
     };
 }
 
@@ -155,6 +157,8 @@ function CharacterDesign() {
     const [classFeature, setClassFeature] = useState("");
     const [classStyle, setClassStyle] = useState("");
     const [classConfig, setClassConfig] = useState({}); //raw form values (numbers + dmgDie strings)
+    //Spell slots and focus points; empty for anyone who does not cast, which switches the tracking off
+    const [resources, setResources] = useState({ focusPoints: 0, spellSlots: [] });
     const handleFeatureChange = (feature) => {
         setClassFeature(feature);
         setClassStyle("");
@@ -195,6 +199,7 @@ function CharacterDesign() {
                         setResistances(char.resistances ?? []);
                         setWeaknesses(char.weaknesses ?? []);
                         setImmunities(char.immunities ?? []);
+                        setResources({ focusPoints: char.resources?.focusPoints ?? 0, spellSlots: char.resources?.spellSlots ?? [] });
                         const hasFeature = char.classOption?.feature && CLASS_FEATURES[char.classOption.feature];
                         if (hasFeature) {
                             setClassFeature(char.classOption.feature);
@@ -214,6 +219,7 @@ function CharacterDesign() {
                             classFeature: hasFeature ? char.classOption.feature : "",
                             classStyle: hasFeature ? (char.classOption.style ?? "") : "",
                             classConfig: hasFeature ? buildClassConfig(char.classOption.feature, char.classOption.config ?? {}) : {},
+                            resources: { focusPoints: char.resources?.focusPoints ?? 0, spellSlots: char.resources?.spellSlots ?? [] },
                         }));
                     }
                 }
@@ -236,6 +242,7 @@ function CharacterDesign() {
         if (imported.resistances) setResistances(imported.resistances);
         if (imported.weaknesses) setWeaknesses(imported.weaknesses);
         if (imported.immunities) setImmunities(imported.immunities);
+        if (imported.resources) setResources(imported.resources);
         if (imported.classOption?.feature && CLASS_FEATURES[imported.classOption.feature]) {
             setClassFeature(imported.classOption.feature);
             setClassStyle(imported.classOption.style ?? "");
@@ -326,7 +333,7 @@ function CharacterDesign() {
         setErrors({});
         //Build the request body (dmgDie fields -> {numRolled,diceRolled}); shared with the auto-save
         const characterData = buildCharacterPayload({
-            characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig,
+            characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, resources,
         });
         try {
             //Decides to make a character if new, if not then edit it
@@ -454,7 +461,7 @@ function CharacterDesign() {
     };
 
     //Mirror the current editable values for the unmount auto-save (avoids stale-closure reads)
-    latestRef.current = { characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, characterStorage };
+    latestRef.current = { characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, resources, characterStorage };
 
     return (
         <div className="character-design d-flex flex-column align-items-center" style={{ marginTop: "6vh", width: "100%", paddingTop: "24px", paddingBottom: "24px" }}>
@@ -572,6 +579,11 @@ function CharacterDesign() {
                             ))}
                         </CardBody>
                     </Card>
+                </Col>
+
+                {/* Spellcasting resources - only a caster fills these in, and an empty pool is never checked */}
+                <Col xs="auto">
+                    <SpellResources resources={resources} setResources={setResources} />
                 </Col>
 
                 {/* Stats + Defenses - separate cards in the same wrapping grid */}

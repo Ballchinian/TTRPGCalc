@@ -161,7 +161,8 @@ Create a character.
 
 ### Input
 
-* Name, stats, resistances, weaknesses, immunities, class option
+* Name, level, stats, resistances, weaknesses, immunities, class option
+* Optional spellcasting resources (focus points and spell slots per rank)
 * Optional portrait image URL (must be a Cloudinary URL)
 
 ---

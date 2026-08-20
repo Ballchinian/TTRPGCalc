@@ -47,7 +47,7 @@ const traitSchema = new mongoose.Schema(
 
 const durationSchema = new mongoose.Schema(
     {
-        type: { type: String, enum: ["manual", "rounds", "endOfRound", "decrement", "endOfNextTurn", "startOfTargetTurn", "currentTurn", "flatCheck"], default: "manual" },
+        type: { type: String, enum: ["manual", "rounds", "endOfRound", "decrement", "endOfNextTurn", "startOfTargetTurn", "currentTurn", "flatCheck", "sustained"], default: "manual" },
         remaining: { type: Number },
         //Custom flat-check recovery DC (persistent damage / "until DC X" conditions). Defaults to 15.
         dc: { type: Number, min: 2, max: 60 },
