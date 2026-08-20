@@ -99,7 +99,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       agile or finesse melee weapon or agile or finesse unarmed attack", so an agile non-finesse
       weapon silently gets no Precise Strike and no finisher. The rogue's sneak attack filter twenty
       lines below already has this right. Fix both copies: frontend/src/data/classFeatures.js:21.
-- [ ] **Rascal grants panache from Tumble Through.** backend/data/classFeatures.js:14 lists
+- [x] **Rascal grants panache from Tumble Through.** backend/data/classFeatures.js:14 lists
       `["Dirty Trick", "Tumble Through"]`. PF2e's Rascal style is Dirty Trick only; Tumble Through was
       the pre-remaster panache route and no current style grants it. Drop it from the style, and drop
       the Tumble Through action module if nothing else reaches it. While in the same block, Gymnast

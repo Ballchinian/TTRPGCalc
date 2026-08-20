@@ -6,10 +6,12 @@ import { RANGED_GROUPS } from "./weaponGroups";
 export const CLASS_FEATURES = {
     swashbuckler: {
         label: "Swashbuckler",
+        //Every style gains panache from Tumble Through, on top of the actions its own style grants
+        bravadoActions: ["Tumble Through"],
         styles: {
-            rascal:       { label: "Rascal",       bravadoActions: ["Dirty Trick", "Tumble Through"] },
+            rascal:       { label: "Rascal",       bravadoActions: ["Dirty Trick"] },
             braggart:     { label: "Braggart",     bravadoActions: ["Demoralize"] },
-            gymnast:      { label: "Gymnast",      bravadoActions: ["Grapple", "Trip", "Shove"] },
+            gymnast:      { label: "Gymnast",      bravadoActions: ["Grapple", "Trip", "Shove", "Reposition"] },
             fencer:       { label: "Fencer",       bravadoActions: ["Feint", "Create a Diversion"] },
             battledancer: { label: "Battledancer", bravadoActions: ["Perform"] },
             wit:          { label: "Wit",          bravadoActions: ["Bon Mot"] },
@@ -180,7 +182,10 @@ export const getStrikeRider = (classOption) => featureOf(classOption)?.strikeRid
 export function getFeatureActions(classOption) {
     const f = featureOf(classOption);
     if (!f) return [];
-    const fromStyle = (f.styles && classOption?.style) ? (f.styles[classOption.style]?.bravadoActions ?? []) : [];
+    //Feature-level bravado actions belong to every style (Tumble Through), then the style's own
+    const fromStyle = (f.styles && classOption?.style)
+        ? [...(f.bravadoActions ?? []), ...(f.styles[classOption.style]?.bravadoActions ?? [])]
+        : [];
     return [...new Set([...(f.grantsActions ?? []), ...fromStyle])];
 }
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLASS_FEATURES, getFeatureActions, getAutoRiders, getStrikeRider, featureFocusPoints } from "../../data/classFeatures.js";
 import { featureActions } from "../../modules/classFeatures/featureActions/featureActions.js";
+import { actionModules } from "../../modules/actions/actionModules/actionModules.js";
 import { effectModules } from "../../modules/effects/effectModules/effectModules.js";
 import { hydrateFeatureAction, injectStrikeRider } from "../../modules/classFeatures/classFeatureResolution.js";
 
@@ -36,6 +37,23 @@ test("CLASS_FEATURES: every granted action exists as a module", () => {
         for (const name of feature.grantsActions ?? []) {
             assert.ok(featureActions[name], `${id} grants "${name}", which is not a registered action`);
         }
+    }
+});
+
+test("CLASS_FEATURES: every bravado action exists, as a feature action or a global one", () => {
+    //A style listing an action nothing registers offers a panache route the resolver rejects as unknown
+    for (const [id, feature] of Object.entries(CLASS_FEATURES)) {
+        const styleNames = Object.values(feature.styles ?? {}).flatMap(st => st.bravadoActions ?? []);
+        for (const name of [...(feature.bravadoActions ?? []), ...styleNames]) {
+            assert.ok(featureActions[name] || actionModules[name], `${id} offers "${name}", which is not a registered action`);
+        }
+    }
+});
+
+test("CLASS_FEATURES: every swashbuckler style gains panache from Tumble Through", () => {
+    for (const style of Object.keys(CLASS_FEATURES.swashbuckler.styles)) {
+        const actions = getFeatureActions({ feature: "swashbuckler", style });
+        assert.ok(actions.includes("Tumble Through"), `${style} cannot Tumble Through for panache`);
     }
 });
 

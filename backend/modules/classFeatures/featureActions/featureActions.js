@@ -2,6 +2,7 @@ import rage from "./rage.js";
 import dirtyTrick from "./dirtyTrick.js";
 import tumbleThrough from "./tumbleThrough.js";
 import shove from "./shove.js";
+import reposition from "./reposition.js";
 import feint from "./feint.js";
 import createADiversion from "./createADiversion.js";
 import bonMot from "./bonMot.js";
@@ -28,6 +29,7 @@ export const featureActions = {
     "Dirty Trick": dirtyTrick,
     "Tumble Through": tumbleThrough,
     Shove: shove,
+    Reposition: reposition,
     Feint: feint,
     "Create a Diversion": createADiversion,
     "Bon Mot": bonMot,

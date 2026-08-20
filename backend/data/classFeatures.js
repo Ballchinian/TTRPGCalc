@@ -10,10 +10,12 @@ import { RANGED_GROUPS } from "./weaponGroups.js";
 export const CLASS_FEATURES = {
     swashbuckler: {
         label: "Swashbuckler",
+        //Every style gains panache from Tumble Through, on top of the actions its own style grants
+        bravadoActions: ["Tumble Through"],
         styles: {
-            rascal:       { label: "Rascal",       bravadoActions: ["Dirty Trick", "Tumble Through"] },
+            rascal:       { label: "Rascal",       bravadoActions: ["Dirty Trick"] },
             braggart:     { label: "Braggart",     bravadoActions: ["Demoralize"] },
-            gymnast:      { label: "Gymnast",      bravadoActions: ["Grapple", "Trip", "Shove"] },
+            gymnast:      { label: "Gymnast",      bravadoActions: ["Grapple", "Trip", "Shove", "Reposition"] },
             fencer:       { label: "Fencer",       bravadoActions: ["Feint", "Create a Diversion"] },
             battledancer: { label: "Battledancer", bravadoActions: ["Perform"] },
             wit:          { label: "Wit",          bravadoActions: ["Bon Mot"] },
@@ -250,13 +252,15 @@ const featureOf = (classOption) => (classOption?.feature ? CLASS_FEATURES[classO
 export function getBravadoActions(classOption) {
     const f = featureOf(classOption);
     if (!f?.styles || !classOption.style) return [];
-    return f.styles[classOption.style]?.bravadoActions ?? [];
+    //Feature-level bravado actions belong to every style (Tumble Through), then the style's own
+    return [...new Set([...(f.bravadoActions ?? []), ...(f.styles[classOption.style]?.bravadoActions ?? [])])];
 }
 
 //All actions the character's feature/style grants beyond the global actions: feature-level
-//grantsActions (e.g. Barbarian Rage) plus the chosen style's bravado actions (e.g. Rascal -> Dirty
-//Trick, Tumble Through). Global bravado actions (Grapple/Trip/Demoralize) are included here but are
-//already available to everyone, so the frontend dedupes them against the global list.
+//grantsActions (e.g. Barbarian Rage) plus the bravado actions of the chosen style and of the
+//feature itself (e.g. Rascal -> Dirty Trick, and Tumble Through for any style). Global bravado
+//actions (Grapple/Trip/Demoralize) are included here but are already available to everyone, so the
+//frontend dedupes them against the global list.
 export function getFeatureActions(classOption) {
     const f = featureOf(classOption);
     if (!f) return [];
