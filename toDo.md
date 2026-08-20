@@ -200,7 +200,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
 - [x] **Divine Font Heal's default is missing the flat bonus.** backend/data/classFeatures.js:171
       defaults `fontHealDice` to "2d8". A two-action Heal is 1d8 + 8 at rank 1 and grows by 1d8 + 8
       per rank. The field already parses "1d8+8", so this is a default value, not a mechanic.
-- [ ] **resolveItemBonus is dead code.** backend/utility/resolveItemBonus.js is referenced only by its
+- [x] **resolveItemBonus is dead code.** backend/utility/resolveItemBonus.js is referenced only by its
       own test. It sums every value in a bonus group, which would treat a potency rune plus a striking
       rune as one stacking item bonus if anything ever called it. Delete it with its test, or fix the
       semantics before use.

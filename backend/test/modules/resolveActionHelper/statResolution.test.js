@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.js";
 import { getStat, addToStat } from "../../../utility/statAccess.js";
-import { resolveItemBonus } from "../../../utility/resolveItemBonus.js";
 
 /*
     Bonus and penalty stacking. This is where a debuff turns into a number, so the rules it encodes
@@ -337,16 +336,3 @@ test("addToStat: an unknown stat is a no-op, not a new top-level key", () => {
     assert.ok(!("telepathy" in stats));
 });
 
-//--- resolveItemBonus: runes summed off a bonus group ---
-
-test("resolveItemBonus: totals the values in a bonus group", () => {
-    assert.equal(resolveItemBonus({ potency: 2, striking: 1 }), 3);
-    assert.equal(resolveItemBonus({}), 0);
-    assert.equal(resolveItemBonus(), 0);
-});
-
-test("resolveItemBonus: coerces stored strings and shrugs off empty values", () => {
-    //Form fields arrive as strings; a blank one must read as 0 rather than NaN
-    assert.equal(resolveItemBonus({ potency: "3", striking: null, resilient: undefined, extra: "" }), 3);
-    assert.ok(Number.isFinite(resolveItemBonus({ a: null, b: undefined })));
-});
