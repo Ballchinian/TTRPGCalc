@@ -73,6 +73,14 @@ function isImmuneToCondition(char, slug) {
 */
 const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "sustained"]);
 
+/*
+    What the condition defends itself with when someone tries to counteract it: the rank it was cast
+    at and the caster's spell DC. Only a spell records this, because only a spell has a rank, and a
+    condition applied any other way is left for the player to name a DC for at counteract time.
+*/
+const counteractDefence = (provenance) =>
+    provenance?.castRank ? { rank: provenance.castRank, dc: provenance.casterDC ?? null } : undefined;
+
 function stampActorClock(duration, provenance) {
     if (!ACTOR_CLOCK_DURATIONS.has(duration?.type) || !provenance?.actor) return duration;
     return {
@@ -137,9 +145,11 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
                     console.error(`Unknown effect module: ${actionName}`);
                     return { ...character, effects };
                 }
+                const counteract = counteractDefence(provenance);
                 effects = [...effects, {
                     slug: actionName, value: condLevel, description: mod.description, duration,
                     source: buildConditionSource(actionName, provenance),
+                    ...(counteract && { counteract }),
                 }];
             }
         } else {

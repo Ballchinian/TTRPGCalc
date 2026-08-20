@@ -7,6 +7,8 @@ import { sumOfDiceDetailed, avgOfDice, sumOfDice } from "../../utility/diceUtils
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";
 import { buildConditionSource } from "../../utility/conditionSource.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
+import { resolveCastRank } from "../actions/heightening.js";
+import { getStat } from "../../utility/statAccess.js";
 
 /*
     options.lite (used by the Rotation Lab's Monte-Carlo loop) skips the per-call log + stats
@@ -34,8 +36,19 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         : adjustedActiveActor;
     const updatedChars = Object.fromEntries(adjustedTargetCharacters.map(c => [c.id, c]));
 
-    //Stamped onto every condition this action applies, so the recap can trace it back to its source
-    const provenance = { actor: tempActiveActor, round: options.round ?? null, actionName: options.actionName ?? null };
+    /*
+        Stamped onto every condition this action applies, so the recap can trace it back to its source.
+        castRank and casterDC ride along for spells only: they are what the condition later defends
+        itself with if someone tries to counteract it.
+    */
+    const spellModule = typeof action.actionData === "object" && action.actionData?.category === "spell" ? action.actionData : null;
+    const provenance = {
+        actor: tempActiveActor,
+        round: options.round ?? null,
+        actionName: options.actionName ?? null,
+        castRank: spellModule ? resolveCastRank(spellModule, action.castRank, tempActiveActor.level) : null,
+        casterDC: spellModule ? (getStat(adjustedActiveActor.stats, "dc") ?? null) : null,
+    };
 
     actionInfo.forEach(target => {
         let affectedChar = updatedChars[target.id];

@@ -77,6 +77,29 @@ test("conditionResolution: trait immunity (fear) blocks frightened", () => {
     assert.ok(!out.effects.some(e => e.slug === "frightened"), "fear immunity should block frightened");
 });
 
+test("conditionResolution: a condition applied by a spell records what it defends itself with", () => {
+    //Counteracting reads these off the condition; without them a dispel has nothing to weigh
+    const provenance = { actor: { id: 9, name: "Caster", side: "hero" }, round: 2, castRank: 4, casterDC: 27 };
+    const [out] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 2 }, provenance);
+    assert.deepEqual(out.effects.find(e => e.slug === "frightened").counteract, { rank: 4, dc: 27 });
+});
+
+test("conditionResolution: a condition applied by anything else records nothing to counteract against", () => {
+    //A hand application has no rank, and inventing one would make a dispel land or fail for no reason
+    const [out] = conditionResolution([charWith()], { type: "addCondition", condition: "frightened", adjustBy: 2 });
+    assert.equal(out.effects.find(e => e.slug === "frightened").counteract, undefined);
+});
+
+test("conditionResolution: turn-based durations record whose turn they end on", () => {
+    const provenance = { actor: { id: 9, name: "Caster", side: "hero" }, round: 3 };
+    const effect = { type: "addCondition", condition: "frightened", adjustBy: 1, duration: { type: "sustained" } };
+    const [out] = conditionResolution([charWith()], effect, provenance);
+    const { duration } = out.effects.find(e => e.slug === "frightened");
+    assert.equal(duration.actorId, 9);
+    assert.equal(duration.actorName, "Caster");
+    assert.equal(duration.appliedRound, 3);
+});
+
 test("conditionResolution: removeCondition strips the effect", () => {
     const start = charWith([{ slug: "frightened", value: 2, duration: { type: "decrement" } }]);
     const [out] = conditionResolution([start], { type: "removeCondition", condition: "frightened" });

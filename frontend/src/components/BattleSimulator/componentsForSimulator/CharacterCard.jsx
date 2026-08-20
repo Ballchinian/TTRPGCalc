@@ -5,6 +5,7 @@ import SearchbarToggle from "../../utility/searchbarToggle";
 import { DURATION_DEFS, ACTOR_DURATIONS } from "../../../data/durationDefs";
 import { useCharacterCardActions } from "./useCharacterCardActions";
 import ConditionSourcePicker from "./ConditionSourcePicker";
+import CounteractModal from "./CounteractModal";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { useGameDataStore } from "../../../store/gameDataStore";
 import { useBattleStore } from "../../../store/battleStore";
@@ -71,6 +72,7 @@ function CharacterCard({ character }) {
 
     const card = useCharacterCardActions(character);
     const compact = useBattleStore(state => state.settings.compactCards);
+    const diceMode = useBattleStore(state => state.settings.diceMode);
     /*
         Compact keeps what is read at a glance and what is edited mid-turn: name, health, actions and
         conditions. Everything else is one click away rather than gone, because a compact board still
@@ -281,6 +283,16 @@ function CharacterCard({ character }) {
                                 </div>
                             </>
                         )}
+                        {/* Reached from the badge of the condition being removed, which is where a player looks for it */}
+                        {card.counteractActor && !card.stackEdit.isPersistent && (
+                            <Button
+                                size="sm" variant="outline-primary" className="w-100 mb-2"
+                                title={`${card.counteractActor.name} rolls a counteract check against this effect`}
+                                onClick={() => { card.setCounteracting(card.stackEdit.effect); card.setStackEdit(null); }}
+                            >
+                                Counteract
+                            </Button>
+                        )}
                         <div style={stackDurLabelStyle}>Duration:</div>
                         <div style={durPillRowStyle}>
                             {DURATION_DEFS.map(def => {
@@ -446,6 +458,17 @@ function CharacterCard({ character }) {
                     </div>
                 ))}
             </Card.Body>
+
+            {card.counteracting && (
+                <CounteractModal
+                    actor={card.counteractActor}
+                    target={character}
+                    effect={card.counteracting}
+                    diceMode={diceMode}
+                    onConfirm={card.resolveCounteract}
+                    onCancel={() => card.setCounteracting(null)}
+                />
+            )}
         </Card>
     );
 }

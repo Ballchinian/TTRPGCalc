@@ -15,6 +15,8 @@ export function useCharacterCardActions(character) {
     const [addingEffect, setAddingEffect] = useState(false);
     const [pendingEffect, setPendingEffect] = useState(null);
     const [stackEdit, setStackEdit] = useState(null); //{ effect, inputValue }|null
+    //The condition a counteract attempt is open against, or null
+    const [counteracting, setCounteracting] = useState(null);
     /*
         What a hand-toggled off-guard is credited to. Flanking by default because that is what the
         box is nearly always used for, and crediting it to nobody is the honest reading: two players
@@ -27,6 +29,7 @@ export function useCharacterCardActions(character) {
     const deleteCharacterFromList = useBattleStore(state => state.deleteCharacterFromList);
     const selectTarget = useBattleStore(state => state.selectTarget);
     const setError = useBattleStore(state => state.setError);
+    const setLog = useBattleStore(state => state.setLog);
     const target = useBattleStore(state => state.target);
     const action = useBattleStore(state => state.action);
     const round = useBattleStore(state => state.round);
@@ -43,6 +46,8 @@ export function useCharacterCardActions(character) {
     const canTargetDirectly = !target.mode && (action.targetType === "single" || action.targetType === "aoe");
 
     const everyone = [...parties.heroes, ...parties.foes];
+    //Who is attempting the counteract; without one there is nobody to roll it
+    const activeActorLive = target.activeActor ? everyone.find(c => c.id === target.activeActor.id) ?? null : null;
     //Conditions feeding off-guard (prone, grabbed, ...). While any is present the source is theirs.
     const offGuardFedBy = (character.offGuardSources || []).filter(src => src !== "manual" && src !== OFF_GUARD);
     const sourceProvenance = (choice) => provenanceFromChoice(choice, everyone, round ?? 1);
@@ -237,6 +242,24 @@ export function useCharacterCardActions(character) {
         }));
     };
 
+    //Counteracting removes the condition outright, so it reads in the log rather than only on the card
+    const resolveCounteract = (result) => {
+        const effect = counteracting;
+        setCounteracting(null);
+        if (!effect) return;
+        const actorName = activeActorLive?.name ?? "Someone";
+        const verdict = result.works
+            ? `counteracted ${effect.slug} on ${character.name}`
+            : `failed to counteract ${effect.slug} on ${character.name}`;
+        const body = `${verdict} (${result.outcome} against DC ${result.dc}, rank ${result.counteractRank} against rank ${result.targetRank}).`;
+        setLog({ lines: [{ name: `${actorName} -> Counteract`, body }], mainLine: `${actorName} -> Counteract: ${body}` });
+        if (!result.works) return;
+        updateCharacterInList(character.side, character.id, c => {
+            const next = { ...c, effects: (c.effects || []).filter(e => e.slug !== effect.slug) };
+            return syncOffGuard(next, effect.slug, "remove");
+        });
+    };
+
     //Back to full, for rerunning the same fight without rebuilding the character
     const handleRefillResources = (e) => {
         e.stopPropagation();
@@ -258,6 +281,8 @@ export function useCharacterCardActions(character) {
         addingEffect, setAddingEffect,
         pendingEffect, setPendingEffect,
         stackEdit, setStackEdit,
+        counteracting, setCounteracting, resolveCounteract,
+        counteractActor: activeActorLive,
         MAX_STACK,
         //Derived
         isActiveActor: target.activeActor?.id === character.id,
