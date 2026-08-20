@@ -167,7 +167,8 @@ export const CLASS_FEATURES = {
         grantsActions: ["Divine Font Heal"],
         focusPoints: 1,
         configFields: [
-            { key: "fontHealDice", label: "Font Heal dice (2 actions)", type: "dmgDie", default: "2d8" },
+            //A two-action Heal is 1d8 + 8 at rank 1, and grows by 1d8 + 8 per rank
+            { key: "fontHealDice", label: "Font Heal dice (2 actions)", type: "dmgDie", default: "1d8+8" },
         ],
     },
     druid: {

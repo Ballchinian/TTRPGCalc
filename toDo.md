@@ -197,7 +197,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       still blocked correctly by immunity, because that check runs off the condition rather than the
       action, but nothing else can match on it. Feint, Create a Diversion and Bon Mot carry partial
       lists for the same reason.
-- [ ] **Divine Font Heal's default is missing the flat bonus.** backend/data/classFeatures.js:171
+- [x] **Divine Font Heal's default is missing the flat bonus.** backend/data/classFeatures.js:171
       defaults `fontHealDice` to "2d8". A two-action Heal is 1d8 + 8 at rank 1 and grows by 1d8 + 8
       per rank. The field already parses "1d8+8", so this is a default value, not a mechanic.
 - [ ] **resolveItemBonus is dead code.** backend/utility/resolveItemBonus.js is referenced only by its
