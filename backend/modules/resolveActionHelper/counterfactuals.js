@@ -158,7 +158,7 @@ function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDe
 
     if (diceMode === "avg" || diceMode === "choose") {
         const actualNorm = entry.chanceOfOutcome ?? {};
-        const { chanceOfOutcome: shiftedNorm } = likelihoodTable(dc, mod, multTable, undefined, entry.outcomeShift ?? 0);
+        const { chanceOfOutcome: shiftedNorm } = likelihoodTable(dc, mod, multTable, undefined, entry.outcomeShift ?? 0, entry.rollAdjust ?? null);
         const damageEffects = getDamageEffects(entry, diceMode);
         //Reported even when the gain rounds to 0: the shift is real and the hit rate still moved
         return {

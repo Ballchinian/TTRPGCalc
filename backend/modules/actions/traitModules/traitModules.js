@@ -43,6 +43,18 @@ export const traitModules = {
         effects: { reach: true },
         resolve: (profile) => { profile.reach = true; },
     },
+    fortune: {
+        label: "Fortune",
+        render: null,
+        effects: { fortune: true },
+        resolve: (profile) => { profile.fortune = true; },
+    },
+    misfortune: {
+        label: "Misfortune",
+        render: null,
+        effects: { misfortune: true },
+        resolve: (profile) => { profile.misfortune = true; },
+    },
     incapacitation: {
         label: "Incapacitation",
         render: null,
@@ -134,7 +146,7 @@ export const traitModules = {
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, incapacitation: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, incapacitation: false, fortune: false, misfortune: false };
 
 export const buildTraitProfile = (traits = []) => {
     const profile = { ...profileDefaults };

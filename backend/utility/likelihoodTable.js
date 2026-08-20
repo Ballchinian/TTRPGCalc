@@ -1,4 +1,5 @@
 import { OUTCOME_KEYS_INDEXED } from "../data/outcomeDefs.js";
+import { faceWeights } from "../modules/actions/fortune.js";
 
 //PF2e: beating or missing the DC by this margin upgrades/downgrades outcome by one degree
 const CRIT_MARGIN = 10;
@@ -7,9 +8,11 @@ const D20_FACES = 20;
 
 //multiplierTable: an object keyed by outcome (e.g. MULTIPLIER_TABLE or BASIC_SAVE_MULTIPLIER_TABLE)
 //outcomeShift moves every degree in the roller's favour when positive, mirroring successTable
-export default function likelihoodTable(targetDC, rollModifier, multiplierTable, critThreshold = 20, outcomeShift = 0) {
+//rollAdjust is "fortune" or "misfortune": the faces stop being equally likely, so each carries a weight
+export default function likelihoodTable(targetDC, rollModifier, multiplierTable, critThreshold = 20, outcomeShift = 0, rollAdjust = null) {
     const chanceOfOutcome = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
     let totalAvgMultiplier = 0;
+    const { weights, total: weightTotal } = faceWeights(rollAdjust);
 
     //This is the number we need to meet on a d20, negative means better chance to hit
     const targetNumber = targetDC - rollModifier;
@@ -40,16 +43,16 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
         //rollerKey is always in roller's POV; multiplierTable must also be in roller's POV
         //(attacks: actor's POV via MULTIPLIER_TABLE, saves: target's POV via BASIC_SAVE_MULTIPLIER_TABLE)
         const rollerKey = OUTCOME_KEYS_INDEXED[clampedIndex];
-        chanceOfOutcome[rollerKey]++;
-        totalAvgMultiplier += multiplierTable[rollerKey] ?? 0;
+        chanceOfOutcome[rollerKey] += weights[roll];
+        totalAvgMultiplier += (multiplierTable[rollerKey] ?? 0) * weights[roll];
     }
-    //Divide by D20_FACES to convert raw counts into probabilities (0.0 to 1.0)
-    totalAvgMultiplier /= D20_FACES;
+    //One division at the end turns the counts into probabilities (0.0 to 1.0)
+    totalAvgMultiplier /= weightTotal;
     //chanceOfOutcome stays in roller's POV (actor's POV for attacks, target's POV for saves)
     return {
         totalAvgMultiplier,
         chanceOfOutcome: Object.fromEntries(
-            Object.entries(chanceOfOutcome).map(([k, v]) => [k, v / D20_FACES])
+            Object.entries(chanceOfOutcome).map(([k, v]) => [k, v / weightTotal])
         )
     };
 }

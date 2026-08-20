@@ -85,7 +85,7 @@ function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMo
 
     if (diceMode === "avg" || diceMode === "choose") {
         const damageEffects = getDamageEffects(entry, diceMode);
-        const { chanceOfOutcome: baselineNorm } = likelihoodTable(baselineDC, baselineMod, multTable, undefined, entry.outcomeShift ?? 0);
+        const { chanceOfOutcome: baselineNorm } = likelihoodTable(baselineDC, baselineMod, multTable, undefined, entry.outcomeShift ?? 0, entry.rollAdjust ?? null);
         //chanceOfOutcome is roller's POV (target's POV for saves, actor's POV for attacks)
         const actualNorm = entry.chanceOfOutcome ?? {};
         if (!probsShifted(actualNorm, baselineNorm)) return null;
@@ -155,7 +155,7 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
             if (damageGain === 0) continue;
             results.push({ conditionName: condName, damageGain, ...provenance });
         } else if (diceMode === "avg" || diceMode === "choose") {
-            const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable, undefined, entry.outcomeShift ?? 0);
+            const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable, undefined, entry.outcomeShift ?? 0, entry.rollAdjust ?? null);
             const actualNorm = entry.chanceOfOutcome ?? {};
             if (!probsShifted(actualNorm, withoutNorm)) continue;
             const damageGain = damageGainBetweenMultipliers(

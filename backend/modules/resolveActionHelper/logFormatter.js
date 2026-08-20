@@ -114,6 +114,10 @@ const rankPrefix = (entry) => (entry.castRank ? `[${RANK_ORDINALS[entry.castRank
 //Said out loud because it moves the result without moving any number the roll header shows
 const incapNote = (entry) => (entry.incapacitated ? "Incapacitation: one degree better for the target. " : "");
 
+//Named in the averaged modes too, where there is no pair of rolls to show for it
+const ADJUST_NOTES = { fortune: "Fortune: two rolls, better kept. ", misfortune: "Misfortune: two rolls, worse kept. " };
+const adjustNote = (entry) => ADJUST_NOTES[entry.rollAdjust] ?? "";
+
 const sign = v => v >= 0 ? `+${v}` : `${v}`;
 const prettyName = n => n === "toHit" ? "to hit" : n === "spellAttack" ? "spell attack" : n.charAt(0).toUpperCase() + n.slice(1);
 
@@ -211,16 +215,20 @@ export const logFormatter = (actionInfo, diceMode) => {
             let body, bodyParts;
             const rank = `${rankPrefix(entry)}${incapNote(entry)}`;
             if (entry.isChooseMode) {
-                body = `${rank}Choose your outcome`;
+                body = `${rank}${adjustNote(entry)}Choose your outcome`;
             } else if (diceMode === "luck") {
                 //outcomeKey is roller's POV - for saves that's target's POV, labels are correct as-is
                 const label = OUTCOME_LABELS[entry.outcomeKey] ?? entry.outcomeKey;
-                const prefix = `${rank}${roller} rolled ${entry.diceResult} (${label}). `;
+                //Both d20s are named when one was thrown away, or the kept roll reads as an unexplained result
+                const rolled = entry.diceRolls?.length > 1
+                    ? `${entry.diceResult} (${entry.rollAdjust} of ${entry.diceRolls.join(", ")})`
+                    : `${entry.diceResult}`;
+                const prefix = `${rank}${roller} rolled ${rolled} (${label}). `;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
                 bodyParts = [{ type: "text", text: prefix }, ...withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName))];
             } else {
                 const label = OUTCOME_LABELS[entry.mostLikelyKey] ?? null;
-                const prefix = label ? `${rank}(${label}). ` : rank;
+                const prefix = label ? `${rank}${adjustNote(entry)}(${label}). ` : `${rank}${adjustNote(entry)}`;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
                 const parts = withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName));
                 bodyParts = prefix ? [{ type: "text", text: prefix }, ...parts] : parts;

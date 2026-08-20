@@ -7,6 +7,7 @@ import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
 import { incapacitationShift } from "../actions/incapacitation.js";
+import { rollAdjustment, keptRoll, rollCount } from "../actions/fortune.js";
 
 const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 
@@ -74,7 +75,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     };
 
     //Two distinct resolution paths depending on diceMode
-    const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold, incapacitation) => {
+    const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold, incapacitation, rollAdjust) => {
         return targetValueList.map(({ id, name, targetLevel, targetDC, rollModifier }) => {
             /*
                 Incapacitation improves the target's degree of success. Every table below works in the
@@ -82,17 +83,19 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             */
             const targetGain = incapacitationShift({ incapacitation, castRank, actorLevel: activeActor.level, targetLevel });
             const outcomeShift = reverseOutcome ? targetGain : -targetGain;
-            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }) };
+            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }), ...(rollAdjust && { rollAdjust }) };
             //chanceOfOutcome and outcomeEffects are computed for all modes so the log
             //can always render the full outcome breakdown, not just the applied result
             //Save spells (target's POV): criticalFailure=double, failure=full, success=half, criticalSuccess=0
             //Attacks (actor's POV): criticalSuccess=double, success=full, failure/criticalFailure=miss
             const multiplierTable = reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
-            const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(targetDC.value, rollModifier.value, multiplierTable, critThreshold, outcomeShift);
+            const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(targetDC.value, rollModifier.value, multiplierTable, critThreshold, outcomeShift, rollAdjust);
             const outcomeEffects = effectiveMod.outcomes;
 
             if (diceMode === "luck") {
-                const diceResult = Math.floor(Math.random() * D20_FACES) + 1;
+                //Fortune and misfortune roll a second d20; both are kept so the log can show what was passed over
+                const diceRolls = Array.from({ length: rollCount(rollAdjust) }, () => Math.floor(Math.random() * D20_FACES) + 1);
+                const diceResult = keptRoll(rollAdjust, diceRolls);
                 const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift);
                 //outcomeKey is roller's POV: for saves that's target's POV (criticalFailure = target failed badly = max dmg)
                 //For saves: use save multiplier table. For non-save: fall back to stored multiplier or table value.
@@ -113,7 +116,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 const avgHealing = avgHealingEffects.length > 0
                     ? Math.round(avgHealingEffects.reduce((sum, e) => sum + avgOfDice(e.number, totalAvgMultiplier), 0))
                     : undefined;
-                return { ...base, effects, diceResult, outcomeKey, chanceOfOutcome, outcomeEffects, avgDamage, avgHealing, totalAvgMultiplier };
+                return { ...base, effects, diceResult, ...(rollAdjust && { diceRolls }), outcomeKey, chanceOfOutcome, outcomeEffects, avgDamage, avgHealing, totalAvgMultiplier };
 
             } else if (diceMode === "choose") {
                 //Pre-compute avg damage per outcome so frontend can apply the picked one without a round-trip
@@ -230,7 +233,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, elementalDamage, incapacitation } = buildTraitProfile(module.traits);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits);
+            //null when neither applies, or when both do: PF2e has them cancel rather than stack
+            const rollAdjust = rollAdjustment({ fortune, misfortune });
             //Melee weapons add STR mod to damage; ranged get no ability modifier to damage
             const strMod = (!ranged && module.category === "weapon") ? (getStat(activeActor.stats, "str") ?? 0) : 0;
             const effectiveModule = withElementalDamage(withStriking(withStrMod(strMod)), elementalDamage);
@@ -264,7 +269,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 newMapAttacks = Math.min(mapIndex + 1, MAX_MAP_ATTACKS);
             }
 
-            return { entries: resolveCheckedAction(targetValueList, reverseOutcome, effectiveModule, critThreshold, incapacitation), newMapAttacks };
+            return { entries: resolveCheckedAction(targetValueList, reverseOutcome, effectiveModule, critThreshold, incapacitation, rollAdjust), newMapAttacks };
         }
 
         default:
