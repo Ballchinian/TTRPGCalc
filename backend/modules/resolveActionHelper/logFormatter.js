@@ -107,6 +107,10 @@ const outcomeSummary = (effects) => {
     return parts.join(". ") || "-";
 };
 
+//Spell ranks read as ordinals at the table ("a 3rd-rank fireball"), so the log says it the same way
+const RANK_ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+const rankPrefix = (entry) => (entry.castRank ? `[${RANK_ORDINALS[entry.castRank] ?? entry.castRank}] ` : "");
+
 const sign = v => v >= 0 ? `+${v}` : `${v}`;
 const prettyName = n => n === "toHit" ? "to hit" : n === "spellAttack" ? "spell attack" : n.charAt(0).toUpperCase() + n.slice(1);
 
@@ -168,7 +172,13 @@ export const logFormatter = (actionInfo, diceMode) => {
     for (const entry of actionInfo) {
         if (entry.actionType === "automatic") {
             const displayName = entry.activeActorName ? `${entry.activeActorName} -> ${entry.name}` : entry.name;
-            lines.push({ name: displayName, body: effectsSummary(entry.effects, diceMode, false, entry.activeActorName), bodyParts: withSeparators(effectsParts(entry.effects, diceMode, false, entry.activeActorName)) });
+            const rank = rankPrefix(entry);
+            const autoParts = withSeparators(effectsParts(entry.effects, diceMode, false, entry.activeActorName));
+            lines.push({
+                name: displayName,
+                body: `${rank}${effectsSummary(entry.effects, diceMode, false, entry.activeActorName)}`,
+                bodyParts: rank ? [{ type: "text", text: rank }, ...autoParts] : autoParts,
+            });
             continue;
         }
 
@@ -196,17 +206,18 @@ export const logFormatter = (actionInfo, diceMode) => {
             const roller = isSave ? entry.name : entry.activeActorName;
 
             let body, bodyParts;
+            const rank = rankPrefix(entry);
             if (entry.isChooseMode) {
-                body = "Choose your outcome";
+                body = `${rank}Choose your outcome`;
             } else if (diceMode === "luck") {
                 //outcomeKey is roller's POV - for saves that's target's POV, labels are correct as-is
                 const label = OUTCOME_LABELS[entry.outcomeKey] ?? entry.outcomeKey;
-                const prefix = `${roller} rolled ${entry.diceResult} (${label}). `;
+                const prefix = `${rank}${roller} rolled ${entry.diceResult} (${label}). `;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
                 bodyParts = [{ type: "text", text: prefix }, ...withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName))];
             } else {
                 const label = OUTCOME_LABELS[entry.mostLikelyKey] ?? null;
-                const prefix = label ? `(${label}). ` : "";
+                const prefix = label ? `${rank}(${label}). ` : rank;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
                 const parts = withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName));
                 bodyParts = prefix ? [{ type: "text", text: prefix }, ...parts] : parts;

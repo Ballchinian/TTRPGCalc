@@ -4,6 +4,7 @@ import SpellActionTypeController from "./SpellActionTypeController";
 import SpellTraitController from "./SpellTraitController";
 import AddDamage from "./AddDamage";
 import { SPELL_TRADITIONS } from "../../../data/spellTraditions";
+import { SPELL_RANKS, rankLabel, isCantrip } from "../../../data/spellRanks";
 
 //Static tier lists defined at module level to avoid recreating them on every render
 const AC_TIERS = [
@@ -21,8 +22,8 @@ const SAVE_TIERS = [
     { identity: "criticalSuccess", label: "Crit Success" },
 ];
 
-function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, handleTraditionToggle, handleSaveTypeChange, handleActionClick, setEffectsByTier, errors }) {
-    const { basicSave, check, targetType, outcomes, actionCost, tradition } = spellData;
+function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, handleTraditionToggle, handleSaveTypeChange, handleActionClick, handleRankChange, handleHeighteningChange, setEffectsByTier, errors }) {
+    const { basicSave, check, targetType, outcomes, actionCost, tradition, rank, heightening } = spellData;
     //Derive which pips are active from actionCost; no need for a separate constant since it's 3 elements
     const actionCostArray = [0, 1, 2].map(i => i < actionCost);
     const [open, setOpen] = useState(false);
@@ -158,6 +159,64 @@ function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, hand
                         ))}
                     </ButtonGroup>
                 </div>
+            </Form.Group>
+
+            {/* Rank and heightening: what the spell costs and what a higher slot buys */}
+            <Form.Group as={Row} className="mb-4">
+                <Col md={4}>
+                    <Form.Label>
+                        <OverlayTrigger
+                            placement="top"
+                            overlay={<Tooltip>The rank the spell is written at. A cantrip is always cast at half the caster's level rounded up, so it is never chosen at cast time.</Tooltip>}
+                        >
+                            <span>Rank ?</span>
+                        </OverlayTrigger>
+                    </Form.Label>
+                    <Form.Control as="select" name="rank" value={rank} onChange={handleRankChange}>
+                        {SPELL_RANKS.map(r => <option key={r} value={r}>{rankLabel(r)}</option>)}
+                    </Form.Control>
+                </Col>
+                <Col md={8}>
+                    <Form.Label>
+                        <OverlayTrigger
+                            placement="top"
+                            overlay={<Tooltip>What one step up the ranks adds, e.g. "Heightened (+1) the damage increases by 2d6". The dice and the flat amount are added to the spell's first damage effect, or its first healing effect when it deals no damage.</Tooltip>}
+                        >
+                            <span>Heightening ?</span>
+                        </OverlayTrigger>
+                    </Form.Label>
+                    <Row>
+                        <Col xs={4}>
+                            <Form.Control
+                                as="select" value={heightening?.interval ?? 1}
+                                onChange={e => handleHeighteningChange("interval", Number(e.target.value))}
+                            >
+                                <option value={1}>Every rank</option>
+                                <option value={2}>Every 2 ranks</option>
+                            </Form.Control>
+                        </Col>
+                        <Col xs={4}>
+                            <Form.Control
+                                type="text" placeholder="e.g. 2d6"
+                                value={heightening?.dice ?? ""}
+                                onChange={e => handleHeighteningChange("dice", e.target.value)}
+                            />
+                        </Col>
+                        <Col xs={4}>
+                            <Form.Control
+                                type="number" min={0} placeholder="flat"
+                                value={heightening?.flat ?? ""}
+                                onChange={e => handleHeighteningChange("flat", e.target.value)}
+                            />
+                        </Col>
+                    </Row>
+                    {isCantrip(Number(rank)) && (
+                        <div className="text-muted mt-1" style={{ fontSize: "0.8em" }}>
+                            A cantrip's rank rises with the caster's level, so this is applied at cast time without anyone picking it.
+                        </div>
+                    )}
+                    {errors.heightening && <div className="text-danger">{errors.heightening}</div>}
+                </Col>
             </Form.Group>
 
             {/* Traits - lets a spell carry any PF2e trait so condition gates (manipulate/concentrate/...) fire on it */}

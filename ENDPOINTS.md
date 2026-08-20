@@ -241,7 +241,8 @@ Actions granted by class features and styles (Rage, Dirty Trick, Hunt Prey, and 
 
 ## GET `/api/actions/effects`
 
-All built-in conditions and effects, with their levels, default durations, and descriptions.
+All built-in conditions and effects, with their levels, default durations, and descriptions, plus
+the flat checks a condition forces on the creature's own actions or on whoever targets it.
 
 ---
 
@@ -277,6 +278,7 @@ Resolve a single action against one or more targets.
 * Dice mode (`avg`, `luck`, or `choose`)
 * Offensive and defensive bonuses
 * Optional critical-specialization group, strike rider, and versatile damage type
+* Optional cast rank for a spell, which is clamped to the spell's own rank and to 10th
 
 ### Returns
 

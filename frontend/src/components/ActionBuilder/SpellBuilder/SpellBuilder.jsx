@@ -2,6 +2,7 @@ import SpellForm from "./SpellForm";
 import useActionBuilder from '../shared/useActionBuilder';
 import ActionBuilderShell from '../shared/actionBuilderShell';
 import { useGameDataStore } from "../../../store/gameDataStore";
+import parseDmgDie from "../utill/parseDmgDie";
 
 const initialSpellData = {
     name: "",
@@ -11,6 +12,9 @@ const initialSpellData = {
     targetType: "single",
     actionCost: 1,
     basicSave: false,
+    rank: 1,
+    //Held as the typed string ("2d6") until save, where it is parsed into the stored dice shape
+    heightening: { interval: 1, dice: "", flat: "" },
     check: {
         targetStat: "will",
         actorStat: "dc"
@@ -48,6 +52,14 @@ function SpellBuilder() {
             else if (index >= cost && cost < 3) newCost += 1;
             return { ...prev, actionCost: newCost };
         });
+    }
+
+    function handleRankChange(e) {
+        setSpellData(prev => ({ ...prev, rank: Number(e.target.value) }));
+    }
+
+    function handleHeighteningChange(key, value) {
+        setSpellData(prev => ({ ...prev, heightening: { ...prev.heightening, [key]: value } }));
     }
 
     function handleTraditionToggle(t) {
@@ -105,8 +117,22 @@ function SpellBuilder() {
         )) newErrors.duplicate = "A Spell With This Name Already Exists.";
         if (isAutomatic && spellData.outcomes.success.length === 0) newErrors.effects = "Automatic spells need at least one effect in the Effects (Success) tier.";
         else if (!hasAnyEffects) newErrors.effects = "At least one effect is required.";
+
+        //A heightening die that will not parse is worse than none: it would silently add nothing per rank
+        const typedDice = (spellData.heightening?.dice ?? "").trim();
+        const parsedDice = typedDice ? parseDmgDie(typedDice) : null;
+        if (parsedDice?.errors) newErrors.heightening = parsedDice.errors.dmgDieNumbers;
         if (Object.keys(newErrors).length > 0) return setErrors(newErrors);
         setErrors({});
+
+        const flat = Number(spellData.heightening?.flat) || 0;
+        const heightening = parsedDice || flat > 0
+            ? {
+                interval: spellData.heightening?.interval ?? 1,
+                ...(parsedDice && { dice: { numRolled: parsedDice.numRolled, diceRolled: parsedDice.diceRolled } }),
+                flat,
+            }
+            : null;
         await handleSave({
             name: spellData.name,
             type: isAutomatic ? "automatic" : "roll",
@@ -114,6 +140,8 @@ function SpellBuilder() {
             tradition: spellData.tradition,
             traits: spellData.traits,
             basicSave: spellData.basicSave,
+            rank: spellData.rank,
+            heightening,
             ...(isAutomatic ? {} : { check: spellData.check }),
             targetType: spellData.targetType,
             actionCost: spellData.actionCost,
@@ -146,6 +174,12 @@ function SpellBuilder() {
                     tradition: spell.tradition ?? [],
                     traits: spell.traits ?? [],
                     basicSave: spell.basicSave ?? false,
+                    rank: spell.rank ?? 1,
+                    heightening: {
+                        interval: spell.heightening?.interval ?? 1,
+                        dice: spell.heightening?.dice ? `${spell.heightening.dice.numRolled}d${spell.heightening.dice.diceRolled}` : "",
+                        flat: spell.heightening?.flat || "",
+                    },
                     check,
                     targetType: spell.targetType ?? "single",
                     actionCost: spell.actionCost ?? 1,
@@ -172,6 +206,8 @@ function SpellBuilder() {
                 handleTraditionToggle={handleTraditionToggle}
                 handleSaveTypeChange={handleSaveTypeChange}
                 handleActionClick={handleActionClick}
+                handleRankChange={handleRankChange}
+                handleHeighteningChange={handleHeighteningChange}
                 setEffectsByTier={setEffectsByTier}
                 errors={errors}
             />

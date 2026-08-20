@@ -27,7 +27,7 @@ function sanitizeBonuses(raw) {
 
 export const resolveAction = async (req, res) => {
     try {
-        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, round } = req.body;
+        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, round, castRank } = req.body;
 
         if (!activeActor || !action || !Array.isArray(targetCharacters)) {
             return res.status(400).json({ message: "Missing required fields: activeActor, action, targetCharacters" });
@@ -96,7 +96,9 @@ export const resolveAction = async (req, res) => {
             //Always-on Strike augments from the actor's conditions + feature autoRiders (Rage, Sneak Attack, ...)
             const withAugments = injectStrikeAugments(withRider, activeActor, targetCharacters);
             const finalActionData = injectGrants(withAugments, dbAction.name, activeActor);
-            resolvedAction = { ...action, actionData: finalActionData };
+            //Rank the caster chose; heightening clamps it to the spell's own rank and to 10
+            const safeCastRank = Number.isFinite(castRank) ? Math.trunc(castRank) : undefined;
+            resolvedAction = { ...action, actionData: finalActionData, castRank: safeCastRank };
         } else {
             return res.status(400).json({ message: "Unknown action type" });
         }

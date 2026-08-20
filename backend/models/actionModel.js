@@ -21,6 +21,20 @@ const diceSchema = new mongoose.Schema(
     { _id: false }
 );
 
+/*
+    What one step up the ranks adds to a spell. interval is how many ranks a step costs, so a
+    "Heightened (+1)" spell is 1 and a "Heightened (+2)" one is 2. dice and flat are added to the
+    spell's first damage effect (or its first healing effect when it deals none).
+*/
+const heighteningSchema = new mongoose.Schema(
+    {
+        interval: { type: Number, required: true, min: 1, max: 9, default: 1 },
+        dice: { type: bonusDiceSchema },
+        flat: { type: Number, min: 0, max: 200, default: 0 },
+    },
+    { _id: false }
+);
+
 //For weapon traits
 const traitSchema = new mongoose.Schema(
     {
@@ -126,6 +140,13 @@ const actionSchema = new mongoose.Schema({
     striking: { type: Number, min: 0, max: 3, default: 0 },
     //PF2e spell traditions (arcane/divine/occult/primal): array since spells can appear on multiple lists
     tradition: { type: [{ type: String, enum: [...SPELL_TRADITIONS] }], default: [] },
+    /*
+        Spell rank (spell-only). 0 is a cantrip, which is always cast at half the caster's level
+        rounded up rather than at a rank the player picks. Defaults to 1 so spells saved before this
+        field read as rank 1, the lowest rank a real spell can be, rather than as a cantrip.
+    */
+    rank: { type: Number, min: 0, max: 10, default: 1 },
+    heightening: { type: heighteningSchema, default: null },
     //Doesnt require check for automatic actions
     check: { type: checkSchema, required: function () { return this.type !== "automatic" } },
     traits: { type: [traitSchema], default: [] },

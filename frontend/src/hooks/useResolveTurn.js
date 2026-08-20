@@ -13,8 +13,10 @@ import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 //  versatileDamageType: optional damage type chosen for a versatile weapon
 //  consume: optional { slug } resource the chosen option spends (e.g. panache via a Finisher); spent
 //           on commit (not now) so cancelling a choose-mode outcome pick never wastes it.
+//  castRank: rank a spell is being cast at; the server clamps it to the spell's own rank and to 10,
+//           and works a cantrip's rank out from the caster's level instead of reading this.
 //Both are validated server-side against the actor's class option / weapon.
-export async function resolveTurn({ strikeRider = null, versatileDamageType = null, consume = null } = {}) {
+export async function resolveTurn({ strikeRider = null, versatileDamageType = null, consume = null, castRank = null } = {}) {
     const {
         target, action, settings, round, parties,
         updateCharacterInList, setLog, setError,
@@ -129,6 +131,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                 versatileDamageType,
                 //Backend has no round of its own; it needs this to stamp condition provenance
                 round: currentRound,
+                ...(castRank != null && { castRank }),
             }),
         });
 

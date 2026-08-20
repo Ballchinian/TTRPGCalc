@@ -4,8 +4,8 @@ import Action from "../models/actionModel.js";
 const isValidId = (id) => id && mongoose.Types.ObjectId.isValid(id);
 
 //The editable action fields, shared by add + update so the two stay in sync
-const pickActionFields = ({ name, type, category, group, potency, striking, tradition, check, traits, targetType, actionCost, basicSave, outcomes }) =>
-    ({ name, type, category, group, potency, striking, tradition, check, traits, targetType, actionCost, basicSave, outcomes });
+const pickActionFields = ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes }) =>
+    ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes });
 
 export const fetchActions = async (req, res) => {
     try {

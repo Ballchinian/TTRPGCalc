@@ -8,6 +8,7 @@ import { CRIT_SPEC_DEFS } from "../../../data/critSpecDefs";
 import { getEligibleStrikeRider, getFeatureActions } from "../../../data/classFeatures";
 import { getGatingFlatChecks, getTargetFlatChecks } from "../../../utils/traitFlatChecks";
 import { useHotkey } from "../../../hooks/useHotkey";
+import { castableRanks, cantripRankFor, isCantrip, rankLabel } from "../../../data/spellRanks";
 import AttackOptionsModal from "./AttackOptionsModal";
 import ManipulateCheckModal from "./ManipulateCheckModal";
 import TargetVisibilityModal from "./TargetVisibilityModal";
@@ -24,6 +25,8 @@ const getActionLabel = (item) => item;
 //Fully self-contained: reads from stores and resolves turns without any props.
 function ActionPanel() {
     const [resolving, setResolving] = useState(false);
+    //Rank the caster picked for the selected spell; null means the rank the spell is written at
+    const [chosenRank, setChosenRank] = useState(null);
     //When confirm-time attack choices apply (versatile damage type and/or a class strike rider like
     //Precise Strike), hold them here to show the unified Attack Options modal
     const [pendingOptions, setPendingOptions] = useState(null);
@@ -70,6 +73,9 @@ function ActionPanel() {
     const selectedWeaponObj = action.selectedType === "weapon"
         ? (allItems.weapons?.find(w => w.name === action.selected) ?? null)
         : null;
+    const selectedSpellObj = action.selectedType === "spell"
+        ? (allItems.spells?.find(sp => sp.name === action.selected) ?? null)
+        : null;
     const selectedWeaponGroup = selectedWeaponObj?.group ?? null;
     const critSpecDef = selectedWeaponGroup ? (CRIT_SPEC_DEFS[selectedWeaponGroup] ?? null) : null;
     const showCritSpec = action.selectedType === "weapon";
@@ -96,6 +102,19 @@ function ActionPanel() {
         () => [...new Set([...selectedWeapons, ...selectedSpells, ...globalActionNames, ...featureActionNames])],
         [selectedWeapons, selectedSpells, globalActionNames, featureActionNames]
     );
+    /*
+        The rank this cast happens at. A cantrip is not chosen: it is always half the caster's level
+        rounded up, so the picker shows that rather than offering ranks nobody can pick.
+    */
+    const spellRank = selectedSpellObj?.rank ?? null;
+    const rankOptions = useMemo(
+        () => (selectedSpellObj && !isCantrip(spellRank) ? castableRanks(spellRank) : []),
+        [selectedSpellObj, spellRank],
+    );
+    const castRank = selectedSpellObj
+        ? (isCantrip(spellRank) ? cantripRankFor(activeActorLive?.level) : (chosenRank ?? Math.max(1, spellRank ?? 1)))
+        : null;
+
     const activeActorMap = activeActorLive?.mapAttacks ?? 0;
     const setActiveActorMap = useCallback((value) => {
         if (!target.activeActor) return;
@@ -121,6 +140,8 @@ function ActionPanel() {
             "single";
         setSelectedAction(actionName, resolvedTargetType, selectedType);
         setChoosingAction(false);
+        //A rank picked for the last spell says nothing about this one
+        setChosenRank(null);
     }, [selectedWeapons, selectedSpells, globalActions, featureActions, spellData, setSelectedAction, setChoosingAction]);
 
     //Confirm-time attack choices, all derived from the selected weapon + actor:
@@ -147,9 +168,10 @@ function ActionPanel() {
                 //Options like the Finisher spend a resource (e.g. panache). Spending is deferred to commit
                 //(handled in applyPendingAction) so it's never wasted if a choose-mode outcome pick is cancelled.
                 consume: riderOption?.consumesCondition ? { slug: riderOption.consumesCondition } : null,
+                castRank,
             });
         } finally { setResolving(false); }
-    }, [resetTargetMode]);
+    }, [resetTargetMode, castRank]);
 
     //Raw trait names on the selected action (used for condition interactions like grabbed -> manipulate)
     const selectedActionTraits = useMemo(() => {
@@ -254,6 +276,35 @@ function ActionPanel() {
                         onSelect={handleSelectAction}
                         onBlur={() => setChoosingAction(false)}
                     />
+                )}
+
+                {selectedSpellObj && (
+                    <div className="d-flex align-items-center gap-2 mb-3">
+                        {rankOptions.length > 1 ? (
+                            <Dropdown className="flex-grow-1" onSelect={val => setChosenRank(Number(val))}>
+                                <Dropdown.Toggle variant="outline-primary" className="w-100" bsPrefix="btn">
+                                    Cast at: {rankLabel(castRank)}
+                                </Dropdown.Toggle>
+                                <Dropdown.Menu>
+                                    {rankOptions.map(r => (
+                                        <Dropdown.Item key={r} eventKey={String(r)}>
+                                            {rankLabel(r)}{r === spellRank ? " (as written)" : ""}
+                                        </Dropdown.Item>
+                                    ))}
+                                </Dropdown.Menu>
+                            </Dropdown>
+                        ) : (
+                            <OverlayTrigger overlay={
+                                <Tooltip>
+                                    {isCantrip(spellRank)
+                                        ? "A cantrip is always cast at half the caster's level rounded up, so there is nothing to pick."
+                                        : "This spell is written at the highest rank there is."}
+                                </Tooltip>
+                            }>
+                                <span style={disabledMapStyle}>Cast at: {rankLabel(castRank)}</span>
+                            </OverlayTrigger>
+                        )}
+                    </div>
                 )}
 
                 <div className="d-flex align-items-center gap-2 mb-3">

@@ -5,6 +5,7 @@ import { buildTraitProfile } from "../actions/traitModules/traitModules.js";
 import { avgOfDice } from "../../utility/diceUtils.js";
 import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
+import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
 
 const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 
@@ -24,6 +25,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     //Global actions are looked up by name string; DB actions (weapons/spells) are passed as the full object
     const module = actionModules[action.actionData] ?? action.actionData;
     const actionName = module.name ?? action.actionData?.name ?? "?";
+    //Rank this cast happens at: the caster's pick for a spell, half their level for a cantrip
+    const castRank = module.category === "spell" ? resolveCastRank(module, action.castRank, activeActor.level) : null;
+    const heightened = module.category === "spell" ? withHeightening(module, heighteningSteps(module, castRank)) : module;
 
     //For reverseOutcome: rollModifier is the roll being added, targetDC is what it's compared against
     const buildTargetList = (check, reverseOutcome, finesse, ranged) => {
@@ -69,7 +73,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     //Two distinct resolution paths depending on diceMode
     const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold) => {
         return targetValueList.map(({ id, name, targetDC, rollModifier }) => {
-            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false };
+            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }) };
             //chanceOfOutcome and outcomeEffects are computed for all modes so the log
             //can always render the full outcome breakdown, not just the applied result
             //Save spells (target's POV): criticalFailure=double, failure=full, success=half, criticalSuccess=0
@@ -142,14 +146,14 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
         const effects = module.effects ?? module.outcomes?.success?.effects ?? [];
         //Self-target actions have no selected targets; fall back to a synthetic active-actor entry
         const targets = targetCharacters.length > 0 ? targetCharacters : [activeActor];
-        return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName }));
+        return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName, ...(castRank !== null && { castRank }) }));
     };
 
     //Inject the actor's STR modifier into damage effects for melee weapons (ranged get no str bonus to damage).
     //Persistent damage takes no ability modifier in PF2e, and the condition would carry the inflated
     //value for its whole duration.
     function withStrMod(mod) {
-        if (!mod || module.category !== "weapon") return module;
+        if (!mod || module.category !== "weapon") return heightened;
         const patchEffects = effects => effects.map(e =>
             (e.type !== "damage" || e._critSpec || e._classRider || e.category === "persistent") ? e : { ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + mod } }
         );
@@ -209,7 +213,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
         //Automatic actions, no roll required
         case "automatic":
-            return { entries: resolveAutomaticAction(module), newMapAttacks: null };
+            return { entries: resolveAutomaticAction(heightened), newMapAttacks: null };
 
         //All roll-based actions: weapons, most spells, and global skill/attack actions
         case "roll": {
