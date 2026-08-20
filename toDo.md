@@ -208,7 +208,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       and nothing reads any of them. PF2e also has no heavy or light weapon trait: those are armour
       and shield terms. Either remove them from traitModules and the weapon trait picker, or demote
       them to inert catalogue names alongside the rest.
-- [ ] **End of round stands in for end of turn.** Persistent damage and its recovery flat check, and
+- [x] **End of round stands in for end of turn.** Persistent damage and its recovery flat check, and
       the frightened decrement, all run inside `endRound` (frontend/src/store/battleStore.js:109). In
       PF2e each of these happens at the end of the affected creature's own turn. The difference shows
       when a creature is dropped before its turn comes round, or when a condition is applied after a

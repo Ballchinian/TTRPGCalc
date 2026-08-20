@@ -109,6 +109,14 @@ export const useBattleStore = create(
 
             //Round management
 
+            /*
+                Everything that PF2e times to the end of a creature's own turn happens here instead,
+                once for everyone: persistent damage and its recovery flat check, and the frightened
+                decrement. The difference shows when a creature is dropped before its turn comes
+                round, or when a condition is applied after it has already acted. Both conditions say
+                so in their descriptions. Revisit if per-turn hooks ever carry damage as well as
+                durations (see selectTarget, which already runs at the start of a turn).
+            */
             endRound: () => set(state => {
                 //Apply resistance/weakness/immunity to a raw damage value (mirrors backend actionResolution)
                 const applyMods = (raw, damageType, char) => {
