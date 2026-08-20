@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, OverlayTrigger, Tooltip, Row, Col } from "react-bootstrap";
 import { useBattleStore } from "../../../store/battleStore";
 import { useRewindStore } from "../../../store/rewindStore";
+import { useHotkey } from "../../../hooks/useHotkey";
 import ActionPanel from "./ActionPanel";
 import CombatLog from "./CombatLog";
 import SettingsModal from "./SettingsModal";
@@ -23,6 +24,7 @@ function LeftPanel() {
     const action = useBattleStore(state => state.action);
     const toggleTargetActiveActor = useBattleStore(state => state.toggleTargetActiveActor);
     const toggleTargetCharacters = useBattleStore(state => state.toggleTargetCharacters);
+    const resetTargetMode = useBattleStore(state => state.resetTargetMode);
 
     const { mode: targetMode } = target;
     const { targetType } = action;
@@ -34,6 +36,11 @@ function LeftPanel() {
         endRound();
     };
 
+    useHotkey("e", handleEndRound, !pendingAction);
+    useHotkey("c", toggleTargetActiveActor);
+    useHotkey("t", toggleTargetCharacters, showTargetButton);
+    useHotkey("Escape", resetTargetMode, !!targetMode);
+
     return (
         <div className="sim-sidebar">
             <SettingsModal show={showSettings} onHide={() => setShowSettings(false)} />
@@ -41,7 +48,7 @@ function LeftPanel() {
             <div className="sim-sidebar-grid">
 
                 <div className="d-flex flex-column">
-                    <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction}>
+                    <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction} title="Shortcut: E">
                         Round {round ?? 1}: End Round
                     </Button>
 
@@ -53,7 +60,7 @@ function LeftPanel() {
 
                     <Row className="g-2">
                         <Col xs={showTargetButton ? 6 : 12} className="d-flex">
-                            <OverlayTrigger overlay={<Tooltip>Click a card to choose the active character.</Tooltip>}>
+                            <OverlayTrigger overlay={<Tooltip>Click a card to choose the active character. Shortcut: C</Tooltip>}>
                                 <Button
                                     variant={targetMode === "activeActor" ? "danger" : "outline-info"}
                                     onClick={toggleTargetActiveActor}
@@ -66,7 +73,7 @@ function LeftPanel() {
 
                         {showTargetButton && (
                             <Col xs={6} className="d-flex">
-                                <OverlayTrigger overlay={<Tooltip>Click cards to choose targets.</Tooltip>}>
+                                <OverlayTrigger overlay={<Tooltip>Click cards to choose targets. With an action selected you can click them without this mode. Shortcut: T</Tooltip>}>
                                     <Button
                                         variant={targetMode === "targetCharacters" ? "danger" : "outline-warning"}
                                         onClick={toggleTargetCharacters}

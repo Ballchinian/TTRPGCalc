@@ -96,7 +96,13 @@ function CharacterCard({ character }) {
 
     return (
         <Card
-            style={{ ...cardBaseStyle, boxShadow: card.isActiveActor ? "0 0 10px 3px" : "none" }}
+            style={{
+                ...cardBaseStyle,
+                boxShadow: card.isActiveActor ? "0 0 10px 3px" : "none",
+                cursor: card.clickSelects ? "pointer" : "default",
+                /* Dashed edge is the only sign that a bare click targets: no mode is on to say so */
+                outline: card.canTargetDirectly && !card.isTargetCharacters ? "1px dashed rgba(255,193,7,0.45)" : "none",
+            }}
             onClick={() => card.selectTarget(character.side, character.id, character.sourceID)}
         >
             {card.isTargetCharacters && <div>🛡️ TARGET</div>}

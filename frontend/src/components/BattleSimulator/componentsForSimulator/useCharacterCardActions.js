@@ -26,6 +26,7 @@ export function useCharacterCardActions(character) {
     const selectTarget = useBattleStore(state => state.selectTarget);
     const setError = useBattleStore(state => state.setError);
     const target = useBattleStore(state => state.target);
+    const action = useBattleStore(state => state.action);
     const round = useBattleStore(state => state.round);
     const parties = useBattleStore(state => state.parties);
     const globalEffects = useGameDataStore(state => state.globalEffects);
@@ -35,6 +36,9 @@ export function useCharacterCardActions(character) {
         () => Array.isArray(globalEffects) ? globalEffects.map(e => e.name) : [],
         [globalEffects]
     );
+
+    //Mirrors the no-mode branch of selectTarget: a click lands on the target list without entering a mode
+    const canTargetDirectly = !target.mode && (action.targetType === "single" || action.targetType === "aoe");
 
     const everyone = [...parties.heroes, ...parties.foes];
     //Conditions feeding off-guard (prone, grabbed, ...). While any is present the source is theirs.
@@ -248,6 +252,8 @@ export function useCharacterCardActions(character) {
         isActiveActor: target.activeActor?.id === character.id,
         isTargetCharacters: target.selectedTargetCharacters?.some(t => t.id === character.id) ?? false,
         isOffGuard: (character.effects || []).some(e => e.slug === OFF_GUARD),
+        canTargetDirectly,
+        clickSelects: !!target.mode || canTargetDirectly,
         offGuardOrigin, offGuardFedBy,
         hasActiveActor: !!target.activeActor,
         filteredEffects,

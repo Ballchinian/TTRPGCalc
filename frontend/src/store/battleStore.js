@@ -343,12 +343,21 @@ export const useBattleStore = create(
             //Handles clicks on character cards for both activeActor and target selection modes
             selectTarget: (side, id, sourceID) => set(state => {
                 const { selectedTargetCharacters, mode } = state.target;
-                if (!mode) return {};
+                const { targetType } = state.action;
+                /*
+                    With no mode set a card click still picks targets, as long as the selected action
+                    takes them: that is the path walked several times a turn. Choosing the active actor
+                    stays behind its button, so a stray click on a card cannot move the turn and reset
+                    the previous actor's MAP.
+                */
+                const effectiveMode = mode
+                    ?? ((targetType === "single" || targetType === "aoe") ? "targetCharacters" : null);
+                if (!effectiveMode) return {};
 
                 const charList = side === "hero" ? state.parties.heroes : state.parties.foes;
                 const selectedChar = charList.find(c => c.id === id);
 
-                if (mode === "activeActor") {
+                if (effectiveMode === "activeActor") {
                     const prev = state.target.activeActor;
                     const isSameActor = prev && prev.id === id;
                     let updatedParties = state.parties;
@@ -403,7 +412,7 @@ export const useBattleStore = create(
                     };
                 }
 
-                if (mode === "targetCharacters") {
+                if (effectiveMode === "targetCharacters") {
                     const alreadySelected = selectedTargetCharacters.find(c => c.side === side && c.id === id);
                     if (alreadySelected) {
                         return { target: { ...state.target, selectedTargetCharacters: selectedTargetCharacters.filter(c => !(c.side === side && c.id === id)) } };

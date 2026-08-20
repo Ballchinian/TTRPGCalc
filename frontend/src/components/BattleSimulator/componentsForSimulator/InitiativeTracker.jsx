@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useBattleStore } from "../../../store/battleStore";
 import { useRewindStore } from "../../../store/rewindStore";
+import { useHotkey } from "../../../hooks/useHotkey";
 
 /*
     Initiative tracker. The roll method follows the current dice mode:
@@ -55,6 +56,8 @@ function InitiativeTracker() {
         }
         nextTurn();
     };
+
+    useHotkey("n", handleNextTurn, order.length > 0 && picking === null);
 
     const startRoll = () => {
         if (diceMode === "choose") setPicking([]);
@@ -128,7 +131,7 @@ function InitiativeTracker() {
                     })}
                     </div>
                     <div style={btnRow}>
-                        <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={handleNextTurn}>Next turn ▶</button>
+                        <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={handleNextTurn} title="Shortcut: N">Next turn ▶</button>
                         <button type="button" className="btn btn-sm btn-outline-light" onClick={startRoll} title="Re-roll initiative">↻</button>
                         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={clearInitiative} title="Clear initiative">✕</button>
                     </div>

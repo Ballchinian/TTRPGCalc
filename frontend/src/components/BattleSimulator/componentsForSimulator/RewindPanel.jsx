@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Collapse, OverlayTrigger, Tooltip } from "react-bootstrap";
 import { useRewindStore } from "../../../store/rewindStore";
+import { useHotkey } from "../../../hooks/useHotkey";
 
 const smallStyle = { fontSize: "0.75em" };
 const stepStyle = { ...smallStyle, cursor: "pointer", userSelect: "none" };
@@ -19,13 +20,15 @@ function RewindPanel() {
     const newestFirst = [...steps].reverse();
     const last = newestFirst[0] ?? null;
 
+    useHotkey("u", stepBack, !!last);
+
     return (
         <div className="mb-2">
             <div className="d-flex gap-1">
                 <OverlayTrigger overlay={
                     <Tooltip>
                         {last
-                            ? `Undo "${last.label}" (round ${last.round}) and everything it changed.`
+                            ? `Undo "${last.label}" (round ${last.round}) and everything it changed. Shortcut: U`
                             : "Nothing to step back to yet. Resolved actions and round ends are recorded here."}
                     </Tooltip>
                 }>

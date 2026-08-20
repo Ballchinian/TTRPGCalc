@@ -7,6 +7,7 @@ import SearchbarToggle from "../../utility/searchbarToggle";
 import { CRIT_SPEC_DEFS } from "../../../data/critSpecDefs";
 import { getEligibleStrikeRider, getFeatureActions } from "../../../data/classFeatures";
 import { getGatingFlatChecks } from "../../../utils/traitFlatChecks";
+import { useHotkey } from "../../../hooks/useHotkey";
 import AttackOptionsModal from "./AttackOptionsModal";
 import ManipulateCheckModal from "./ManipulateCheckModal";
 
@@ -177,6 +178,10 @@ function ActionPanel() {
         proceedToResolve();
     }, [targetType, target.selectedTargetCharacters, setError, gatingChecks, proceedToResolve]);
 
+    const canResolve = !resolving && !!target.activeActor && !!selectedAction && pendingNichePrompts.length === 0;
+    useHotkey("Enter", handleTurnCommence, canResolve && !pendingOptions && !pendingManipulate);
+    useHotkey("a", () => setChoosingAction(true), !choosingAction);
+
     const mapPenalties = [0, mapPenalty, mapPenalty * 2];
     const fmtPenalty = (p) => p === 0 ? "+0" : `-${p}`;
     const handleDropdownSelect = useCallback((val) => setActiveActorMap(Number(val)), [setActiveActorMap]);
@@ -199,7 +204,7 @@ function ActionPanel() {
                 )}
 
                 {!choosingAction ? (
-                    <Button variant="outline-info" className="w-100 mb-3" onClick={() => setChoosingAction(true)}>
+                    <Button variant="outline-info" className="w-100 mb-3" onClick={() => setChoosingAction(true)} title="Shortcut: A">
                         Select Action
                     </Button>
                 ) : (
@@ -270,7 +275,8 @@ function ActionPanel() {
                     variant="success"
                     className="w-100"
                     onClick={handleTurnCommence}
-                    disabled={resolving || !target.activeActor || !selectedAction || pendingNichePrompts.length > 0}
+                    disabled={!canResolve}
+                    title="Shortcut: Enter"
                 >
                     {resolving ? "Resolving..." : "Turn Commence!"}
                 </Button>
