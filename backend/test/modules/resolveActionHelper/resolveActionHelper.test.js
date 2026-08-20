@@ -72,6 +72,35 @@ const resolve = (mode, a, targets, actionData, options = {}) =>
 
 const hpOf = result => result.updatedTargetCharacters[0].stats.currentHealth;
 
+//--- Once-per-turn riders spent by the Strike that lands ---
+
+//A Strike carrying a rider tagged with the id it retires, as injectStrikeAugments would leave it
+const strikeWithRider = () => strike({
+    outcomes: {
+        criticalSuccess: { text: "", effects: [{ type: "damage", damageType: "slashing", number: { numRolled: 1, diceRolled: 8, modifier: 0 }, multiplier: 2, _classRider: true, _spends: "precisionEdge" }] },
+        success: { text: "", effects: [{ type: "damage", damageType: "slashing", number: { numRolled: 1, diceRolled: 8, modifier: 0 }, multiplier: 1, _classRider: true, _spends: "precisionEdge" }] },
+        failure: { text: "", effects: [] },
+        criticalFailure: { text: "", effects: [] },
+    },
+});
+
+test("resolveActionHelper: a landed Strike retires the once-per-turn rider it used", () => {
+    //+14 against AC 22 hits more often than it misses, so the most likely outcome is a hit
+    const result = resolve("avg", actor(), [target()], strikeWithRider());
+    assert.deepEqual(result.updatedActiveActor.spentRiders, ["precisionEdge"]);
+});
+
+test("resolveActionHelper: a Strike that most likely misses keeps the rider for the next one", () => {
+    const tough = target({ stats: { ...target().stats, attributes: { ...target().stats.attributes, ac: 40 } } });
+    const result = resolve("avg", actor(), [tough], strikeWithRider());
+    assert.equal(result.updatedActiveActor.spentRiders, undefined);
+});
+
+test("resolveActionHelper: choose mode leaves the spend to the commit, which knows the outcome", () => {
+    const result = resolve("choose", actor(), [target()], strikeWithRider());
+    assert.equal(result.updatedActiveActor.spentRiders, undefined);
+});
+
 //--- Damage reaching HP ---
 
 test("resolveActionHelper: takes the expected damage off the target's health", () => {

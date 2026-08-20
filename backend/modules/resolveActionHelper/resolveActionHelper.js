@@ -9,6 +9,10 @@ import { buildConditionSource } from "../../utility/conditionSource.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
 import { resolveCastRank } from "../actions/heightening.js";
 import { getStat } from "../../utility/statAccess.js";
+import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
+
+//The outcomes that count as landing a Strike, for riders spent by the hit rather than by position
+const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
 
 /*
     options.lite (used by the Rotation Lab's Monte-Carlo loop) skips the per-call log + stats
@@ -203,6 +207,21 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
             }
         }
     });
+
+    /*
+        Once-per-turn riders (the ranger's precision edge) are spent by the Strike that lands. Luck
+        resolves a real outcome and avg applies its most likely one, so both are known here; choose
+        has no outcome yet, and the frontend spends them when a hit is committed.
+    */
+    const spentThisAction = actionInfo.flatMap(t =>
+        HIT_OUTCOMES.has(t.outcomeKey ?? t.mostLikelyKey) ? spendsFromEffects(t.effects) : []
+    );
+    if (spentThisAction.length > 0) {
+        mutableActiveActor = {
+            ...mutableActiveActor,
+            spentRiders: [...new Set([...(mutableActiveActor.spentRiders ?? []), ...spentThisAction])],
+        };
+    }
 
     const resolvedTargetCharacters = adjustedTargetCharacters.map(c => updatedChars[c.id]);
 

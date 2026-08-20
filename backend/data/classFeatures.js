@@ -96,7 +96,7 @@ export const CLASS_FEATURES = {
     ranger: {
         label: "Ranger",
         grantsActions: ["Hunt Prey"],
-        //Only the Precision hunter's edge is modeled: extra damage on the first Strike each turn vs prey.
+        //Only the Precision hunter's edge is modeled: extra damage the first time you hit prey each turn.
         configFields: [
             { key: "precisionDie", label: "Precision edge dice", type: "dmgDie", default: "1d8" },
         ],
@@ -106,7 +106,8 @@ export const CLASS_FEATURES = {
                 label: "Precision",
                 requiresTargetCondition: "hunted-prey",
                 weaponFilter: "allStrikes",
-                onlyFirstAttack: true,
+                //"The first time you hit", so a missed opening Strike keeps the die for the next one
+                oncePerTurnOnHit: true,
                 damage: { from: "precisionDie", kind: "dice" },
                 category: "precision",
             },

@@ -32,8 +32,11 @@ function augmentNumber(dmg) {
 //Append a strike-augment damage effect to success (1*) and criticalSuccess (2*), mirroring how the
 //weapon's own damage doubles on a crit. `_classRider` keeps formatAction from adding STR/striking to
 //it; `_augment` carries { source, label } so the recap can attribute the bonus damage.
-function pushAugment(outcomes, number, { category, damageType, source, label }) {
-    const base = { type: "damage", category: category ?? "untyped", damageType, _classRider: true, _augment: { source, label } };
+function pushAugment(outcomes, number, { category, damageType, source, label, spends }) {
+    const base = {
+        type: "damage", category: category ?? "untyped", damageType, _classRider: true,
+        _augment: { source, label }, ...(spends ? { _spends: spends } : {}),
+    };
     return {
         ...outcomes,
         success: { ...outcomes.success, effects: [...(outcomes.success?.effects ?? []), { ...base, number }] },
@@ -98,6 +101,19 @@ export function injectGrants(actionModule, actionName, activeActor) {
     return { ...actionModule, outcomes: pushIntoOutcomes(actionModule.outcomes, grant.outcomes, effect) };
 }
 
+/*
+    Once-per-turn riders are spent by the Strike that lands, not by where it sits in the turn: the
+    actor carries the ids already spent, cleared with mapAttacks at the start of a turn. Effects
+    tagged `_spends` name the rider a landed Strike consumes, read back by spendsFromEffects.
+*/
+const riderAlreadySpent = (activeActor, id) => (activeActor?.spentRiders ?? []).includes(id);
+
+//The once-per-turn rider ids a landed Strike spends. Only Strike augments carry the tag, so the
+//caller never has to worry about a save's reversed outcome keys.
+export function spendsFromEffects(effects) {
+    return [...new Set((effects ?? []).map(e => e._spends).filter(Boolean))];
+}
+
 //Strike-rider pipeline: validate the chosen option against the registry, the weapon filter, and the
 //actor's required condition, then inject a precision damage instance into success (1x) and
 //criticalSuccess (2x) - mirroring how the weapon's own damage doubles on a crit.
@@ -158,6 +174,7 @@ function autoRiderAugments(activeActor, targetCharacters, dbAction) {
     for (const rider of getAutoRiders(activeActor?.classOption)) {
         if (!weaponMatchesAugmentFilter(rider.weaponFilter, dbAction)) continue;
         if (rider.onlyFirstAttack && !firstAttack) continue;
+        if (rider.oncePerTurnOnHit && riderAlreadySpent(activeActor, rider.id)) continue;
         if (rider.requiresCondition && !(activeActor?.effects ?? []).some(e => e.slug === rider.requiresCondition)) continue;
         if (rider.requiresTargetCondition) {
             if ((targetCharacters?.length ?? 0) !== 1) continue;
@@ -165,7 +182,11 @@ function autoRiderAugments(activeActor, targetCharacters, dbAction) {
         }
         const dmg = resolveRiderDamage(activeActor.classOption, rider, null);
         if (!dmg) continue;
-        out.push({ dmg, category: rider.category ?? "precision", damageType: rider.damageType, source: rider.requiresTargetCondition ?? rider.requiresCondition ?? rider.id, label: rider.label ?? rider.id });
+        out.push({
+            dmg, category: rider.category ?? "precision", damageType: rider.damageType,
+            source: rider.requiresTargetCondition ?? rider.requiresCondition ?? rider.id,
+            label: rider.label ?? rider.id, ...(rider.oncePerTurnOnHit && { spends: rider.id }),
+        });
     }
     return out;
 }
@@ -186,7 +207,7 @@ export function injectStrikeAugments(dbAction, activeActor, targetCharacters) {
         const number = augmentNumber(aug.dmg);
         if (!number) continue;
         const damageType = (!aug.damageType || aug.damageType === "same") ? physicalType : aug.damageType;
-        outcomes = pushAugment(outcomes, number, { category: aug.category, damageType, source: aug.source, label: aug.label });
+        outcomes = pushAugment(outcomes, number, { category: aug.category, damageType, source: aug.source, label: aug.label, spends: aug.spends });
     }
     return { ...dbAction, outcomes };
 }

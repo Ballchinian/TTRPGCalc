@@ -112,7 +112,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       round; critical failure, the actor falls prone. The in-file comment proposes off-guard, which is
       the wrong condition. The Rascal style's extra -10 circumstance penalty to Speed has no Speed
       concept to attach to, so leave that in the description.
-- [ ] **Ranger precision edge keys off the wrong event.** `onlyFirstAttack: true`
+- [x] **Ranger precision edge keys off the wrong event.** `onlyFirstAttack: true`
       (backend/data/classFeatures.js:98-104) reads `mapAttacks === 0`, meaning the first Strike
       attempt of the turn. PF2e is "the first time you hit your hunted prey in a round", so a missed
       opening Strike should not forfeit the 1d8. Needs a per-turn "has hit prey yet" flag rather than

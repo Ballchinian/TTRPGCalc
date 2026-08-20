@@ -38,6 +38,24 @@ function hydrateEffects(effects, recapContext) {
     return effects.map(e => e.duration ? { ...e, duration: hydrateDuration(e.duration, recapContext) } : e);
 }
 
+//The outcomes that count as landing a Strike, mirroring the resolver's own list
+const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
+
+/*
+    Once-per-turn riders (the ranger's precision edge) are retired by the Strike that lands. Luck
+    and avg resolve an outcome server-side and come back with spentRiders already set; choose picks
+    its outcome here, so a committed hit retires them on this side instead.
+*/
+function spendRidersOnHit(effects, applyKey, recapContext) {
+    if (!HIT_OUTCOMES.has(applyKey)) return;
+    const spent = [...new Set((effects ?? []).map(e => e._spends).filter(Boolean))];
+    if (spent.length === 0) return;
+    const { updateCharacterInList } = useBattleStore.getState();
+    updateCharacterInList(recapContext.actorSide, recapContext.actorId, c => ({
+        ...c, spentRiders: [...new Set([...(c.spentRiders ?? []), ...spent])],
+    }));
+}
+
 //Spends a deferred resource (e.g. panache via a Finisher) on commit by removing it from the actor.
 //Deferring to commit means cancelling a choose-mode outcome pick never wastes the resource.
 function applyConsumeOnCommit(consume) {
@@ -154,6 +172,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         }
 
         updateCharacterInList(target.side, target.id, c => applyEffectsToChar(c, effects, recapContext, pendingAction.ignoreHP));
+        spendRidersOnHit(effects, applyKey, recapContext);
 
         //Update that target's log line to show the chosen outcome
         const updatedLines = (log.lines || []).map(line => {

@@ -229,6 +229,7 @@ export const useBattleStore = create(
                         ...workChar,
                         actionsRemaining,
                         mapAttacks: 0,
+                        spentRiders: [],
                         effects: updatedFinalEffects,
                         offGuardSources: newSources,
                     };
@@ -382,12 +383,13 @@ export const useBattleStore = create(
                     let updatedParties = state.parties;
 
                     if (!isSameActor) {
-                        //Reset MAP on the previous actor when switching to a DIFFERENT actor
+                        //Reset MAP and any spent once-per-turn riders on the previous actor when
+                        //switching to a DIFFERENT actor
                         if (prev) {
                             const key = prev.side === "hero" ? "heroes" : "foes";
                             updatedParties = {
                                 ...updatedParties,
-                                [key]: updatedParties[key].map(c => c.id === prev.id ? { ...c, mapAttacks: 0 } : c),
+                                [key]: updatedParties[key].map(c => c.id === prev.id ? { ...c, mapAttacks: 0, spentRiders: [] } : c),
                             };
                         }
                         //Clear "currentTurn" conditions from all characters, they belong to the previous actor's turn

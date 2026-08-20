@@ -32,6 +32,8 @@ export function createBattleCharacter(char, side, displayName) {
         effects: [],
         offGuardSources: [],
         mapAttacks: 0,
+        //Once-per-turn rider ids already spent by a landed Strike (e.g. the ranger's precision edge)
+        spentRiders: [],
         //Critical-specialization toggle, remembered per character for the whole battle (a fighter always
         //has it, a wizard never does) instead of resetting on every action select.
         critSpec: false,

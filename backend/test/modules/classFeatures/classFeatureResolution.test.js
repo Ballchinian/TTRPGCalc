@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hydrateFeatureAction, injectGrants, injectStrikeRider, injectStrikeAugments } from "../../../modules/classFeatures/classFeatureResolution.js";
+import { hydrateFeatureAction, injectGrants, injectStrikeRider, injectStrikeAugments, spendsFromEffects } from "../../../modules/classFeatures/classFeatureResolution.js";
 import rageAction from "../../../modules/classFeatures/featureActions/rage.js";
 
 /*
@@ -169,7 +169,7 @@ test("injectStrikeAugments: a target-gated rider is skipped when the Strike is n
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [offGuard, second]), "success"), []);
 });
 
-test("injectStrikeAugments: the Ranger's precision edge only lands on the first attack of the turn", () => {
+test("injectStrikeAugments: the Ranger's precision edge lands on any Strike until one hits", () => {
     const ranger = mapAttacks => actor({
         mapAttacks,
         classOption: { feature: "ranger", config: { precisionDie: { numRolled: 1, diceRolled: 8 } } },
@@ -178,7 +178,28 @@ test("injectStrikeAugments: the Ranger's precision edge only lands on the first 
 
     const first = riderFrom(injectStrikeAugments(rapier(), ranger(0), [prey]), "success", "hunted-prey");
     assert.deepEqual(first.number, { numRolled: 1, diceRolled: 8, modifier: 0 });
-    assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), ranger(1), [prey]), "success"), [], "the second attack gets nothing");
+    //PF2e is "the first time you hit", so a missed opening Strike keeps the die for the next swing
+    const second = riderFrom(injectStrikeAugments(rapier(), ranger(1), [prey]), "success", "hunted-prey");
+    assert.deepEqual(second.number, { numRolled: 1, diceRolled: 8, modifier: 0 }, "a later attack still gets it");
+    //The effect names the rider it spends, so a landed Strike can retire it for the rest of the turn
+    assert.equal(first._spends, "precisionEdge");
+});
+
+test("injectStrikeAugments: the precision edge is gone once a Strike has already spent it", () => {
+    const spentRanger = actor({
+        mapAttacks: 1,
+        spentRiders: ["precisionEdge"],
+        classOption: { feature: "ranger", config: { precisionDie: { numRolled: 1, diceRolled: 8 } } },
+    });
+    const prey = targetChar([{ slug: "hunted-prey", value: 1 }]);
+    assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), spentRanger, [prey]), "success"), []);
+});
+
+test("spendsFromEffects: names each once-per-turn rider a landed Strike retires, once", () => {
+    assert.deepEqual(spendsFromEffects([
+        { _spends: "precisionEdge" }, { type: "damage" }, { _spends: "precisionEdge" },
+    ]), ["precisionEdge"]);
+    assert.deepEqual(spendsFromEffects(undefined), []);
 });
 
 test("injectStrikeAugments: a rider with nothing configured is skipped rather than adding zero", () => {
