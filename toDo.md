@@ -148,7 +148,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
 
 ## 2. Missing PF2e mechanics
 
-- [ ] **deadly and fatal are stored but inert.**
+- [x] **deadly and fatal are stored but inert.**
       backend/modules/actions/traitModules/traitModules.js:113-131 carries each trait's die in
       `trait.data` and resolves to nothing. For a crit-damage calculator this is the largest gap:
       deadly adds an extra die of the listed size on a critical hit and that die is not doubled, and

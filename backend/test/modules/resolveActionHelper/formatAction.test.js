@@ -174,6 +174,77 @@ test("formatAction: a weapon in a ranged group is ranged whether or not it carri
     assert.equal(first("avg", actor(), [target()], bow).effects.find(e => e.type === "damage").number.modifier, 0);
 });
 
+//--- Weapon traits that change the dice ---
+
+//The weapon's own damage on one outcome, ignoring crit-spec and class riders
+const weaponDmg = (entry) => entry.effects.filter(e => e.type === "damage" && !e._critSpec && !e._classRider);
+//formatAction resolves one outcome per mode; avg reports every outcome under outcomeEffects
+const critEffects = (mode, a, targets, action) =>
+    first(mode, a, targets, action).outcomeEffects.criticalSuccess.effects;
+
+test("formatAction: deadly adds its die to a critical hit, outside the doubling", () => {
+    const pick = weapon({ name: "Pick", traits: [{ name: "attack" }, { name: "deadly", data: { die: "d10" } }] });
+    const onCrit = critEffects("avg", actor(), [target()], pick);
+    const deadly = onCrit.find(e => e.number.diceRolled === 10);
+    assert.deepEqual(deadly.number, { numRolled: 1, diceRolled: 10, modifier: 0 }, "one die, and no Strength on it");
+    assert.equal(deadly.multiplier, 1, "rolled after the doubling, so it is not doubled");
+    //The weapon's own die is untouched and still doubles
+    assert.equal(onCrit.find(e => e.number.diceRolled === 8).multiplier, 2);
+});
+
+test("formatAction: deadly grows with a greater or major striking rune, not a plain one", () => {
+    const deadlyDice = (striking) => {
+        const pick = weapon({ name: "Pick", striking, traits: [{ name: "attack" }, { name: "deadly", data: { die: "d10" } }] });
+        return critEffects("avg", actor(), [target()], pick).find(e => e.number.diceRolled === 10).number.numRolled;
+    };
+    assert.equal(deadlyDice(0), 1);
+    assert.equal(deadlyDice(1), 1, "a plain striking rune leaves it at one die");
+    assert.equal(deadlyDice(2), 2);
+    assert.equal(deadlyDice(3), 3);
+});
+
+test("formatAction: deadly leaves a miss alone", () => {
+    const pick = weapon({ name: "Pick", traits: [{ name: "attack" }, { name: "deadly", data: { die: "d10" } }] });
+    assert.deepEqual(first("avg", actor(), [target()], pick).outcomeEffects.failure.effects, []);
+});
+
+test("formatAction: fatal swaps the damage die on a critical hit and adds one more of it", () => {
+    const kukri = weapon({ name: "Kukri", traits: [{ name: "attack" }, { name: "fatal", data: { die: "d12" } }] });
+    const onCrit = critEffects("avg", actor(), [target()], kukri);
+    assert.equal(onCrit.length, 1, "fatal rewrites the weapon's dice rather than adding an instance");
+    assert.deepEqual(onCrit[0].number, { numRolled: 2, diceRolled: 12, modifier: 4 }, "1d8 becomes 2d12, Strength intact");
+    assert.equal(onCrit[0].multiplier, 2, "and it is part of the damage that doubles");
+    //A hit that is not critical keeps the weapon's listed die
+    assert.equal(weaponDmg(first("avg", actor(), [target()], kukri))[0].number.diceRolled, 8);
+});
+
+test("formatAction: fatal counts the striking rune's dice before adding its own", () => {
+    const kukri = weapon({ name: "Kukri", striking: 1, traits: [{ name: "attack" }, { name: "fatal", data: { die: "d10" } }] });
+    assert.equal(critEffects("avg", actor(), [target()], kukri)[0].number.numRolled, 3, "1d8 + striking + fatal = 3d10");
+});
+
+test("formatAction: two-hand uses the larger die only when the weapon is wielded in two hands", () => {
+    const twoHanded = weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12", wielded: "Two hands" } }] });
+    assert.equal(weaponDmg(first("avg", actor(), [target()], twoHanded))[0].number.diceRolled, 12);
+    const oneHanded = weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12", wielded: "One hand" } }] });
+    assert.equal(weaponDmg(first("avg", actor(), [target()], oneHanded))[0].number.diceRolled, 8);
+});
+
+test("formatAction: forceful builds damage across the Strikes of a turn", () => {
+    const forceful = weapon({ name: "Falchion", traits: [{ name: "attack" }, { name: "forceful" }] });
+    const modifierAt = (mapAttacks) => weaponDmg(first("avg", actor({ mapAttacks }), [target()], forceful))[0].number.modifier;
+    //Strength +4 throughout: the opening swing gets nothing, then +1 per die, then +2 per die
+    assert.equal(modifierAt(0), 4);
+    assert.equal(modifierAt(1), 5);
+    assert.equal(modifierAt(2), 6);
+});
+
+test("formatAction: forceful counts the striking rune's dice in its bonus", () => {
+    const forceful = weapon({ name: "Falchion", striking: 2, traits: [{ name: "attack" }, { name: "forceful" }] });
+    //3 dice with a greater striking rune, so the second Strike adds 3 on top of Strength +4
+    assert.equal(weaponDmg(first("avg", actor({ mapAttacks: 1 }), [target()], forceful))[0].number.modifier, 7);
+});
+
 //--- The multiple attack penalty ---
 
 test("formatAction: the first attack of a turn takes no penalty but arms the next one", () => {

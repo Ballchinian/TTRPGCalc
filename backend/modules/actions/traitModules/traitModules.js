@@ -1,6 +1,16 @@
 import { DAMAGE_TYPES, ELEMENTAL_DAMAGE_TYPES } from "../../../data/damageTypes.js";
 import { RANGED_GROUPS } from "../../../data/weaponGroups.js";
 
+//Grip options for two-hand, matched by value when the trait resolves
+const ONE_HANDED = "One hand";
+const TWO_HANDED = "Two hands";
+
+//"d8" -> 8, for the die-valued traits. null for anything that is not a die string.
+const dieFaces = (die) => {
+    const faces = Number(String(die ?? "").replace(/^d/i, ""));
+    return Number.isFinite(faces) && faces > 0 ? faces : null;
+};
+
 export const traitModules = {
     attack: {
         label: "Attack",
@@ -124,32 +134,49 @@ export const traitModules = {
         //profileDefaults.critThreshold = 20 is the authoritative fallback: only override when a value was stored
         resolve: (profile, data) => { if (data?.threshold != null) profile.critThreshold = data.threshold; },
     },
-    //Die-valued weapon traits. PF2e writes these as a die size (e.g. "deadly d8"); the editor must prompt
-    //for that die. They're inert here (no resolve effect - crit-damage maths isn't modelled yet) but carry
-    //their die in trait.data so it's stored and shown, and so future mechanics can read it.
+    //Die-valued weapon traits. PF2e writes these as a die size (e.g. "deadly d8"); the editor prompts
+    //for that die and stores it in trait.data. The three that resolve are read in formatAction.
     deadly: {
         label: "Deadly",
         render: { fields: [{ key: "die", type: "select", label: "Deadly Die", options: ["d6", "d8", "d10", "d12"] }] },
-        effects: {},
-        resolve: () => {},
+        effects: { deadly: true },
+        resolve: (profile, data) => { profile.deadlyDie = dieFaces(data?.die) ?? profile.deadlyDie; },
     },
     fatal: {
         label: "Fatal",
         render: { fields: [{ key: "die", type: "select", label: "Fatal Die", options: ["d8", "d10", "d12"] }] },
-        effects: {},
-        resolve: () => {},
+        effects: { fatal: true },
+        resolve: (profile, data) => { profile.fatalDie = dieFaces(data?.die) ?? profile.fatalDie; },
     },
+    //Fatal only while wielded in two hands, which nothing here tracks: kept inert rather than
+    //charging a one-handed shot for it.
     "fatal-aim": {
         label: "Fatal Aim",
         render: { fields: [{ key: "die", type: "select", label: "Fatal Die", options: ["d8", "d10", "d12"] }] },
         effects: {},
         resolve: () => {},
     },
+    /*
+        PF2e picks the grip per Strike. There is no wielding state here, so the grip is stored on
+        the weapon: build a second entry for the other hand rather than expecting to switch.
+    */
     "two-hand": {
         label: "Two-Hand",
-        render: { fields: [{ key: "die", type: "select", label: "Two-Handed Die", options: ["d6", "d8", "d10", "d12"] }] },
+        render: { fields: [
+            { key: "die", type: "select", label: "Two-Handed Die", options: ["d6", "d8", "d10", "d12"] },
+            { key: "wielded", type: "select", label: "Wielded", options: [ONE_HANDED, TWO_HANDED] },
+        ]},
         effects: {},
-        resolve: () => {},
+        resolve: (profile, data) => {
+            if (data?.wielded === TWO_HANDED) profile.twoHandDie = dieFaces(data?.die) ?? profile.twoHandDie;
+        },
+    },
+    //Momentum: the damage bonus grows with each Strike of the turn, counted in formatAction
+    forceful: {
+        label: "Forceful",
+        render: null,
+        effects: { forceful: true },
+        resolve: (profile) => { profile.forceful = true; },
     },
     jousting: {
         label: "Jousting",
@@ -160,7 +187,7 @@ export const traitModules = {
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, incapacitation: false, fortune: false, misfortune: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, forceful: false, deadlyDie: null, fatalDie: null, twoHandDie: null, incapacitation: false, fortune: false, misfortune: false };
 
 /*
     The weapon group is the second half of the melee/ranged question: every class-feature filter

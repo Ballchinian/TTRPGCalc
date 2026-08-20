@@ -209,6 +209,76 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
         };
     }
 
+    /*
+        The weapon's own damage dice, as opposed to a crit-spec effect, a class rider or an elemental
+        rider bolted on later. The die-size and per-die traits below all read and rewrite these.
+    */
+    const isWeaponDamage = e => e.type === "damage" && !e._critSpec && !e._classRider && e.category !== "persistent";
+
+    //Rewrites the weapon's own damage effects in the named outcomes, leaving every other effect alone
+    function patchWeaponDamage(mod, outcomeKeys, patch) {
+        return {
+            ...mod,
+            outcomes: Object.fromEntries(
+                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
+                    key,
+                    outcomeKeys.includes(key)
+                        ? { ...outcome, effects: (outcome?.effects ?? []).map(e => isWeaponDamage(e) ? patch(e) : e) }
+                        : outcome,
+                ])
+            ),
+        };
+    }
+
+    //two-hand: the listed die replaces the weapon's own while it is wielded in two hands
+    function withTwoHand(mod, twoHandDie) {
+        if (!twoHandDie || module.category !== "weapon") return mod;
+        return patchWeaponDamage(mod, OUTCOME_KEYS, e => ({ ...e, number: { ...e.number, diceRolled: twoHandDie } }));
+    }
+
+    /*
+        fatal: on a critical hit the weapon's damage die becomes the fatal die and one more die of
+        that size joins the roll. Nothing in the trait exempts it from the doubling, so it rides the
+        criticalSuccess multiplier already on the effect, unlike deadly below.
+    */
+    function withFatal(mod, fatalDie) {
+        if (!fatalDie || module.category !== "weapon") return mod;
+        return patchWeaponDamage(mod, ["criticalSuccess"], e => ({
+            ...e, number: { ...e.number, diceRolled: fatalDie, numRolled: (e.number?.numRolled ?? 0) + 1 },
+        }));
+    }
+
+    /*
+        deadly: a critical hit adds a die of the listed size, rolled after the doubling, so it carries
+        its own multiplier of 1 rather than the outcome's 2. A greater striking rune makes it two of
+        those dice and a major striking rune three; a plain striking rune leaves it at one.
+    */
+    function withDeadly(mod, deadlyDie) {
+        if (!deadlyDie || module.category !== "weapon") return mod;
+        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
+        if (!primary) return mod;
+        const numRolled = Math.max(1, module.striking || 0);
+        const deadlyEffect = {
+            type: "damage", damageType: primary.damageType, multiplier: 1,
+            number: { numRolled, diceRolled: deadlyDie, modifier: 0 },
+        };
+        const crit = mod.outcomes?.criticalSuccess ?? { effects: [] };
+        return { ...mod, outcomes: { ...mod.outcomes, criticalSuccess: { ...crit, effects: [...(crit.effects ?? []), deadlyEffect] } } };
+    }
+
+    /*
+        forceful: a circumstance bonus to damage equal to the weapon's damage dice on the second
+        Strike of a turn, and double that on the third and after. Counted after the striking rune,
+        because its dice count towards the bonus.
+    */
+    function withForceful(mod, forceful, mapIndex) {
+        if (!forceful || module.category !== "weapon" || mapIndex < 1) return mod;
+        const perDie = mapIndex === 1 ? 1 : 2;
+        return patchWeaponDamage(mod, OUTCOME_KEYS, e => ({
+            ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + perDie * (e.number?.numRolled ?? 0) },
+        }));
+    }
+
     //Append an elemental damage effect to every outcome; multiplier=null so the
     //outcome multiplier table (2* crit, 1* hit, 0* miss) applies automatically
     function withElementalDamage(mod, elementalDamage) {
@@ -238,13 +308,19 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, twoHandDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
             //null when neither applies, or when both do: PF2e has them cancel rather than stack
             const rollAdjust = rollAdjustment({ fortune, misfortune });
             const strMod = module.category === "weapon"
                 ? strToDamage(getStat(activeActor.stats, "str") ?? 0, { ranged, thrown, propulsive })
                 : 0;
-            const effectiveModule = withElementalDamage(withStriking(withStrMod(strMod)), elementalDamage);
+            //Grip first, so the striking rune and the crit traits all read the die the Strike uses
+            const withDice = withTwoHand(withStriking(withStrMod(strMod)), twoHandDie);
+            const withCritTraits = withDeadly(withFatal(withDice, fatalDie), deadlyDie);
+            const effectiveModule = withElementalDamage(
+                withForceful(withCritTraits, forceful, activeActor.mapAttacks ?? 0),
+                elementalDamage,
+            );
             let targetValueList = buildTargetList(check, reverseOutcome, finesse, ranged);
             let newMapAttacks = null;
             if (countsAsAttack) {
