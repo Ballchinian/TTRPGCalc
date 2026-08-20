@@ -11,6 +11,9 @@ import { useGameDataStore } from './gameDataStore';
 //Actions a creature refreshes with each round before quickened, slowed and stunned adjust it
 const BASE_ACTIONS = 3;
 
+//PF2e initiative tie-break: a foe tied with a PC acts first, so foes sort ahead of heroes
+const sideOrder = (entry) => (entry.side === "foe" ? 0 : 1);
+
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
     ownerUserID: null,
@@ -251,9 +254,13 @@ export const useBattleStore = create(
 
             //Initiative
 
-            //Builds the turn order from the current parties. mode "avg" sorts by raw Perception; "luck"
-            //rolls d20+Perception for each. ("choose" is driven by the tracker UI via setInitiativeOrder.)
-            //Ties break on higher Perception, then a coin flip - mirroring PF2e's "higher modifier wins".
+            /*
+                Builds the turn order from the current parties. mode "avg" sorts by raw Perception;
+                "luck" rolls d20+Perception for each. ("choose" is driven by the tracker UI via
+                setInitiativeOrder.) PF2e breaks a tie by side: a foe tied with a PC goes first, and
+                tied creatures on the same side choose their order among themselves, which the sort
+                leaves to the party list's own order rather than inventing one.
+            */
             rollInitiative: (mode) => set(state => {
                 const everyone = [...state.parties.heroes, ...state.parties.foes];
                 if (everyone.length === 0) return {};
@@ -263,7 +270,8 @@ export const useBattleStore = create(
                     const total = mode === "luck" ? roll + perception : perception;
                     return { side: c.side, id: c.id, sourceID: c.sourceID, name: c.name, perception, roll, total };
                 });
-                entries.sort((a, b) => (b.total - a.total) || (b.perception - a.perception) || (Math.random() - 0.5));
+                //Stable sort: same total and same side keeps the party order, for the players to rearrange
+                entries.sort((a, b) => (b.total - a.total) || sideOrder(a) - sideOrder(b));
                 const first = entries[0];
                 return {
                     initiative: { order: entries, turnIndex: 0 },

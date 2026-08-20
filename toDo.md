@@ -178,7 +178,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
 
 ## 3. Small corrections
 
-- [ ] **Initiative ties are broken by the PF1e rule.** frontend/src/store/battleStore.js sorts ties on
+- [x] **Initiative ties are broken by the PF1e rule.** frontend/src/store/battleStore.js sorts ties on
       the higher Perception modifier and the comment claims that mirrors PF2e. PF2e has no such rule:
       a foe tied with a PC goes first, and tied PCs choose their order among themselves. Either
       implement the side-based tie-break or correct the comment to say it is a house rule.
