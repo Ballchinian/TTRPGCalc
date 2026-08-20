@@ -167,6 +167,13 @@ test("formatAction: a ranged weapon always uses Dexterity, even when Strength is
     assert.equal(first("avg", actor(), [target()], bow).rollModifier.value, 9);
 });
 
+test("formatAction: a weapon in a ranged group is ranged whether or not it carries the trait", () => {
+    //The class-feature filters read the group, so a hand-built bow with no trait has to agree with them
+    const bow = weapon({ name: "Shortbow", group: "bow" });
+    assert.equal(first("avg", actor(), [target()], bow).rollModifier.value, 9, "rolls Dexterity");
+    assert.equal(first("avg", actor(), [target()], bow).effects.find(e => e.type === "damage").number.modifier, 0);
+});
+
 //--- The multiple attack penalty ---
 
 test("formatAction: the first attack of a turn takes no penalty but arms the next one", () => {
@@ -251,6 +258,19 @@ test("formatAction: a ranged weapon gets no ability modifier to damage", () => {
     const bow = weapon({ traits: [{ name: "attack" }, { name: "ranged" }] });
     const dmg = first("avg", actor(), [target()], bow).effects.find(e => e.type === "damage");
     assert.equal(dmg.number.modifier, 0);
+});
+
+test("formatAction: a thrown weapon adds Strength to damage even though the Strike is ranged", () => {
+    const dagger = weapon({ name: "Dagger", traits: [{ name: "attack" }, { name: "ranged" }, { name: "thrown" }] });
+    assert.equal(first("avg", actor(), [target()], dagger).effects.find(e => e.type === "damage").number.modifier, 4);
+});
+
+test("formatAction: propulsive adds half a positive Strength modifier and all of a negative one", () => {
+    const sling = weapon({ name: "Sling", group: "sling", traits: [{ name: "attack" }, { name: "propulsive" }] });
+    assert.equal(first("avg", actor(), [target()], sling).effects.find(e => e.type === "damage").number.modifier, 2);
+    const weak = actor();
+    weak.stats.attributes.str = -3;
+    assert.equal(first("avg", weak, [target()], sling).effects.find(e => e.type === "damage").number.modifier, -3);
 });
 
 test("formatAction: a melee weapon leaves its persistent rider without the Strength modifier", () => {

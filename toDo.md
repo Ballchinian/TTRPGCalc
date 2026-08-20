@@ -130,7 +130,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       crit spec injection after striking, or have the pick factory in backend/data/critSpecDefs.js:32
       add `dbAction.striking` to the die count. The axe spec passes `weaponDice` from the frontend and
       wants the same check.
-- [ ] **Melee versus ranged has two sources of truth.**
+- [x] **Melee versus ranged has two sources of truth.**
       backend/modules/resolveActionHelper/formatAction.js:230-236 decides Strength-to-damage and
       strHit-versus-dexHit from the `ranged` trait on the action, while every class-feature filter
       decides the same question from `RANGED_GROUPS` on the weapon group

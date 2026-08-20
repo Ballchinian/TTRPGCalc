@@ -1,4 +1,5 @@
 import { DAMAGE_TYPES, ELEMENTAL_DAMAGE_TYPES } from "../../../data/damageTypes.js";
+import { RANGED_GROUPS } from "../../../data/weaponGroups.js";
 
 export const traitModules = {
     attack: {
@@ -24,6 +25,19 @@ export const traitModules = {
         render: null,
         effects: { ranged: true },
         resolve: (profile) => { profile.ranged = true; },
+    },
+    //Both change how much Strength reaches a ranged weapon's damage: thrown all of it, propulsive half
+    thrown: {
+        label: "Thrown",
+        render: null,
+        effects: { thrown: true },
+        resolve: (profile) => { profile.thrown = true; },
+    },
+    propulsive: {
+        label: "Propulsive",
+        render: null,
+        effects: { propulsive: true },
+        resolve: (profile) => { profile.propulsive = true; },
     },
     heavy: {
         label: "Heavy",
@@ -146,10 +160,16 @@ export const traitModules = {
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, incapacitation: false, fortune: false, misfortune: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, incapacitation: false, fortune: false, misfortune: false };
 
-export const buildTraitProfile = (traits = []) => {
+/*
+    The weapon group is the second half of the melee/ranged question: every class-feature filter
+    reads RANGED_GROUPS, so a hand-built bow with no ranged trait would otherwise take Strength to
+    its damage and roll strHit here while Rage correctly declined to apply to it.
+*/
+export const buildTraitProfile = (traits = [], group = "") => {
     const profile = { ...profileDefaults };
     traits.forEach(t => traitModules[t.name]?.resolve?.(profile, t.data));
+    if (RANGED_GROUPS.has(group)) profile.ranged = true;
     return profile;
 };

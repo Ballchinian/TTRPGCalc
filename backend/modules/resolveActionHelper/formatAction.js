@@ -23,6 +23,17 @@ const MAX_MAP_ATTACKS = 2;
 //Faces on a standard die roll
 const D20_FACES = 20;
 
+/*
+    How much of a Strength modifier reaches a weapon's damage. Melee takes all of it, thrown takes
+    all of it on a ranged Strike, propulsive takes half of a positive modifier but the whole of a
+    negative one, and every other ranged weapon takes none.
+*/
+function strToDamage(strMod, { ranged, thrown, propulsive }) {
+    if (!ranged || thrown) return strMod;
+    if (propulsive) return strMod >= 0 ? Math.floor(strMod / 2) : strMod;
+    return 0;
+}
+
 export const formatAction = (diceMode, activeActor, targetCharacters, action) => {
     //Global actions are looked up by name string; DB actions (weapons/spells) are passed as the full object
     const module = actionModules[action.actionData] ?? action.actionData;
@@ -227,11 +238,12 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
             //null when neither applies, or when both do: PF2e has them cancel rather than stack
             const rollAdjust = rollAdjustment({ fortune, misfortune });
-            //Melee weapons add STR mod to damage; ranged get no ability modifier to damage
-            const strMod = (!ranged && module.category === "weapon") ? (getStat(activeActor.stats, "str") ?? 0) : 0;
+            const strMod = module.category === "weapon"
+                ? strToDamage(getStat(activeActor.stats, "str") ?? 0, { ranged, thrown, propulsive })
+                : 0;
             const effectiveModule = withElementalDamage(withStriking(withStrMod(strMod)), elementalDamage);
             let targetValueList = buildTargetList(check, reverseOutcome, finesse, ranged);
             let newMapAttacks = null;
