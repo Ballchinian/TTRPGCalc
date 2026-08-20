@@ -101,6 +101,14 @@ test("injectStrikeAugments: a condition with no damage stored adds nothing", () 
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), raging, [targetChar()]), "success"), []);
 });
 
+test("injectStrikeAugments: Arcane Cascade is melee-only and deals force, not the weapon's type", () => {
+    const magus = actor({ effects: [{ slug: "arcane-cascade", value: 1 }] });
+    const cascade = riderFrom(injectStrikeAugments(rapier(), magus, [targetChar()]), "success", "arcane-cascade");
+    //A resistance to piercing must not also blunt the stance damage
+    assert.equal(cascade.damageType, "force");
+    assert.deepEqual(ridersOn(injectStrikeAugments(longbow(), magus, [targetChar()]), "success"), []);
+});
+
 test("injectStrikeAugments: Courageous Anthem adds its flat point to any Strike", () => {
     const inspired = actor({ effects: [{ slug: "inspired-courage", value: 1 }] });
     const rider = riderFrom(injectStrikeAugments(greatsword(), inspired, [targetChar()]), "success", "inspired-courage");

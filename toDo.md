@@ -88,7 +88,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       spell is two actions; applies clumsy 1 on a failure and clumsy 2 on a critical failure where
       PF2e is clumsy 2 on any failed save; omits the 1 persistent electricity damage a failed save
       also deals; and never sets `basicSave`, so the log does not label it as one.
-- [ ] **Arcane Cascade hits ranged Strikes with the wrong damage type.**
+- [x] **Arcane Cascade hits ranged Strikes with the wrong damage type.**
       backend/modules/effects/arcaneCascade.js:10 uses `filter: "allStrikes"`, but PF2e restricts the
       stance's extra damage to melee Strikes, so it should be `[{ melee: true }]`. The damage is also
       force by default (or the damage type of the caster's most recent spell), not the weapon's
