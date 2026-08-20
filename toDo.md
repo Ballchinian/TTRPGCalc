@@ -157,7 +157,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       before the outcome multiplier. `two-hand` (a larger damage die while wielded in two hands) and
       `forceful` (+1 damage per weapon die on the second Strike of a turn, +2 on the third) are inert
       in the same way.
-- [ ] **Devise a Stratagem models only the damage.**
+- [x] **Devise a Stratagem models only the damage.**
       backend/modules/classFeatures/featureActions/deviseAStratagem.js applies the Strategic Strike
       dice and nothing else. The defining mechanic is absent: roll the d20 before the Strike and use
       that result for the attack roll, substituting Intelligence for Strength or Dexterity. Also

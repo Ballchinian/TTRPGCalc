@@ -36,13 +36,14 @@ const buildClassConfig = (featureId, stored = {}) => {
 //Human-readable overrides for stats whose names don't read well from camelCase
 const STAT_LABELS = {
     ac: "AC", dc: "Spell DC", health: "Health",
-    str: "STR Mod", strHit: "STR Hit", dexHit: "DEX Hit",
+    str: "STR Mod", strHit: "STR Hit", dexHit: "DEX Hit", intHit: "INT Hit",
 };
 
 const STAT_TOOLTIPS = {
     str: "Your Strength modifier (e.g. enter 3 for +3). Automatically added to melee weapon damage rolls. Does not affect attack rolls, enter your full melee attack bonus in STR Hit.",
     strHit: "Your total melee attack bonus, compared against the target's AC. Enter the final value already including proficiency, level, and your STR modifier. This simulator does not compute it for you.",
     dexHit: "Your total ranged attack bonus, compared against the target's AC. Also used for finesse weapons when higher than STR Hit. Enter the final value including all bonuses.",
+    intHit: "Investigators only: your attack bonus with Intelligence substituted in, used on a Strike after Devise a Stratagem. Leave at 0 if you never substitute it.",
 };
 
 //The form keeps stats flat for simple inputs; the stored model is namespaced (Foundry-aligned:
@@ -50,7 +51,7 @@ const STAT_TOOLTIPS = {
 const toNamespacedStats = (flat) => {
     const { perception = 0, ...skills } = flat.skills ?? {};
     return {
-        attributes: { ac: flat.ac, dc: flat.dc, hp: flat.health, str: flat.str, strHit: flat.strHit, dexHit: flat.dexHit, resilient: flat.resilient ?? 0 },
+        attributes: { ac: flat.ac, dc: flat.dc, hp: flat.health, str: flat.str, strHit: flat.strHit, dexHit: flat.dexHit, intHit: flat.intHit ?? 0, resilient: flat.resilient ?? 0 },
         saves: { fortitude: flat.fortitude, reflex: flat.reflex, will: flat.will },
         perception,
         skills,
@@ -60,7 +61,7 @@ const fromNamespacedStats = (stats) => {
     const a = stats?.attributes ?? {};
     const s = stats?.saves ?? {};
     return {
-        ac: a.ac ?? 0, dc: a.dc ?? 0, str: a.str ?? 0, strHit: a.strHit ?? 0, dexHit: a.dexHit ?? 0,
+        ac: a.ac ?? 0, dc: a.dc ?? 0, str: a.str ?? 0, strHit: a.strHit ?? 0, dexHit: a.dexHit ?? 0, intHit: a.intHit ?? 0,
         health: a.hp ?? 0, resilient: a.resilient ?? 0,
         fortitude: s.fortitude ?? 0, reflex: s.reflex ?? 0, will: s.will ?? 0,
         skills: { perception: stats?.perception ?? 0, ...(stats?.skills ?? {}) },
@@ -70,7 +71,7 @@ const fromNamespacedStats = (stats) => {
 //Form's default flat stats - extracted so the unmount auto-save can rebuild the "loaded" snapshot
 //through the exact same merge the form uses, making an unchanged character compare equal.
 const DEFAULT_CHARACTER_STATS = {
-    ac: 0, dc: 0, str: 0, strHit: 0, dexHit: 0, health: 0, resilient: 0, reflex: 0, fortitude: 0, will: 0,
+    ac: 0, dc: 0, str: 0, strHit: 0, dexHit: 0, intHit: 0, health: 0, resilient: 0, reflex: 0, fortitude: 0, will: 0,
     skills: {
         perception: 0, acrobatics: 0, athletics: 0, arcana: 0, crafting: 0, deception: 0, diplomacy: 0,
         intimidation: 0, medicine: 0, nature: 0, occultism: 0, performance: 0, religion: 0, society: 0,
@@ -602,6 +603,7 @@ function CharacterDesign() {
                                 {renderStatForms("str")}
                                 {renderStatForms("strHit")}
                                 {renderStatForms("dexHit")}
+                                {renderStatForms("intHit")}
                                 {renderStatForms("dc")}
                             </CardBody>
                         </Card>

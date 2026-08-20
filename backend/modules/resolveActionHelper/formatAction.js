@@ -14,6 +14,9 @@ const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 //Stats stored as full DCs (no +10 conversion needed); everything else is a raw modifier
 const FULL_DC_STATS = new Set(["ac", "dc"]);
 
+//The weapon attack modifiers a condition may substitute another stat for
+const ATTACK_STATS = new Set(["strHit", "dexHit"]);
+
 //PF2e: raw modifiers are added to 10 to produce a DC for comparison
 const MODIFIER_TO_DC_OFFSET = 10;
 
@@ -60,6 +63,17 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             //Ranged: always use dexHit; Finesse: use dexHit if it beats strHit
             if (ranged && effectiveModStat === "strHit") modValue = getStat(modOwner.stats, "dexHit") ?? modValue;
             else if (finesse && effectiveModStat === "strHit") modValue = Math.max(modValue, getStat(modOwner.stats, "dexHit") ?? 0);
+            /*
+                Devise a Stratagem substitutes Intelligence for Strength or Dexterity, which the
+                sheet stores as its own finished attack bonus. The substitution is the investigator's
+                to make, so it is taken only when it beats the stat the Strike would have rolled.
+            */
+            const substitute = !reverseOutcome ? module.attackStatOverride : null;
+            let rollSubstituted = false;
+            if (substitute && ATTACK_STATS.has(effectiveModStat)) {
+                const substituteValue = getStat(modOwner.stats, substitute) ?? 0;
+                if (substituteValue > modValue) { modValue = substituteValue; rollSubstituted = true; }
+            }
             //Spell attacks roll the spell attack modifier (= spell DC - 10), not a weapon/ability stat.
             //Derived from category + AC target so it also fixes older spells saved with actorStat "toHit".
             const isSpellAttack = !reverseOutcome && check.targetStat === "ac"
@@ -68,7 +82,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             //Weapon potency rune adds to the attack roll (attacks only - never a reversed save roll)
             const potency = (!reverseOutcome && module.category === "weapon") ? (module.potency || 0) : 0;
             if (potency) modValue += potency;
-            const rollName = isSpellAttack ? "spellAttack" : effectiveModStat;
+            const rollName = isSpellAttack ? "spellAttack" : (rollSubstituted ? substitute : effectiveModStat);
             //Spell-attack bonuses are applied to the dc stat, so read its breakdown for the tooltip
             const rollBreakdown = (isSpellAttack ? modOwner._breakdown?.dc : modOwner._breakdown?.[rollName]) ?? [];
             return {
@@ -107,7 +121,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             if (diceMode === "luck") {
                 //Fortune and misfortune roll a second d20; both are kept so the log can show what was passed over
                 const diceRolls = Array.from({ length: rollCount(rollAdjust) }, () => Math.floor(Math.random() * D20_FACES) + 1);
-                const diceResult = keptRoll(rollAdjust, diceRolls);
+                //Devise a Stratagem rolled its d20 in advance; that result is the Strike's attack roll
+                const preRolled = effectiveMod.attackRollOverride;
+                const diceResult = preRolled ? preRolled : keptRoll(rollAdjust, diceRolls);
                 const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift);
                 //outcomeKey is roller's POV: for saves that's target's POV (criticalFailure = target failed badly = max dmg)
                 //For saves: use save multiplier table. For non-save: fall back to stored multiplier or table value.
@@ -167,7 +183,15 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
     const resolveAutomaticAction = (module) => {
         //module.effects for global actions (e.g. Stand), module.outcomes.success spells
-        const effects = module.effects ?? module.outcomes?.success?.effects ?? [];
+        const raw = module.effects ?? module.outcomes?.success?.effects ?? [];
+        /*
+            An effect that pre-rolls its attack (Devise a Stratagem) rolls the d20 here and stores it
+            on the condition, so the Strike it buys reads that number instead of rolling again. Only
+            luck mode has a die to roll: avg reports the whole distribution and choose picks an outcome.
+        */
+        const effects = raw.map(e => (e.preRollAttack && diceMode === "luck")
+            ? { ...e, carry: { preRolledAttack: Math.floor(Math.random() * D20_FACES) + 1 } }
+            : e);
         //Self-target actions have no selected targets; fall back to a synthetic active-actor entry
         const targets = targetCharacters.length > 0 ? targetCharacters : [activeActor];
         return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName, ...(castRank !== null && { castRank }) }));

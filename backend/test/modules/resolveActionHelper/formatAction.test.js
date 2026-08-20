@@ -245,6 +245,42 @@ test("formatAction: forceful counts the striking rune's dice in its bonus", () =
     assert.equal(weaponDmg(first("avg", actor({ mapAttacks: 1 }), [target()], forceful))[0].number.modifier, 7);
 });
 
+//--- An attack roll a condition has changed ---
+
+test("formatAction: a substituted attack stat is used when it beats the one the Strike would roll", () => {
+    //actor(): strHit 14, dexHit 9. An investigator's INT Hit of 16 is the better roll
+    const clever = actor();
+    clever.stats.attributes.intHit = 16;
+    const devisedStrike = weapon({ attackStatOverride: "intHit" });
+    const entry = first("avg", clever, [target()], devisedStrike);
+    assert.equal(entry.rollModifier.value, 16);
+    assert.equal(entry.rollModifier.name, "intHit", "and the log says which stat was rolled");
+});
+
+test("formatAction: the substitution is declined when it would be the worse roll", () => {
+    //The investigator chooses whether to substitute, so a worse Intelligence is simply not used
+    const entry = first("avg", actor({ stats: { ...actor().stats, attributes: { ...actor().stats.attributes, intHit: 5 } } }), [target()], weapon({ attackStatOverride: "intHit" }));
+    assert.equal(entry.rollModifier.value, 14);
+    assert.equal(entry.rollModifier.name, "strHit");
+});
+
+test("formatAction: a save never substitutes, because the target is the one rolling", () => {
+    const spell = saveSpell({ attackStatOverride: "intHit" });
+    const clever = actor();
+    clever.stats.attributes.intHit = 30;
+    assert.equal(first("avg", clever, [target()], spell).rollModifier.name, "reflex");
+});
+
+test("formatAction: a pre-rolled d20 is the Strike's roll instead of a fresh one", () => {
+    const devisedStrike = weapon({ attackRollOverride: 3 });
+    //A 3 against AC 22 with +14 is a miss, and it is a miss every single time
+    for (let i = 0; i < 20; i++) {
+        const entry = first("luck", actor(), [target()], devisedStrike);
+        assert.equal(entry.diceResult, 3);
+        assert.equal(entry.outcomeKey, "failure");
+    }
+});
+
 //--- The multiple attack penalty ---
 
 test("formatAction: the first attack of a turn takes no penalty but arms the next one", () => {

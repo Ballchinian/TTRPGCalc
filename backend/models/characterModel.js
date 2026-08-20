@@ -57,6 +57,8 @@ const characterSchema = new mongoose.Schema({
             str: statConstant,
             strHit: statConstant,
             dexHit: statConstant,
+            //Attack bonus when substituting Intelligence (Devise a Stratagem). 0 for everyone else.
+            intHit: statConstant,
             //Resilient rune (0-3): item bonus added to all three saves when the character enters battle.
             //Stored here (no armour concept) and kept separate from base saves so its source stays visible.
             resilient: { type: Number, min: 0, max: 3, default: 0 },

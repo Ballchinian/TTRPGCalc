@@ -208,6 +208,31 @@ test("injectStrikeAugments: a rider with nothing configured is skipped rather th
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [offGuard]), "success"), []);
 });
 
+//--- Devise a Stratagem, which changes the attack roll as well as the damage ---
+
+const devised = (extra = {}) => actor({ effects: [{ slug: "devised", value: 2, ...extra }] });
+
+test("injectStrikeAugments: Strategic Strike needs an agile or finesse weapon", () => {
+    const rider = riderFrom(injectStrikeAugments(rapier(), devised(), [targetChar()]), "success", "devised");
+    assert.deepEqual(rider.number, { numRolled: 2, diceRolled: 6, modifier: 0 });
+    assert.equal(rider.category, "precision");
+    //A greatsword is neither agile nor finesse, so it gets neither the dice nor the substitution
+    const plain = injectStrikeAugments(greatsword(), devised(), [targetChar()]);
+    assert.deepEqual(ridersOn(plain, "success"), []);
+    assert.equal(plain.attackStatOverride, undefined);
+});
+
+test("injectStrikeAugments: a devised Strike offers Intelligence in place of its usual attack stat", () => {
+    assert.equal(injectStrikeAugments(rapier(), devised(), [targetChar()]).attackStatOverride, "intHit");
+});
+
+test("injectStrikeAugments: the d20 rolled when the stratagem was devised rides along", () => {
+    const out = injectStrikeAugments(rapier(), devised({ preRolledAttack: 17 }), [targetChar()]);
+    assert.equal(out.attackRollOverride, 17);
+    //Without one stored (avg and choose never roll a die) the Strike rolls for itself
+    assert.equal(injectStrikeAugments(rapier(), devised(), [targetChar()]).attackRollOverride, undefined);
+});
+
 //--- The chosen rider (Swashbuckler) ---
 
 const swashbuckler = (overrides = {}) => actor({

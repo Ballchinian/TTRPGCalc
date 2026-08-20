@@ -162,6 +162,8 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
                     slug: actionName, value: condLevel, description: mod.description, duration,
                     source: buildConditionSource(actionName, provenance),
                     ...(counteract && { counteract }),
+                    //Anything the action wants kept on the condition itself (a pre-rolled d20)
+                    ...(actionInfo.carry && typeof actionInfo.carry === "object" ? actionInfo.carry : {}),
                 }];
             }
         } else {

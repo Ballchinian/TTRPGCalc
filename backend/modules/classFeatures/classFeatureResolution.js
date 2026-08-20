@@ -191,16 +191,37 @@ function autoRiderAugments(activeActor, targetCharacters, dbAction) {
     return out;
 }
 
+/*
+    What a condition changes about the attack roll itself, rather than about the damage: Devise a
+    Stratagem lets the Strike roll Intelligence in place of Strength or Dexterity, and use the d20
+    rolled when the stratagem was devised. Gated by the same weapon filter as the condition's dice.
+*/
+function attackRollOverrides(activeActor, dbAction) {
+    const out = {};
+    for (const eff of activeActor?.effects ?? []) {
+        const sd = effectModules[eff.slug?.toLowerCase()]?.strikeDamage;
+        if (!sd) continue;
+        if (!sd.substituteAttackStat && !sd.usesPreRolledAttack) continue;
+        if (!weaponMatchesAugmentFilter(sd.filter, dbAction)) continue;
+        if (sd.substituteAttackStat) out.attackStatOverride = sd.substituteAttackStat;
+        if (sd.usesPreRolledAttack && eff.preRolledAttack) out.attackRollOverride = eff.preRolledAttack;
+    }
+    return out;
+}
+
 //Strike-augment pipeline: append always-on bonus damage from the actor's conditions and the feature's
-//autoRiders to a weapon Strike. Runs after injectStrikeRider so a chosen rider and passive augments
-//stack. No-op for non-weapon actions.
+//autoRiders to a weapon Strike, plus anything those conditions change about the attack roll. Runs
+//after injectStrikeRider so a chosen rider and passive augments stack. No-op for non-weapon actions.
 export function injectStrikeAugments(dbAction, activeActor, targetCharacters) {
     if (dbAction?.category !== "weapon") return dbAction;
+    const overrides = attackRollOverrides(activeActor, dbAction);
     const augments = [
         ...conditionStrikeAugments(activeActor, dbAction),
         ...autoRiderAugments(activeActor, targetCharacters, dbAction),
     ];
-    if (augments.length === 0) return dbAction;
+    if (augments.length === 0) {
+        return Object.keys(overrides).length > 0 ? { ...dbAction, ...overrides } : dbAction;
+    }
     const physicalType = dbAction.outcomes?.success?.effects?.find(e => e.type === "damage")?.damageType ?? "untyped";
     let outcomes = { ...dbAction.outcomes };
     for (const aug of augments) {
@@ -209,5 +230,5 @@ export function injectStrikeAugments(dbAction, activeActor, targetCharacters) {
         const damageType = (!aug.damageType || aug.damageType === "same") ? physicalType : aug.damageType;
         outcomes = pushAugment(outcomes, number, { category: aug.category, damageType, source: aug.source, label: aug.label, spends: aug.spends });
     }
-    return { ...dbAction, outcomes };
+    return { ...dbAction, ...overrides, outcomes };
 }
