@@ -5,6 +5,10 @@ import { OFF_GUARD } from '../data/effectNames';
 import { applyDamageToPools } from '../utils/hpPools';
 import { buildConditionSource } from '../utils/conditionSource';
 import { RECAP_TOGGLE_DEFAULTS } from '../data/recapViews';
+import { useGameDataStore } from './gameDataStore';
+
+//Actions a creature refreshes with each round before quickened, slowed and stunned adjust it
+const BASE_ACTIONS = 3;
 
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
@@ -120,6 +124,12 @@ export const useBattleStore = create(
                 //Collected across all characters; accessible by processChar via closure
                 const allFlatCheckResults = [];
 
+                //Which conditions hand out extra actions, read from the effect definitions rather than named here
+                const extraActionsBySlug = {};
+                (useGameDataStore.getState().globalEffects ?? []).forEach(e => {
+                    if (e.extraActions) extraActionsBySlug[e.name.toLowerCase()] = e.extraActions;
+                });
+
                 const processChar = (char) => {
                     //Apply persistent damage first, then handle flat checks and effect cleanup
                     let workChar = char;
@@ -188,13 +198,17 @@ export const useBattleStore = create(
                         ? filteredEffects.filter(e => e.slug !== OFF_GUARD)
                         : filteredEffects;
 
-                    //Start-of-turn action loss from stunned/slowed. PF2e: the two don't stack - 
-                    //lose the higher value, then stunned reduces by the actions lost while slowed persists.
-                    let actionsRemaining = [true, true, true];
+                    /*
+                        Start-of-turn actions. Quickened hands its extra action out before stunned and
+                        slowed take theirs away: the other order leaves a quickened, slowed 1 creature
+                        on two actions rather than the three PF2e gives it.
+                    */
+                    const extraActions = finalEffects.reduce((sum, e) => sum + (extraActionsBySlug[e.slug] ?? 0), 0);
+                    let actionsRemaining = Array(BASE_ACTIONS + extraActions).fill(true);
                     let updatedFinalEffects = finalEffects;
                     const stunnedVal = finalEffects.find(e => e.slug === "stunned")?.value ?? 0;
                     const slowedVal = finalEffects.find(e => e.slug === "slowed")?.value ?? 0;
-                    const actionsLost = Math.min(Math.max(stunnedVal, slowedVal), 3);
+                    const actionsLost = Math.min(Math.max(stunnedVal, slowedVal), actionsRemaining.length);
                     if (actionsLost > 0) {
                         for (let i = 0; i < actionsLost; i++) {
                             const idx = actionsRemaining.lastIndexOf(true);

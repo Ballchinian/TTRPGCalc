@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { effectModules, offGuardEffects } from "../../../modules/effects/effectModules/effectModules.js";
+import STAT_EXPANSIONS from "../../../modules/effects/statExpansions.js";
+import { conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
+
+/*
+    The registry is the app's list of what a caster can actually do to a creature. A condition that is
+    missing cannot be applied at all, and one declared with a stat name nothing expands to is worse:
+    it applies, reads as working, and moves no number.
+*/
+
+//Every formal PF2e condition the simulator claims to cover
+const PF2E_CONDITIONS = [
+    "blinded", "clumsy", "confused", "controlled", "dazzled", "deafened", "doomed", "drained",
+    "dying", "encumbered", "enfeebled", "fascinated", "fleeing", "frightened", "grabbed",
+    "immobilized", "off-guard", "paralyzed", "prone", "quickened", "restrained", "sickened",
+    "slowed", "stunned", "stupefied", "unconscious", "wounded",
+];
+
+test("effectModules: registers every PF2e condition the simulator claims to cover", () => {
+    const missing = PF2E_CONDITIONS.filter(name => !effectModules[name]);
+    assert.deepEqual(missing, []);
+});
+
+test("effectModules: each entry is keyed by its own name", () => {
+    for (const [key, mod] of Object.entries(effectModules)) {
+        assert.equal(mod.name, key, `${key} is registered under a key that is not its name`);
+    }
+});
+
+test("effectModules: every affected stat expands to something, or is a real stat name", () => {
+    //A typo here is silent: resolveEffects writes to a stat nothing reads
+    const realStats = new Set([
+        "ac", "dc", "hp", "str", "strHit", "dexHit", "perception",
+        ...STAT_EXPANSIONS.checks, ...STAT_EXPANSIONS.dcs, ...STAT_EXPANSIONS.skills,
+    ]);
+    for (const [key, mod] of Object.entries(effectModules)) {
+        for (const stat of mod.statModifier?.affectedStats ?? []) {
+            assert.ok(
+                STAT_EXPANSIONS[stat] || realStats.has(stat),
+                `${key} names "${stat}", which is neither an expansion key nor a stat`,
+            );
+        }
+    }
+});
+
+test("effectModules: every condition declares a description and a default duration", () => {
+    for (const [key, mod] of Object.entries(effectModules)) {
+        assert.ok(mod.description?.length > 0, `${key} has no description`);
+        assert.ok(mod.defaultDuration?.type, `${key} has no default duration`);
+    }
+});
+
+test("offGuardEffects: lists the conditions that carry off-guard with them", () => {
+    for (const name of ["confused", "paralyzed", "unconscious", "dying", "prone", "grabbed", "restrained"]) {
+        assert.ok(offGuardEffects.includes(name), `${name} should feed off-guard`);
+    }
+    assert.ok(!offGuardEffects.includes("blinded"), "blinded hides the world from you, it does not expose you");
+});
+
+test("conditionResolution: a mental immunity blocks the mind-affecting conditions", () => {
+    const char = { id: 1, effects: [], immunities: ["mental"], stats: { currentHealth: 50 } };
+    for (const condition of ["stupefied", "confused", "fascinated", "controlled"]) {
+        const [out] = conditionResolution([char], { type: "addCondition", condition, adjustBy: 2 });
+        assert.ok(!out.effects.some(e => e.slug === condition), `${condition} should be blocked by mental immunity`);
+    }
+});
+
+test("conditionResolution: a valued condition is clamped to the level its module allows", () => {
+    const char = { id: 1, effects: [], immunities: [], stats: { currentHealth: 50 } };
+    //dying 4 is death, so nothing can apply dying 6
+    const [dying] = conditionResolution([char], { type: "addCondition", condition: "dying", adjustBy: 6 });
+    assert.equal(dying.effects.find(e => e.slug === "dying").value, 4);
+    //binary conditions hold a level of 1 however hard they are applied
+    const [blinded] = conditionResolution([char], { type: "addCondition", condition: "blinded", adjustBy: 3 });
+    assert.equal(blinded.effects.find(e => e.slug === "blinded").value, 1);
+});

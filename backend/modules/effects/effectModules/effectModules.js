@@ -9,6 +9,23 @@ import fleeing from "../fleeing.js";
 import persistent from "../persistent.js";
 import stunned from "../stunned.js";
 import slowed from "../slowed.js";
+import enfeebled from "../enfeebled.js";
+import stupefied from "../stupefied.js";
+import drained from "../drained.js";
+import sickened from "../sickened.js";
+import dazzled from "../dazzled.js";
+import blinded from "../blinded.js";
+import deafened from "../deafened.js";
+import confused from "../confused.js";
+import paralyzed from "../paralyzed.js";
+import unconscious from "../unconscious.js";
+import dying from "../dying.js";
+import wounded from "../wounded.js";
+import doomed from "../doomed.js";
+import quickened from "../quickened.js";
+import encumbered from "../encumbered.js";
+import controlled from "../controlled.js";
+import fascinated from "../fascinated.js";
 import panache from "../panache.js";
 import rage from "../rage.js";
 import inspiredCourage from "../inspiredCourage.js";
@@ -31,6 +48,23 @@ export const effectModules = {
     persistent,
     stunned,
     slowed,
+    enfeebled,
+    stupefied,
+    drained,
+    sickened,
+    dazzled,
+    blinded,
+    deafened,
+    confused,
+    paralyzed,
+    unconscious,
+    dying,
+    wounded,
+    doomed,
+    quickened,
+    encumbered,
+    controlled,
+    fascinated,
     panache,
     //Class effects/stances (category: "effect"/"stance") - drive Strike augments via injectStrikeAugments
     rage,

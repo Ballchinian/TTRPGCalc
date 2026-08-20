@@ -11,6 +11,8 @@ export const fetchAllEffects = (req, res) => {
         category: effect.category ?? "condition",
         //trait-gated flat check this condition imposes on the afflicted creature's actions (e.g. grabbed -> manipulate DC 5)
         traitFlatCheck: effect.traitFlatCheck ?? null,
+        //extra actions the condition hands out at the start of a turn (quickened)
+        extraActions: effect.extraActions ?? 0,
         description: effect.description ?? "",
     }));
     res.json(effectsForFrontend);

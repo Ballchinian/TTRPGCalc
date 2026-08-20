@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { useBattleStore } from "./battleStore";
+import { useGameDataStore } from "./gameDataStore";
 
 /*
     Ending a round is the only place time passes in the app: persistent damage lands, durations tick,
@@ -287,6 +288,28 @@ describe("actions lost to slowed and stunned", () => {
 
     test("a creature with neither keeps all three actions", () => {
         expect(withCondition([]).actionsRemaining).toEqual([true, true, true]);
+    });
+
+    test("quickened hands out a fourth action", () => {
+        useGameDataStore.setState({ globalEffects: [{ name: "quickened", extraActions: 1 }] });
+        const char = withCondition([{ slug: "quickened", value: 1, duration: { type: "manual" } }]);
+        expect(char.actionsRemaining).toEqual([true, true, true, true]);
+    });
+
+    test("quickened is granted before slowed takes an action away", () => {
+        //The other order leaves this creature on two actions rather than the three PF2e gives it
+        useGameDataStore.setState({ globalEffects: [{ name: "quickened", extraActions: 1 }] });
+        const char = withCondition([
+            { slug: "quickened", value: 1, duration: { type: "manual" } },
+            { slug: "slowed", value: 1, duration: { type: "manual" } },
+        ]);
+        expect(char.actionsRemaining.filter(Boolean)).toHaveLength(3);
+    });
+
+    test("a quickened creature that loses the condition drops back to three", () => {
+        useGameDataStore.setState({ globalEffects: [{ name: "quickened", extraActions: 1 }] });
+        const char = withCondition([{ slug: "quickened", value: 1, duration: { type: "endOfRound" } }]);
+        expect(char.actionsRemaining).toEqual([true, true, true]);
     });
 });
 

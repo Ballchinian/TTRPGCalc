@@ -1,8 +1,9 @@
 //PF2e condition priority: keys cover (supersede) the listed conditions
-//e.g. restrained overrides grabbed and immobilized; grabbed overrides immobilized
+//e.g. restrained overrides grabbed and immobilized; blinded overrides dazzled
 export const CONDITION_COVERS = {
     restrained: ["grabbed", "immobilized"],
     grabbed: ["immobilized"],
+    blinded: ["dazzled"],
 };
 
 //True if a more-severe condition already makes `name` redundant

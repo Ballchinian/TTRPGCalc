@@ -35,6 +35,7 @@ export function getDamageModInfo(rawDamage, damageType, char) {
 const CONDITION_COVERS = {
     restrained: ["grabbed", "immobilized"],
     grabbed: ["immobilized"],
+    blinded: ["dazzled"],
 };
 
 //True if a more severe condition already makes `name` redundant
@@ -54,6 +55,8 @@ const CONDITION_TRAITS = {
     fleeing: ["fear", "emotion", "mental"],
     confused: ["emotion", "mental"],
     stupefied: ["mental"],
+    fascinated: ["emotion", "mental"],
+    controlled: ["mental"],
 };
 
 //True if the creature is immune to a condition (by the condition's slug or a relevant trait)

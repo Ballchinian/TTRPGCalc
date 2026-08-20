@@ -83,9 +83,77 @@ test("applyStatChanges: prone penalises attack rolls but leaves AC to off-guard"
     assert.equal(out.stats.attributes.ac, 20);
 });
 
+test("applyStatChanges: enfeebled reaches the melee damage modifier, not only the checks", () => {
+    //str is what formatAction adds to melee damage, so leaving it out would undersell the debuff
+    const out = applyStatChanges({}, character([cond("enfeebled", 2)]));
+    assert.equal(out.stats.attributes.str, 2);
+    assert.equal(out.stats.attributes.strHit, 10);
+    assert.equal(out.stats.skills.athletics, 7);
+    //Dexterity-based stats are untouched
+    assert.equal(out.stats.attributes.dexHit, 10);
+    assert.equal(out.stats.saves.reflex, 8);
+});
+
+test("applyStatChanges: stupefied reaches the spell DC, and so the spell attack derived from it", () => {
+    const out = applyStatChanges({}, character([cond("stupefied", 3)]));
+    assert.equal(out.stats.attributes.dc, 22);
+    assert.equal(out.stats.saves.will, 9);
+    assert.equal(out.stats.skills.arcana, 1);
+    //Strength- and Dexterity-based rolls are not clouded by it
+    assert.equal(out.stats.attributes.strHit, 12);
+    assert.equal(out.stats.saves.reflex, 8);
+});
+
+test("applyStatChanges: drained lands on Fortitude and nowhere else", () => {
+    const out = applyStatChanges({}, character([cond("drained", 2)]));
+    assert.equal(out.stats.saves.fortitude, 8);
+    assert.equal(out.stats.saves.will, 12);
+    assert.equal(out.stats.attributes.ac, 20);
+});
+
+test("applyStatChanges: sickened penalises every check and DC, the same reach as frightened", () => {
+    const sick = applyStatChanges({}, character([cond("sickened", 2)]));
+    const scared = applyStatChanges({}, character([cond("frightened", 2)]));
+    assert.deepEqual(sick.stats.attributes, scared.stats.attributes);
+    assert.deepEqual(sick.stats.saves, scared.stats.saves);
+    assert.equal(sick.stats.perception, scared.stats.perception);
+});
+
+test("applyStatChanges: unconscious stacks its status penalty on top of the circumstance one from off-guard", () => {
+    //offGuard:true puts off-guard on the creature, so both land on AC at once
+    const out = applyStatChanges({}, character([cond("unconscious", 1), cond("off-guard", 1)]));
+    assert.equal(out.stats.attributes.ac, 14, "-4 status and -2 circumstance");
+    assert.equal(out.stats.saves.reflex, 4);
+    assert.equal(out.stats.perception, 2);
+});
+
+test("applyStatChanges: blinded and deafened do not add up on Perception", () => {
+    //Both are status penalties, so the larger one applies alone
+    const out = applyStatChanges({}, character([cond("blinded", 1), cond("deafened", 1)]));
+    assert.equal(out.stats.perception, 2, "-4 from blinded, not -6");
+});
+
+test("applyStatChanges: encumbered is exactly the clumsy 1 it grants", () => {
+    const enc = applyStatChanges({}, character([cond("encumbered", 1)]));
+    const clumsy1 = applyStatChanges({}, character([cond("clumsy", 1)]));
+    assert.deepEqual(enc.stats.attributes, clumsy1.stats.attributes);
+    assert.deepEqual(enc.stats.saves, clumsy1.stats.saves);
+});
+
+test("applyStatChanges: fascinated reaches Perception and the skills, but not saves or AC", () => {
+    const out = applyStatChanges({}, character([cond("fascinated", 1)]));
+    assert.equal(out.stats.perception, 4);
+    assert.equal(out.stats.skills.stealth, 3);
+    assert.equal(out.stats.saves.will, 12);
+    assert.equal(out.stats.attributes.ac, 20);
+});
+
 test("applyStatChanges: a condition with no stat modifier changes nothing", () => {
-    //slowed, stunned and panache cost actions or gate features, they do not shift a number
-    const out = applyStatChanges({}, character([cond("slowed", 2), cond("stunned", 3), cond("panache", 1)]));
+    //These cost actions, gate features or track a threshold; none of them shifts a number
+    const out = applyStatChanges({}, character([
+        cond("slowed", 2), cond("stunned", 3), cond("panache", 1),
+        cond("wounded", 2), cond("doomed", 1), cond("controlled", 1), cond("quickened", 1),
+    ]));
     assert.deepEqual(out.stats.attributes, character().stats.attributes);
     assert.deepEqual(out.stats.saves, character().stats.saves);
 });

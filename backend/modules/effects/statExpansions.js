@@ -20,6 +20,10 @@ const STAT_EXPANSIONS = {
 
     //Strength-based checks and attack rolls
     strChecks: ["athletics", "strHit"],
+    //The melee damage modifier, which enfeebled penalises alongside the Strength-based checks
+    strDamage: ["str"],
+    //Constitution-based rolls; the character sheet has no Constitution check, so this is the Fortitude save
+    conChecks: ["fortitude"],
     //Dexterity-based checks, saves, attack rolls, and AC
     dexChecks: ["ac", "acrobatics", "stealth", "thievery", "reflex", "dexHit"],
     //Intelligence-based skill checks
