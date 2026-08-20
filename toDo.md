@@ -187,7 +187,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       start of your next turn". No existing duration matches, and `startOfTargetTurn` is keyed to the
       wrong creature. Add a `startOfNextTurn` duration keyed to the applier, or document the overshoot
       on the tooltip.
-- [ ] **Incapacitation for non-spell effects is off by one on odd levels.**
+- [x] **Incapacitation for non-spell effects is off by one on odd levels.**
       backend/modules/actions/incapacitation.js uses `ceil(level / 2)` as a stand-in rank and compares
       `targetLevel > 2 * rank`, so a level 5 actor's ability needs a level 7 target rather than a
       level 6 one. PF2e's rule for a non-spell effect is simply that a creature of higher level than

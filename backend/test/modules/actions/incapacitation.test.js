@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { incapacitationShift, incapacitationRank } from "../../../modules/actions/incapacitation.js";
+import { incapacitationShift, incapacitationCeiling } from "../../../modules/actions/incapacitation.js";
 import successTable from "../../../utility/successTable.js";
 import likelihoodTable from "../../../utility/likelihoodTable.js";
 import { BASIC_SAVE_MULTIPLIER_TABLE } from "../../../data/outcomeDefs.js";
@@ -13,14 +13,21 @@ import { BASIC_SAVE_MULTIPLIER_TABLE } from "../../../data/outcomeDefs.js";
 
 const shift = (overrides) => incapacitationShift({ incapacitation: true, actorLevel: 10, ...overrides });
 
-test("incapacitationRank: a spell is weighed at the rank it was cast at", () => {
-    assert.equal(incapacitationRank(5, 20), 5);
+test("incapacitationCeiling: a spell reaches twice the rank it was cast at", () => {
+    assert.equal(incapacitationCeiling(5, 20), 10);
 });
 
-test("incapacitationRank: an ability with no rank is weighed at half the creature's level", () => {
-    assert.equal(incapacitationRank(null, 9), 5);
-    assert.equal(incapacitationRank(undefined, 1), 1);
-    assert.equal(incapacitationRank(undefined, -1), 1, "a level -1 creature still counts as rank 1");
+test("incapacitationCeiling: an ability with no rank reaches the creature's own level", () => {
+    //Not half of it: PF2e reads the level of a non-spell effect directly, so odd levels do not round
+    assert.equal(incapacitationCeiling(null, 9), 9);
+    assert.equal(incapacitationCeiling(undefined, 1), 1);
+    assert.equal(incapacitationCeiling(undefined, undefined), 1, "an unrecorded level still counts as 1");
+});
+
+test("incapacitationShift: a creature ability bites up to the user's own level", () => {
+    //A level 5 creature's ability works on a level 5 target and is shrugged off by a level 6 one
+    assert.equal(shift({ actorLevel: 5, targetLevel: 5 }), 0);
+    assert.equal(shift({ actorLevel: 5, targetLevel: 6 }), 1);
 });
 
 test("incapacitationShift: a target of more than twice the rank shrugs one degree off", () => {
