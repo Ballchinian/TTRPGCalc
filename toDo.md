@@ -184,22 +184,22 @@ Do these first. Several later items are impossible without them.
 
 ## 5. Simulator usability
 
-- [ ] **Rebuild the left panel.** End Round, Settings, active character, targets, initiative, recap,
+- [x] **Rebuild the left panel.** End Round, Settings, active character, targets, initiative, recap,
       actions and the combat log all share one fixed 260px sticky column
       (frontend/src/components/BattleSimulator/componentsForSimulator/LeftPanel.jsx), and BattleUI is a
       flat `d-flex flex-row` that does not wrap. Nothing here works on a narrow window.
-- [ ] **Cut the clicks per action.** Selecting a target means entering a target mode, clicking cards,
+- [x] **Cut the clicks per action.** Selecting a target means entering a target mode, clicking cards,
       then leaving it. This happens several times per turn. Allow direct target clicking while an
       action is selected, and add keyboard shortcuts for the repeated path.
-- [ ] **Handle large parties.** Character cards are a fixed 230px and wrap loosely; six versus six is
+- [x] **Handle large parties.** Character cards are a fixed 230px and wrap loosely; six versus six is
       unpleasant. Add a compact card mode.
-- [ ] **Split the settings modal.** Dice mode sits next to automation switches, and the interaction
+- [x] **Split the settings modal.** Dice mode sits next to automation switches, and the interaction
       between "Ignore HP changes" and "Cap overkill damage" is explained only in small print. Separate
       "how the maths is done" from "what the app does for me", and state which combination suits
       repeated experiments.
-- [ ] **Rename what users see.** "Turn Commence!", "Niche prompts", "Bravado actions" are internal
+- [x] **Rename what users see.** "Turn Commence!", "Niche prompts", "Bravado actions" are internal
       names on the surface.
-- [ ] **Write empty states.** A fresh simulator, an empty recap and an empty saved battle list all say
+- [x] **Write empty states.** A fresh simulator, an empty recap and an empty saved battle list all say
       nothing about what to do next.
 
 ## 6. Coverage: casters, conditions, classes
