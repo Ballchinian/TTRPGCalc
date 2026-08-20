@@ -171,7 +171,18 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             }
         }
 
-        updateCharacterInList(target.side, target.id, c => applyEffectsToChar(c, effects, recapContext, pendingAction.ignoreHP));
+        /*
+            An outcome can name the actor rather than the target (Feint's critical failure, a Trip
+            that puts the tripper on the floor), so the two are split and each side is resolved
+            against the other: a one-sided condition needs to know who it faces.
+        */
+        const onActor = effects.filter(e => e.target === "activeActor");
+        const onTarget = effects.filter(e => e.target !== "activeActor");
+        updateCharacterInList(target.side, target.id, c => applyEffectsToChar(c, onTarget, recapContext, pendingAction.ignoreHP, recapContext.actorId));
+        if (onActor.length > 0) {
+            updateCharacterInList(recapContext.actorSide, recapContext.actorId, c =>
+                applyEffectsToChar(c, onActor, recapContext, pendingAction.ignoreHP, target.id));
+        }
         spendRidersOnHit(effects, applyKey, recapContext);
 
         //Update that target's log line to show the chosen outcome
@@ -268,8 +279,21 @@ function computeTheoreticalHP(char, effects) {
     return hp;
 }
 
-//Applies a list of pre-resolved effects to a character and returns the updated character
-export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false) {
+//Fields an action pins to the condition it applies, mirroring the resolver's own list
+const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike"];
+
+//What a one-sided condition is aimed at, and anything the action pinned to it. Mirrors
+//conditionResolution: `against: "opponent"` is filled in with the creature on the other side.
+function conditionExtras(effect, opponentId) {
+    const extras = {};
+    if (effect.against === "opponent" && opponentId) extras.against = [opponentId];
+    for (const key of CONDITION_PASSTHROUGH) if (effect[key] != null) extras[key] = effect[key];
+    return extras;
+}
+
+//Applies a list of pre-resolved effects to a character and returns the updated character.
+//opponentId is the creature on the other side of the action, for one-sided conditions.
+export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false, opponentId = null) {
     const { offGuardActions } = useGameDataStore.getState();
     const provenance = provenanceFrom(recapContext);
     let updated = { ...char, stats: { ...char.stats }, effects: [...(char.effects || [])] };
@@ -322,6 +346,7 @@ export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false
                         slug: condName, value: effect.adjustBy || 1,
                         damageType: type, duration,
                         source: buildConditionSource(condName, provenance),
+                        ...conditionExtras(effect, opponentId),
                     }];
                 }
                 return;
@@ -344,6 +369,7 @@ export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false
                 updated.effects = [...updated.effects, {
                     slug: condName, value: effect.adjustBy || 1, duration,
                     source: buildConditionSource(condName, provenance),
+                    ...conditionExtras(effect, opponentId),
                 }];
                 //Sync off-guard sources when conditions that grant off-guard are applied (e.g. prone, grabbed)
                 if (offGuardActions.includes(condName)) {

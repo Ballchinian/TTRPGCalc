@@ -119,6 +119,20 @@ export const healingResolution = (characters, actionInfo) => {
     });
 };
 
+/*
+    A condition aimed at one creature rather than at everyone: Feint leaves the target off-guard to
+    the feinter alone. The action cannot name an id, so it says "opponent" and the creature on the
+    other side of this action is filled in here. Absent means the condition faces the whole room.
+*/
+const oneSidedAgainst = (actionInfo, provenance) =>
+    (actionInfo.against === "opponent" && provenance?.opponentId) ? { against: [provenance.opponentId] } : null;
+
+//Fields an action pins to the condition it applies, kept verbatim so the resolver can read them
+//back off the stored effect later (Feint's off-guard, spent by the attack it was bought for).
+const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike"];
+const pinnedFields = (actionInfo) =>
+    Object.fromEntries(CONDITION_PASSTHROUGH.filter(k => actionInfo[k] != null).map(k => [k, actionInfo[k]]));
+
 //provenance: { actor, round, actionName } stamped onto anything this applies, for recap attribution
 export const conditionResolution = (characters, actionInfo, provenance = {}) => {
     if (!actionInfo.condition || typeof actionInfo.condition !== "string") {
@@ -162,6 +176,8 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
                     slug: actionName, value: condLevel, description: mod.description, duration,
                     source: buildConditionSource(actionName, provenance),
                     ...(counteract && { counteract }),
+                    ...(oneSidedAgainst(actionInfo, provenance) ?? {}),
+                    ...pinnedFields(actionInfo),
                     //Anything the action wants kept on the condition itself (a pre-rolled d20)
                     ...(actionInfo.carry && typeof actionInfo.carry === "object" ? actionInfo.carry : {}),
                 }];

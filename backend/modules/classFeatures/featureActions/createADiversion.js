@@ -7,11 +7,17 @@ export default {
     actionCost: 1,
     traits: [{ name: "mental" }, { name: "manipulate" }],
     check: { actorStat: "deception", targetStat: "perception", reverseOutcome: false },
+    //Hidden sits on the diverter rather than on the observer, which is where the DC 11 flat check
+    //to target them is read from. It ends the moment they act, so remove it by hand after the turn.
     outcomes: {
-        criticalSuccess: { text: "Your diversion works flawlessly.", effects: [] },
-        success: { text: "Your diversion works.", effects: [] },
+        criticalSuccess: { text: "You become hidden to the target.", effects: [
+            { type: "addCondition", condition: "hidden", target: "activeActor", duration: { type: "manual" } },
+        ]},
+        success: { text: "You become hidden to the target.", effects: [
+            { type: "addCondition", condition: "hidden", target: "activeActor", duration: { type: "manual" } },
+        ]},
         failure: { text: "Your diversion fails.", effects: [] },
         criticalFailure: { text: "Your diversion fails badly.", effects: [] },
     },
-    description: "Create a Diversion: a Deception check against observers' Perception DC to become hidden. On a success you gain panache.",
+    description: "Create a Diversion: a Deception check against observers' Perception DC to become hidden. You stay hidden until you use an action with an obvious effect, so remove the hidden effect once you do. On a success you gain panache.",
 };

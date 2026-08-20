@@ -41,6 +41,7 @@ import exploitedVulnerability from "../exploitedVulnerability.js";
 import mutagen from "../mutagen.js";
 import blessedShield from "../blessedShield.js";
 import innerUpheaval from "../innerUpheaval.js";
+import bonMot from "../bonMot.js";
 
 //All registered effect definitions keyed by condition name
 export const effectModules = {
@@ -89,6 +90,7 @@ export const effectModules = {
     mutagen,
     "blessed-shield": blessedShield,
     "inner-upheaval": innerUpheaval,
+    "bon-mot": bonMot,
 };
 
 export const offGuardEffects = Object.values(effectModules)

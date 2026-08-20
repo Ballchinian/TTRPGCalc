@@ -167,7 +167,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       status bonus through a plain `statModifier`, so it applies to every Strike that turn while the
       dice are gated to the first. Both halves should be consumed by the same Strike. The Remaster
       also renamed the spell Inner Upheaval, and the app uses Remaster naming everywhere else.
-- [ ] **Feint, Create a Diversion and Bon Mot apply nothing.** Their outcome blocks are empty and the
+- [x] **Feint, Create a Diversion and Bon Mot apply nothing.** Their outcome blocks are empty and the
       in-file comments acknowledge it. PF2e: Feint success makes the target off-guard against the
       actor's next melee attack (critical success, against all of them until the end of the actor's
       next turn; critical failure, the actor is off-guard against it instead); Create a Diversion

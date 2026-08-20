@@ -26,6 +26,31 @@ const character = (effects = []) => ({
 
 const cond = (slug, value, duration = { type: "manual" }) => ({ slug, value, duration });
 
+//--- One-sided conditions, which face a named creature rather than the room ---
+
+test("applyStatChanges: a one-sided condition only counts against the creature it names", () => {
+    const feinted = character([{ ...cond("off-guard", 1), against: ["feinter"] }]);
+    assert.equal(getStat(applyStatChanges({}, feinted, "feinter").stats, "ac"), 18, "the feinter gets the -2");
+    assert.equal(getStat(applyStatChanges({}, feinted, "someone-else").stats, "ac"), 20, "nobody else does");
+});
+
+test("applyStatChanges: with no opponent to read it against, a one-sided condition applies to nobody", () => {
+    const feinted = character([{ ...cond("off-guard", 1), against: ["feinter"] }]);
+    assert.equal(getStat(applyStatChanges({}, feinted).stats, "ac"), 20);
+});
+
+test("applyStatChanges: a condition that names nobody still faces everyone", () => {
+    assert.equal(getStat(applyStatChanges({}, character([cond("off-guard", 1)]), "anyone").stats, "ac"), 18);
+});
+
+test("applyStatChanges: Bon Mot penalises Perception and Will and leaves the other saves alone", () => {
+    const quipped = applyStatChanges({}, character([cond("bon-mot", 3)]));
+    assert.equal(getStat(quipped.stats, "perception"), 3);
+    assert.equal(getStat(quipped.stats, "will"), 9);
+    assert.equal(getStat(quipped.stats, "reflex"), 8);
+    assert.equal(getStat(quipped.stats, "fortitude"), 10);
+});
+
 //--- Cover, whose degrees do not all reach the same stats ---
 
 test("applyStatChanges: lesser cover is worth a point of AC and nothing else", () => {

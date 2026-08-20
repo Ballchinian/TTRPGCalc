@@ -223,15 +223,36 @@ function conditionsConsumedByStrike(activeActor, dbAction) {
         .map(eff => eff.slug);
 }
 
+/*
+    Conditions on the target that this Strike spends: a Feint buys off-guard against one melee
+    attack, and making that attack ends it whether or not it lands. Only the creature the condition
+    was aimed at spends it.
+*/
+const MELEE_ONLY = [{ melee: true }];
+function targetConditionsConsumedByStrike(activeActor, targetCharacters, dbAction) {
+    if (!weaponMatchesAugmentFilter(MELEE_ONLY, dbAction)) return [];
+    const out = [];
+    for (const char of targetCharacters ?? []) {
+        for (const eff of char.effects ?? []) {
+            if (!eff.consumedByIncomingStrike) continue;
+            if (eff.against && !eff.against.includes(activeActor?.id)) continue;
+            out.push({ targetId: char.id, slug: eff.slug });
+        }
+    }
+    return out;
+}
+
 //Strike-augment pipeline: append always-on bonus damage from the actor's conditions and the feature's
 //autoRiders to a weapon Strike, plus anything those conditions change about the attack roll. Runs
 //after injectStrikeRider so a chosen rider and passive augments stack. No-op for non-weapon actions.
 export function injectStrikeAugments(dbAction, activeActor, targetCharacters) {
     if (dbAction?.category !== "weapon") return dbAction;
     const consumed = conditionsConsumedByStrike(activeActor, dbAction);
+    const consumedOnTargets = targetConditionsConsumedByStrike(activeActor, targetCharacters, dbAction);
     const overrides = {
         ...attackRollOverrides(activeActor, dbAction),
         ...(consumed.length > 0 && { consumesConditions: consumed }),
+        ...(consumedOnTargets.length > 0 && { consumesTargetConditions: consumedOnTargets }),
     };
     const augments = [
         ...conditionStrikeAugments(activeActor, dbAction),

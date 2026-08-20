@@ -72,6 +72,22 @@ const resolve = (mode, a, targets, actionData, options = {}) =>
 
 const hpOf = result => result.updatedTargetCharacters[0].stats.currentHealth;
 
+//--- One-sided conditions through the whole path ---
+
+test("resolveActionHelper: an off-guard aimed at this attacker lowers the AC it rolls against", () => {
+    const feinted = target({ effects: [{ slug: "off-guard", value: 1, against: ["a1"], duration: { type: "manual" } }] });
+    //AC 22 becomes 20 for a1, so a +14 Strike gains two points of expected damage
+    const aimed = resolve("avg", actor(), [feinted], strike());
+    const elsewhere = resolve("avg", actor({ id: "a2" }), [feinted], strike());
+    assert.ok(hpOf(aimed) < hpOf(elsewhere), "the feinter should be hitting more often than a bystander");
+});
+
+test("resolveActionHelper: a Strike spends the off-guard that was bought against it", () => {
+    const feinted = target({ effects: [{ slug: "off-guard", value: 1, against: ["a1"], consumedByIncomingStrike: true, duration: { type: "manual" } }] });
+    const spender = strike({ consumesTargetConditions: [{ targetId: "t1", slug: "off-guard" }] });
+    assert.deepEqual(resolve("avg", actor(), [feinted], spender).updatedTargetCharacters[0].effects, []);
+});
+
 //--- Conditions a Strike consumes outright ---
 
 test("resolveActionHelper: a condition the Strike consumes is gone whether it hit or missed", () => {

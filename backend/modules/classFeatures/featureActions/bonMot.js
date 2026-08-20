@@ -1,5 +1,5 @@
 //Wit swashbuckler bravado action (also a Diplomacy skill feat): a quip vs the target's Will DC.
-//Bravado payoff is panache on a success. (The Perception/Will status penalty is a future condition.)
+//Bravado payoff is panache on a success.
 export default {
     name: "Bon Mot",
     type: "roll",
@@ -7,11 +7,18 @@ export default {
     actionCost: 1,
     traits: [{ name: "auditory" }, { name: "concentrate" }, { name: "emotion" }, { name: "linguistic" }, { name: "mental" }],
     check: { actorStat: "diplomacy", targetStat: "will", reverseOutcome: false },
+    //The penalty is the condition's value, so the two degrees differ only in size
     outcomes: {
-        criticalSuccess: { text: "Your bon mot lands perfectly, rattling the target.", effects: [] },
-        success: { text: "Your bon mot rattles the target.", effects: [] },
+        criticalSuccess: { text: "The target takes -3 status to Perception and Will saves.", effects: [
+            { type: "addCondition", condition: "bon-mot", adjustBy: 3, target: "targetCharacters", duration: { type: "manual" } },
+        ]},
+        success: { text: "The target takes -2 status to Perception and Will saves.", effects: [
+            { type: "addCondition", condition: "bon-mot", adjustBy: 2, target: "targetCharacters", duration: { type: "manual" } },
+        ]},
         failure: { text: "Your bon mot falls flat.", effects: [] },
-        criticalFailure: { text: "Your bon mot rebounds on you.", effects: [] },
+        criticalFailure: { text: "Your bon mot rebounds: you take -2 status to Perception and Will saves.", effects: [
+            { type: "addCondition", condition: "bon-mot", adjustBy: 2, target: "activeActor", duration: { type: "manual" } },
+        ]},
     },
-    description: "Bon Mot: a Diplomacy check against the target's Will DC. On a success you gain panache.",
+    description: "Bon Mot: a Diplomacy check against the target's Will DC, leaving it at -2 status to Perception and Will saves (-3 on a critical success). A critical failure turns the penalty on you. On a success you gain panache.",
 };

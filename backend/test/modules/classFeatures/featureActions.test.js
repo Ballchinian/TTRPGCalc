@@ -55,3 +55,40 @@ test("Dirty Trick: a critical failure puts the trickster on the floor, not the t
     const prone = conditionsOn(featureActions["Dirty Trick"], "criticalFailure").find(e => e.condition === "prone");
     assert.equal(prone?.target, "activeActor");
 });
+
+test("Feint: a landed feint leaves the target off-guard to the feinter alone", () => {
+    const feint = featureActions.Feint;
+    for (const outcome of ["success", "criticalSuccess"]) {
+        const offGuard = conditionsOn(feint, outcome).find(e => e.condition === "off-guard");
+        assert.equal(offGuard?.target, "targetCharacters", `${outcome} should land on the target`);
+        assert.equal(offGuard.against, "opponent", `${outcome} off-guard must not face the whole room`);
+    }
+    //A plain success buys one melee attack; a critical success runs to the end of the next turn
+    assert.equal(conditionsOn(feint, "success")[0].consumedByIncomingStrike, true);
+    assert.equal(conditionsOn(feint, "criticalSuccess")[0].consumedByIncomingStrike, undefined);
+});
+
+test("Feint: a critical failure turns the off-guard on the feinter", () => {
+    const offGuard = conditionsOn(featureActions.Feint, "criticalFailure").find(e => e.condition === "off-guard");
+    assert.equal(offGuard?.target, "activeActor");
+    assert.equal(offGuard.against, "opponent", "and only towards the creature that saw through it");
+});
+
+test("Create a Diversion: a working diversion hides the diverter, not the observer", () => {
+    for (const outcome of ["success", "criticalSuccess"]) {
+        const hidden = conditionsOn(featureActions["Create a Diversion"], outcome).find(e => e.condition === "hidden");
+        assert.equal(hidden?.target, "activeActor", `${outcome} should hide the actor`);
+    }
+    assert.deepEqual(conditionsOn(featureActions["Create a Diversion"], "failure"), []);
+});
+
+test("Bon Mot: the penalty is the condition's value, -2 or -3 on a critical success", () => {
+    const bonMot = featureActions["Bon Mot"];
+    assert.equal(conditionsOn(bonMot, "success")[0].adjustBy, 2);
+    assert.equal(conditionsOn(bonMot, "criticalSuccess")[0].adjustBy, 3);
+    //A critical failure quips at the quipper
+    const rebound = conditionsOn(bonMot, "criticalFailure")[0];
+    assert.equal(rebound.condition, "bon-mot");
+    assert.equal(rebound.target, "activeActor");
+    assert.equal(rebound.adjustBy, 2);
+});

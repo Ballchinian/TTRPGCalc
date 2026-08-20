@@ -24,12 +24,15 @@ const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
 */
 export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, options = {}) => {
 
-    //Step 1: Apply bonuses and effects to the characters
+    //Step 1: Apply bonuses and effects to the characters. Each side is adjusted against the other,
+    //so a one-sided condition (Feint) counts only where it was aimed. The actor's own one-sided
+    //conditions need a single opponent to be read against, which a multi-target action has not got.
+    const soleOpponentId = tempTargetCharacters.length === 1 ? tempTargetCharacters[0].id : null;
     const adjustedTargetCharacters = tempTargetCharacters.map(tempTargetCharacter => {
         const defensiveBonuses = characterDefensiveBonuses[tempTargetCharacter.sourceID] || {};
-        return applyStatChanges(defensiveBonuses, tempTargetCharacter);
+        return applyStatChanges(defensiveBonuses, tempTargetCharacter, tempActiveActor.id);
     });
-    const adjustedActiveActor = applyStatChanges(offensiveBonuses, tempActiveActor);
+    const adjustedActiveActor = applyStatChanges(offensiveBonuses, tempActiveActor, soleOpponentId);
 
     //Step 2: Get the action into a format to resolve
     const { entries: actionInfo, newMapAttacks } = formatAction(diceMode, adjustedActiveActor, adjustedTargetCharacters, action);
@@ -118,10 +121,11 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 case "addCondition":
                 case "removeCondition":
                     if (effect.target === "activeActor") {
-                        [mutableActiveActor] = conditionResolution([mutableActiveActor], effect, provenance);
+                        //The creature on the other side of this action, for a one-sided condition
+                        [mutableActiveActor] = conditionResolution([mutableActiveActor], effect, { ...provenance, opponentId: target.id });
                     } else {
                         if (!affectedChar) break;
-                        [affectedChar] = conditionResolution([affectedChar], effect, provenance);
+                        [affectedChar] = conditionResolution([affectedChar], effect, { ...provenance, opponentId: tempActiveActor.id });
                         updatedChars[target.id] = affectedChar;
                     }
                     break;
@@ -233,6 +237,13 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
             ...mutableActiveActor,
             spentRiders: [...new Set([...(mutableActiveActor.spentRiders ?? []), ...spentThisAction])],
         };
+    }
+
+    //An off-guard bought against this Strike alone is spent by making it (see injectStrikeAugments)
+    for (const { targetId, slug } of action.actionData?.consumesTargetConditions ?? []) {
+        const char = updatedChars[targetId];
+        if (!char) continue;
+        updatedChars[targetId] = { ...char, effects: (char.effects ?? []).filter(e => e.slug !== slug) };
     }
 
     const resolvedTargetCharacters = adjustedTargetCharacters.map(c => updatedChars[c.id]);

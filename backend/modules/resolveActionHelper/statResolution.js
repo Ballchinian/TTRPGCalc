@@ -5,7 +5,7 @@ import { addToStat } from "../../utility/statAccess.js";
 //Builds { statName: { bonusType: { add, subtract, addSource, subtractSource } } },
 //then flattens to { statName: { add, subtract } }
 //Also builds a breakdown map { statName: [{ source, valueChange }] } for tooltip display
-const resolveEffects = (character, newBonuses) => {
+const resolveEffects = (character, newBonuses, opponentId) => {
     const statBonusMap = {};
 
     //From manual bonuses entered on the frontend
@@ -25,6 +25,8 @@ const resolveEffects = (character, newBonuses) => {
     for (const effect of character.effects || []) {
         const statModifier = effectModules[effect.slug?.toLowerCase()]?.statModifier;
         if (!statModifier) continue;
+        //A one-sided condition (Feint's off-guard) only counts against the creature it names
+        if (effect.against && !effect.against.includes(opponentId)) continue;
 
         //Expand any shorthand keys (e.g. "checks", "dexDcs") to real stat names
         const affectedStats = [...new Set(
@@ -83,8 +85,14 @@ function destructureOffensiveBonuses(bonuses) {
     return transformedBonuses;
 }
 
-export default function applyStatChanges(bonuses, character) {
-    const { result, breakdown } = resolveEffects(character, destructureOffensiveBonuses(bonuses));
+/*
+    opponentId is the creature on the other side of this action: the attacker when adjusting a
+    target, the target when adjusting the attacker. One-sided conditions are read against it, and
+    without one they apply to nobody, because a condition held against a named creature is not a
+    condition held against the room.
+*/
+export default function applyStatChanges(bonuses, character, opponentId = null) {
+    const { result, breakdown } = resolveEffects(character, destructureOffensiveBonuses(bonuses), opponentId);
     //Clone the namespaced groups so deltas don't mutate the original character's stats
     const src = character.stats ?? {};
     const stats = {
