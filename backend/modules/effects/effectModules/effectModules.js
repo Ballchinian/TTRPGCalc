@@ -26,6 +26,10 @@ import quickened from "../quickened.js";
 import encumbered from "../encumbered.js";
 import controlled from "../controlled.js";
 import fascinated from "../fascinated.js";
+import concealed from "../concealed.js";
+import hidden from "../hidden.js";
+import undetected from "../undetected.js";
+import cover from "../cover.js";
 import panache from "../panache.js";
 import rage from "../rage.js";
 import inspiredCourage from "../inspiredCourage.js";
@@ -65,6 +69,11 @@ export const effectModules = {
     encumbered,
     controlled,
     fascinated,
+    //Visibility and cover: these gate whoever targets the creature rather than what it can do
+    concealed,
+    hidden,
+    undetected,
+    cover,
     panache,
     //Class effects/stances (category: "effect"/"stance") - drive Strike augments via injectStrikeAugments
     rage,

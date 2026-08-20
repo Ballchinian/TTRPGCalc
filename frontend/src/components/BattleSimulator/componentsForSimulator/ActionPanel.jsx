@@ -6,10 +6,11 @@ import { resolveTurn } from "../../../hooks/useResolveTurn";
 import SearchbarToggle from "../../utility/searchbarToggle";
 import { CRIT_SPEC_DEFS } from "../../../data/critSpecDefs";
 import { getEligibleStrikeRider, getFeatureActions } from "../../../data/classFeatures";
-import { getGatingFlatChecks } from "../../../utils/traitFlatChecks";
+import { getGatingFlatChecks, getTargetFlatChecks } from "../../../utils/traitFlatChecks";
 import { useHotkey } from "../../../hooks/useHotkey";
 import AttackOptionsModal from "./AttackOptionsModal";
 import ManipulateCheckModal from "./ManipulateCheckModal";
+import TargetVisibilityModal from "./TargetVisibilityModal";
 
 const cardStyle = { width: "100%", padding: "10px", height: "auto" };
 const disabledMapStyle = {
@@ -28,6 +29,8 @@ function ActionPanel() {
     const [pendingOptions, setPendingOptions] = useState(null);
     //Pre-action flat checks a condition forces on this action (e.g. grabbed -> manipulate DC 5)
     const [pendingManipulate, setPendingManipulate] = useState(null);
+    //Flat checks the targets force back (concealed DC 5, hidden DC 11) before the action reaches them
+    const [pendingVisibility, setPendingVisibility] = useState(null);
 
     const action = useBattleStore(state => state.action);
     const target = useBattleStore(state => state.target);
@@ -40,6 +43,7 @@ function ActionPanel() {
     const setError = useBattleStore(state => state.setError);
     const setLog = useBattleStore(state => state.setLog);
     const resetTargetMode = useBattleStore(state => state.resetTargetMode);
+    const dropTargets = useBattleStore(state => state.dropTargets);
     const pendingNichePrompts = useBattleStore(state => state.pendingNichePrompts);
     const getLocalActionNames = useBattleStore(state => state.getLocalActionNames);
 
@@ -161,11 +165,46 @@ function ActionPanel() {
         [activeActorLive, action.selectedType, selectedActionTraits, globalEffects]
     );
 
+    //Live targets, since selectedTargetCharacters holds selection-time snapshots of their conditions
+    const liveTargets = useMemo(
+        () => (target.selectedTargetCharacters ?? []).map(t => {
+            const list = t.side === "hero" ? parties.heroes : parties.foes;
+            return list.find(c => c.id === t.id) ?? t;
+        }),
+        [target.selectedTargetCharacters, parties],
+    );
+
+    //Flat checks the targets force back: concealed DC 5, hidden or undetected DC 11
+    const visibilityChecks = useMemo(
+        () => getTargetFlatChecks(liveTargets, globalEffects),
+        [liveTargets, globalEffects],
+    );
+
     //After any pre-action flat check passes, fall through to the attack-options choices or resolve
     const proceedToResolve = useCallback(() => {
         if (versatile || eligibleRider) { setPendingOptions({ versatile, rider: eligibleRider }); return; }
         doResolve();
     }, [versatile, eligibleRider, doResolve]);
+
+    //A target the attack never reached is dropped; with none left there is nothing to resolve
+    const proceedPastVisibility = useCallback((missedIds) => {
+        setPendingVisibility(null);
+        if (missedIds.length === visibilityChecks.length && missedIds.length === liveTargets.length) {
+            const actorName = activeActorLive?.name ?? "Actor";
+            const msg = "Action lost - every target was missed by the concealment flat check.";
+            setLog({ lines: [{ name: `${actorName} -> ${selectedAction}`, body: msg }], mainLine: `${actorName} -> ${selectedAction}: ${msg}` });
+            setError(msg);
+            return;
+        }
+        if (missedIds.length > 0) dropTargets(missedIds);
+        proceedToResolve();
+    }, [visibilityChecks, liveTargets, activeActorLive, selectedAction, setLog, setError, dropTargets, proceedToResolve]);
+
+    //Nothing to roll against the targets, so go straight on
+    const proceedPastGating = useCallback(() => {
+        if (visibilityChecks.length > 0) { setPendingVisibility(visibilityChecks); return; }
+        proceedToResolve();
+    }, [visibilityChecks, proceedToResolve]);
 
     const handleTurnCommence = useCallback(() => {
         const requiresTargets = targetType === "single" || targetType === "aoe";
@@ -175,11 +214,11 @@ function ActionPanel() {
         }
         //A condition may force a flat check that can lose the action before anything else happens
         if (gatingChecks.length > 0) { setPendingManipulate(gatingChecks); return; }
-        proceedToResolve();
-    }, [targetType, target.selectedTargetCharacters, setError, gatingChecks, proceedToResolve]);
+        proceedPastGating();
+    }, [targetType, target.selectedTargetCharacters, setError, gatingChecks, proceedPastGating]);
 
     const canResolve = !resolving && !!target.activeActor && !!selectedAction && pendingNichePrompts.length === 0;
-    useHotkey("Enter", handleTurnCommence, canResolve && !pendingOptions && !pendingManipulate);
+    useHotkey("Enter", handleTurnCommence, canResolve && !pendingOptions && !pendingManipulate && !pendingVisibility);
     useHotkey("a", () => setChoosingAction(true), !choosingAction);
 
     const mapPenalties = [0, mapPenalty, mapPenalty * 2];
@@ -286,7 +325,7 @@ function ActionPanel() {
                 {pendingManipulate && (
                     <ManipulateCheckModal
                         checks={pendingManipulate}
-                        onPass={() => { setPendingManipulate(null); proceedToResolve(); }}
+                        onPass={() => { setPendingManipulate(null); proceedPastGating(); }}
                         onFail={() => {
                             const dc = Math.max(...pendingManipulate.map(c => c.dc));
                             const src = pendingManipulate.map(c => c.source).join(", ");
@@ -297,6 +336,14 @@ function ActionPanel() {
                             setLog({ lines: [{ name: `${actorName} -> ${selectedAction}`, body: msg }], mainLine: `${actorName} -> ${selectedAction}: ${msg}` });
                             setError(msg);
                         }}
+                    />
+                )}
+
+                {pendingVisibility && (
+                    <TargetVisibilityModal
+                        checks={pendingVisibility}
+                        onConfirm={proceedPastVisibility}
+                        onCancel={() => setPendingVisibility(null)}
                     />
                 )}
 

@@ -52,11 +52,33 @@ test("effectModules: every condition declares a description and a default durati
     }
 });
 
+test("effectModules: the visibility conditions gate whoever targets them, not what they can do", () => {
+    //concealed is DC 5 and the two unseen ones are DC 11; a swap here silently changes every miss chance
+    assert.equal(effectModules.concealed.targetFlatCheck.dc, 5);
+    assert.equal(effectModules.hidden.targetFlatCheck.dc, 11);
+    assert.equal(effectModules.undetected.targetFlatCheck.dc, 11);
+    //dazzled and blinded work the other way round: they gate the afflicted creature's own attacks
+    assert.equal(effectModules.dazzled.traitFlatCheck.dc, 5);
+    assert.equal(effectModules.blinded.traitFlatCheck.dc, 11);
+    assert.equal(effectModules.concealed.traitFlatCheck, undefined);
+});
+
+test("effectModules: cover is a circumstance bonus whose value is the bonus itself", () => {
+    //Greater cover is +4, so a value above that would be a degree of cover PF2e does not have
+    assert.equal(effectModules.cover.maxLevel, 4);
+    assert.equal(effectModules.cover.statModifier.operation, "add");
+    assert.equal(effectModules.cover.statModifier.bonusType, "circumstance");
+    assert.equal(effectModules.cover.statModifier.fixedValue, undefined, "the value is the bonus, so nothing may override it");
+});
+
 test("offGuardEffects: lists the conditions that carry off-guard with them", () => {
     for (const name of ["confused", "paralyzed", "unconscious", "dying", "prone", "grabbed", "restrained"]) {
         assert.ok(offGuardEffects.includes(name), `${name} should feed off-guard`);
     }
     assert.ok(!offGuardEffects.includes("blinded"), "blinded hides the world from you, it does not expose you");
+    //Being hidden makes the other creature off-guard to you, which is the opposite of this list
+    assert.ok(!offGuardEffects.includes("hidden"), "hidden protects the creature that has it");
+    assert.ok(!offGuardEffects.includes("undetected"));
 });
 
 test("conditionResolution: a mental immunity blocks the mind-affecting conditions", () => {

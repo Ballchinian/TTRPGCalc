@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { getGatingFlatChecks, flatCheckDC } from "./traitFlatChecks";
+import { getGatingFlatChecks, getTargetFlatChecks, flatCheckDC } from "./traitFlatChecks";
 
 /*
     A condition that can cost an action before the action is even rolled. Getting the match wrong in
@@ -64,5 +64,36 @@ describe("which actions a condition gates", () => {
             { source: "grabbed", dc: 5, trait: "manipulate" },
             { source: "stupefied", dc: 8, trait: "spell" },
         ]);
+    });
+});
+
+describe("flat checks the targets force back", () => {
+    const targetDefs = [
+        { name: "concealed", targetFlatCheck: { dc: 5 } },
+        { name: "hidden", targetFlatCheck: { dc: 11 } },
+        { name: "undetected", targetFlatCheck: { dc: 11 } },
+        { name: "prone", targetFlatCheck: null },
+    ];
+    const target = (id, ...effects) => ({ id, side: "foe", name: `T${id}`, effects });
+
+    test("a concealed target asks for a DC 5 check", () => {
+        expect(getTargetFlatChecks([target(1, cond("concealed"))], targetDefs)).toEqual([
+            { id: 1, side: "foe", name: "T1", source: "concealed", dc: 5 },
+        ]);
+    });
+
+    test("only the hardest check is rolled when a target is both concealed and hidden", () => {
+        const checks = getTargetFlatChecks([target(1, cond("concealed"), cond("hidden"))], targetDefs);
+        expect(checks).toEqual([{ id: 1, side: "foe", name: "T1", source: "hidden", dc: 11 }]);
+    });
+
+    test("targets with nothing to hide behind are left out entirely", () => {
+        const checks = getTargetFlatChecks([target(1, cond("prone")), target(2, cond("undetected"))], targetDefs);
+        expect(checks.map(c => c.id)).toEqual([2]);
+    });
+
+    test("no visibility conditions defined means no checks at all", () => {
+        expect(getTargetFlatChecks([target(1, cond("concealed"))], [])).toEqual([]);
+        expect(getTargetFlatChecks(undefined, targetDefs)).toEqual([]);
     });
 });

@@ -443,6 +443,14 @@ export const useBattleStore = create(
                 return {};
             }),
 
+            //Drops targets an action never reached, e.g. the ones a concealment flat check missed
+            dropTargets: (ids) => set(state => ({
+                target: {
+                    ...state.target,
+                    selectedTargetCharacters: state.target.selectedTargetCharacters.filter(t => !ids.includes(t.id)),
+                },
+            })),
+
             //actionName: selected name; targetType: precomputed by caller; selectedType: "weapon"|"spell"|"global_action"
             setSelectedAction: (selected, targetType, selectedType = "") => set(state => {
                 const prevTargetType = state.action.targetType;

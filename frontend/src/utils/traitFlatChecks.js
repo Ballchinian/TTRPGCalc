@@ -35,3 +35,25 @@ export function getGatingFlatChecks(actor, selectedType, actionTraitNames, effec
     });
     return checks;
 }
+
+/*
+    Flat checks the targets force on whoever is shooting at them: concealed is DC 5, hidden and
+    undetected DC 11. Unlike the gating checks above this is per target, and a failure costs that
+    target rather than the whole action, so each one is rolled and reported separately.
+*/
+export function getTargetFlatChecks(targets, effectDefs) {
+    const defBySlug = {};
+    (effectDefs ?? []).forEach(e => { if (e.targetFlatCheck) defBySlug[e.name.toLowerCase()] = e.targetFlatCheck; });
+    if (Object.keys(defBySlug).length === 0) return [];
+
+    return (targets ?? []).flatMap(t => {
+        //Several can apply at once (concealed in fog and hidden in it); only the hardest is rolled
+        const worst = (t.effects ?? []).reduce((best, e) => {
+            const fc = defBySlug[e.slug];
+            if (!fc) return best;
+            const dc = flatCheckDC(fc, e.value);
+            return !best || dc > best.dc ? { source: e.slug, dc } : best;
+        }, null);
+        return worst ? [{ id: t.id, side: t.side, name: t.name, source: worst.source, dc: worst.dc }] : [];
+    });
+}

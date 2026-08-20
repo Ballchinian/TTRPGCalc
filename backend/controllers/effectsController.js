@@ -13,6 +13,8 @@ export const fetchAllEffects = (req, res) => {
         traitFlatCheck: effect.traitFlatCheck ?? null,
         //extra actions the condition hands out at the start of a turn (quickened)
         extraActions: effect.extraActions ?? 0,
+        //flat check forced on whoever targets this creature (concealed DC 5, hidden DC 11)
+        targetFlatCheck: effect.targetFlatCheck ?? null,
         description: effect.description ?? "",
     }));
     res.json(effectsForFrontend);
