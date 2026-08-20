@@ -105,7 +105,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       the Tumble Through action module if nothing else reaches it. While in the same block, Gymnast
       (line 16) is missing Reposition.
       (Just to correct, all swashbucklers gain panache from tumble through, all the options should gain it)
-- [ ] **Dirty Trick has no effects.** All four outcomes in
+- [x] **Dirty Trick has no effects.** All four outcomes in
       backend/modules/classFeatures/featureActions/dirtyTrick.js carry an empty `effects` array, so
       the action does nothing but hand out panache. PF2e: critical success, the target is clumsy 1
       until it spends an Interact action to end the impediment; success, the same but it ends after 1

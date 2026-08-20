@@ -38,3 +38,20 @@ test("Tempest Surge: a failed save also takes 1 persistent electricity, undouble
         assert.equal(persistent.multiplier, 1, `${outcome} persistent damage must not scale`);
     }
 });
+
+test("Dirty Trick: both degrees of success leave the target clumsy 1", () => {
+    const trick = featureActions["Dirty Trick"];
+    for (const outcome of ["criticalSuccess", "success"]) {
+        const clumsy = conditionsOn(trick, outcome).find(e => e.condition === "clumsy");
+        assert.equal(clumsy?.adjustBy, 1, `${outcome} should apply clumsy 1`);
+        assert.equal(clumsy.target, "targetCharacters");
+    }
+    //Only the ending differs: an Interact action clears the critical, a round clears the plain success
+    assert.equal(conditionsOn(trick, "criticalSuccess")[0].duration.type, "manual");
+    assert.deepEqual(conditionsOn(trick, "success")[0].duration, { type: "rounds", remaining: 1 });
+});
+
+test("Dirty Trick: a critical failure puts the trickster on the floor, not the target", () => {
+    const prone = conditionsOn(featureActions["Dirty Trick"], "criticalFailure").find(e => e.condition === "prone");
+    assert.equal(prone?.target, "activeActor");
+});
