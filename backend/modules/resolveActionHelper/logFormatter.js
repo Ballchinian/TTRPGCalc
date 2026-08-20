@@ -111,6 +111,9 @@ const outcomeSummary = (effects) => {
 const RANK_ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
 const rankPrefix = (entry) => (entry.castRank ? `[${RANK_ORDINALS[entry.castRank] ?? entry.castRank}] ` : "");
 
+//Said out loud because it moves the result without moving any number the roll header shows
+const incapNote = (entry) => (entry.incapacitated ? "Incapacitation: one degree better for the target. " : "");
+
 const sign = v => v >= 0 ? `+${v}` : `${v}`;
 const prettyName = n => n === "toHit" ? "to hit" : n === "spellAttack" ? "spell attack" : n.charAt(0).toUpperCase() + n.slice(1);
 
@@ -206,7 +209,7 @@ export const logFormatter = (actionInfo, diceMode) => {
             const roller = isSave ? entry.name : entry.activeActorName;
 
             let body, bodyParts;
-            const rank = rankPrefix(entry);
+            const rank = `${rankPrefix(entry)}${incapNote(entry)}`;
             if (entry.isChooseMode) {
                 body = `${rank}Choose your outcome`;
             } else if (diceMode === "luck") {

@@ -6,6 +6,7 @@ import { avgOfDice } from "../../utility/diceUtils.js";
 import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
+import { incapacitationShift } from "../actions/incapacitation.js";
 
 const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 
@@ -60,6 +61,8 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             return {
                 id: char.id,
                 name: char.name,
+                //Weighed against the effect's rank by the incapacitation trait
+                targetLevel: char.level,
                 targetDC: { name: dcStat, value: dcValue, breakdown: dcOwner._breakdown?.[dcStat] ?? [] },
                 rollModifier: {
                     name: rollName,
@@ -71,20 +74,26 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     };
 
     //Two distinct resolution paths depending on diceMode
-    const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold) => {
-        return targetValueList.map(({ id, name, targetDC, rollModifier }) => {
-            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }) };
+    const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold, incapacitation) => {
+        return targetValueList.map(({ id, name, targetLevel, targetDC, rollModifier }) => {
+            /*
+                Incapacitation improves the target's degree of success. Every table below works in the
+                roller's POV, and for an attack the roller is the actor, so the shift flips sign there.
+            */
+            const targetGain = incapacitationShift({ incapacitation, castRank, actorLevel: activeActor.level, targetLevel });
+            const outcomeShift = reverseOutcome ? targetGain : -targetGain;
+            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }) };
             //chanceOfOutcome and outcomeEffects are computed for all modes so the log
             //can always render the full outcome breakdown, not just the applied result
             //Save spells (target's POV): criticalFailure=double, failure=full, success=half, criticalSuccess=0
             //Attacks (actor's POV): criticalSuccess=double, success=full, failure/criticalFailure=miss
             const multiplierTable = reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
-            const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(targetDC.value, rollModifier.value, multiplierTable, critThreshold);
+            const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(targetDC.value, rollModifier.value, multiplierTable, critThreshold, outcomeShift);
             const outcomeEffects = effectiveMod.outcomes;
 
             if (diceMode === "luck") {
                 const diceResult = Math.floor(Math.random() * D20_FACES) + 1;
-                const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold);
+                const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift);
                 //outcomeKey is roller's POV: for saves that's target's POV (criticalFailure = target failed badly = max dmg)
                 //For saves: use save multiplier table. For non-save: fall back to stored multiplier or table value.
                 const rawEffects = effectiveMod.outcomes[outcomeKey]?.effects ?? [];
@@ -221,7 +230,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, elementalDamage } = buildTraitProfile(module.traits);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, elementalDamage, incapacitation } = buildTraitProfile(module.traits);
             //Melee weapons add STR mod to damage; ranged get no ability modifier to damage
             const strMod = (!ranged && module.category === "weapon") ? (getStat(activeActor.stats, "str") ?? 0) : 0;
             const effectiveModule = withElementalDamage(withStriking(withStrMod(strMod)), elementalDamage);
@@ -255,7 +264,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 newMapAttacks = Math.min(mapIndex + 1, MAX_MAP_ATTACKS);
             }
 
-            return { entries: resolveCheckedAction(targetValueList, reverseOutcome, effectiveModule, critThreshold), newMapAttacks };
+            return { entries: resolveCheckedAction(targetValueList, reverseOutcome, effectiveModule, critThreshold, incapacitation), newMapAttacks };
         }
 
         default:

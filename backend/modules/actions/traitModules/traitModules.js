@@ -43,6 +43,12 @@ export const traitModules = {
         effects: { reach: true },
         resolve: (profile) => { profile.reach = true; },
     },
+    incapacitation: {
+        label: "Incapacitation",
+        render: null,
+        effects: { incapacitation: true },
+        resolve: (profile) => { profile.incapacitation = true; },
+    },
     //Marker traits used by condition interactions (e.g. grabbed forces a flat check on manipulate actions).
     //No effect on the action's own profile; the interaction lives on the condition (see classFeatures-style
     //traitFlatCheck on effect modules).
@@ -128,7 +134,7 @@ export const traitModules = {
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, incapacitation: false };
 
 export const buildTraitProfile = (traits = []) => {
     const profile = { ...profileDefaults };

@@ -6,7 +6,8 @@ const CRIT_MARGIN = 10;
 const D20_FACES = 20;
 
 //multiplierTable: an object keyed by outcome (e.g. MULTIPLIER_TABLE or BASIC_SAVE_MULTIPLIER_TABLE)
-export default function likelihoodTable(targetDC, rollModifier, multiplierTable, critThreshold = 20) {
+//outcomeShift moves every degree in the roller's favour when positive, mirroring successTable
+export default function likelihoodTable(targetDC, rollModifier, multiplierTable, critThreshold = 20, outcomeShift = 0) {
     const chanceOfOutcome = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
     let totalAvgMultiplier = 0;
 
@@ -35,7 +36,7 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
             outcomeIndex = 2;
         }
         //Clamp to valid index range to match successTable behaviour
-        const clampedIndex = Math.max(0, Math.min(3, outcomeIndex + degreeOfSuccess));
+        const clampedIndex = Math.max(0, Math.min(3, outcomeIndex + degreeOfSuccess + outcomeShift));
         //rollerKey is always in roller's POV; multiplierTable must also be in roller's POV
         //(attacks: actor's POV via MULTIPLIER_TABLE, saves: target's POV via BASIC_SAVE_MULTIPLIER_TABLE)
         const rollerKey = OUTCOME_KEYS_INDEXED[clampedIndex];

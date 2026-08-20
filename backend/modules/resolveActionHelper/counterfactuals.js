@@ -150,14 +150,15 @@ function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDe
 
     if (diceMode === "luck") {
         if (entry.diceResult === undefined || !entry.outcomeKey) return null;
-        const outcome = successTable(dc, mod, entry.diceResult);
+        //Carries the incapacitation shift so the counterfactual differs only by the shift being asked about
+        const outcome = successTable(dc, mod, entry.diceResult, undefined, entry.outcomeShift ?? 0);
         if (outcome === entry.outcomeKey) return null;
         return outcomeChangeImpact(entry, outcome, multTable, targetChar);
     }
 
     if (diceMode === "avg" || diceMode === "choose") {
         const actualNorm = entry.chanceOfOutcome ?? {};
-        const { chanceOfOutcome: shiftedNorm } = likelihoodTable(dc, mod, multTable);
+        const { chanceOfOutcome: shiftedNorm } = likelihoodTable(dc, mod, multTable, undefined, entry.outcomeShift ?? 0);
         const damageEffects = getDamageEffects(entry, diceMode);
         //Reported even when the gain rounds to 0: the shift is real and the hit rate still moved
         return {

@@ -67,7 +67,8 @@ function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMo
     const multTable = isSave ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
 
     if (diceMode === "luck" && entry.diceResult !== undefined && entry.outcomeKey) {
-        const baselineOutcome = successTable(baselineDC, baselineMod, entry.diceResult);
+        //Same incapacitation shift as the real roll, so the delta isolates the conditions
+        const baselineOutcome = successTable(baselineDC, baselineMod, entry.diceResult, undefined, entry.outcomeShift ?? 0);
         if (baselineOutcome === entry.outcomeKey) return null;
         const toMult = multTable[entry.outcomeKey] ?? 0;
         const fromMult = multTable[baselineOutcome] ?? 0;
@@ -84,7 +85,7 @@ function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMo
 
     if (diceMode === "avg" || diceMode === "choose") {
         const damageEffects = getDamageEffects(entry, diceMode);
-        const { chanceOfOutcome: baselineNorm } = likelihoodTable(baselineDC, baselineMod, multTable);
+        const { chanceOfOutcome: baselineNorm } = likelihoodTable(baselineDC, baselineMod, multTable, undefined, entry.outcomeShift ?? 0);
         //chanceOfOutcome is roller's POV (target's POV for saves, actor's POV for attacks)
         const actualNorm = entry.chanceOfOutcome ?? {};
         if (!probsShifted(actualNorm, baselineNorm)) return null;
@@ -141,7 +142,7 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
         const withoutMod = entry.rollModifier.value - modTotal;
 
         if (diceMode === "luck" && entry.diceResult !== undefined && entry.outcomeKey) {
-            const withoutOutcome = successTable(withoutDC, withoutMod, entry.diceResult);
+            const withoutOutcome = successTable(withoutDC, withoutMod, entry.diceResult, undefined, entry.outcomeShift ?? 0);
             if (withoutOutcome === entry.outcomeKey) continue;
             const toMult = multTable[entry.outcomeKey] ?? 0;
             const fromMult = multTable[withoutOutcome] ?? 0;
@@ -154,7 +155,7 @@ function analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, di
             if (damageGain === 0) continue;
             results.push({ conditionName: condName, damageGain, ...provenance });
         } else if (diceMode === "avg" || diceMode === "choose") {
-            const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable);
+            const { chanceOfOutcome: withoutNorm } = likelihoodTable(withoutDC, withoutMod, multTable, undefined, entry.outcomeShift ?? 0);
             const actualNorm = entry.chanceOfOutcome ?? {};
             if (!probsShifted(actualNorm, withoutNorm)) continue;
             const damageGain = damageGainBetweenMultipliers(
