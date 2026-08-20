@@ -71,6 +71,13 @@ test("effectModules: cover is a circumstance bonus whose value is the bonus itse
     assert.equal(effectModules.cover.statModifier.fixedValue, undefined, "the value is the bonus, so nothing may override it");
 });
 
+test("effectModules: rage costs the barbarian a point of AC", () => {
+    //fixedValue is what keeps the penalty at 1: the stored value is the rage damage, often 2 or more
+    assert.deepEqual(effectModules.rage.statModifier, {
+        bonusType: "status", affectedStats: ["ac"], operation: "subtract", fixedValue: 1,
+    });
+});
+
 test("offGuardEffects: lists the conditions that carry off-guard with them", () => {
     for (const name of ["confused", "paralyzed", "unconscious", "dying", "prone", "grabbed", "restrained"]) {
         assert.ok(offGuardEffects.includes(name), `${name} should feed off-guard`);

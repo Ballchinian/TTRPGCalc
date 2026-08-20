@@ -81,6 +81,21 @@ test("injectStrikeAugments: Rage does not apply to a ranged weapon", () => {
     assert.deepEqual(ridersOn(injectStrikeAugments(longbow(), raging, [targetChar()]), "success"), []);
 });
 
+test("injectStrikeAugments: Rage damage is halved on an agile weapon", () => {
+    const raging = actor({ effects: [{ slug: "rage", value: 5 }] });
+    const shortsword = rapier({ name: "Shortsword", traits: [{ name: "attack" }, { name: "agile" }] });
+    //Halving rounds down, so 5 becomes 2
+    assert.equal(riderFrom(injectStrikeAugments(shortsword, raging, [targetChar()]), "success", "rage").number.modifier, 2);
+    //The same rage on a non-agile weapon keeps the whole amount
+    assert.equal(riderFrom(injectStrikeAugments(rapier(), raging, [targetChar()]), "success", "rage").number.modifier, 5);
+});
+
+test("injectStrikeAugments: rage damage of 1 halves away to nothing on an agile weapon", () => {
+    const raging = actor({ effects: [{ slug: "rage", value: 1 }] });
+    const shortsword = rapier({ name: "Shortsword", traits: [{ name: "attack" }, { name: "agile" }] });
+    assert.deepEqual(ridersOn(injectStrikeAugments(shortsword, raging, [targetChar()]), "success"), []);
+});
+
 test("injectStrikeAugments: a condition with no damage stored adds nothing", () => {
     const raging = actor({ effects: [{ slug: "rage", value: 0 }] });
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), raging, [targetChar()]), "success"), []);

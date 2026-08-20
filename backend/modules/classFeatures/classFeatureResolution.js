@@ -137,7 +137,10 @@ function conditionStrikeAugments(activeActor, dbAction) {
         if (sd.onlyFirstAttack && !firstAttack) continue;
         //Amount: read the condition's stored value (set by the granting action) or a fixed value.
         //kind "dice" treats the amount as a number of dice (e.g. devised: value d6); else flat.
-        const amount = sd.fromValue ? (eff.value ?? 0) : (sd.value ?? 0);
+        const stored = sd.fromValue ? (eff.value ?? 0) : (sd.value ?? 0);
+        //Rage: "halved if your weapon or unarmed attack is agile", rounded down like every PF2e halving
+        const agile = (dbAction?.traits ?? []).some(t => t.name === "agile");
+        const amount = (sd.halveWhenAgile && agile) ? Math.floor(stored / 2) : stored;
         if (!(amount > 0)) continue;
         const dmg = sd.kind === "dice"
             ? { kind: "dice", numRolled: amount, diceRolled: sd.diceFaces ?? 6 }

@@ -77,7 +77,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       `onlyFirstAttack: true` on the same rider is invented: Strike then Power Attack is a legal
       three-action turn, so remove it once the MAP is charged properly. Mirror the change in
       frontend/src/data/classFeatures.js:130-136. The flourish limit of one per turn is unmodelled.
-- [ ] **Rage is missing both of its costs.** backend/modules/effects/rage.js applies the damage and
+- [x] **Rage is missing both of its costs.** backend/modules/effects/rage.js applies the damage and
       the temporary HP and nothing else. PF2e Rage also gives a -1 penalty to AC (add a `statModifier`
       subtracting 1 from `ac` with `fixedValue: 1`), and halves the rage damage when the weapon or
       unarmed attack is agile. The `strikeDamage` shape has no notion of halving on a trait: it needs
