@@ -298,7 +298,7 @@ Resolve a single action against one or more targets.
 
 # Saved Battles 🔒
 
-A user may keep up to five saved battles.
+A user may keep up to 30 saved battles.
 
 ## GET `/api/saved-battles`
 
