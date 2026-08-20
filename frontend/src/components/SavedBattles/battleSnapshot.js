@@ -143,7 +143,8 @@ export function restoreBattle(rawData, loaded = null) {
             targetType: battle.action?.targetType ?? "",
             choosing: false,
         },
-        settings: battle.settings ?? current.settings,
+        //Card size is how this browser likes to read a board, not part of the fight that was recorded
+        settings: { ...(battle.settings ?? current.settings), compactCards: current.settings.compactCards },
         round: battle.round ?? 1,
         initiative: battle.initiative ?? { order: [], turnIndex: 0 },
         log: {},
