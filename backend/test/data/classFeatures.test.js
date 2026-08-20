@@ -92,7 +92,7 @@ test("featureFocusPoints: the classes that cast focus spells come with a pool, t
 });
 
 test("getFeatureActions: a class hands over exactly the actions it grants", () => {
-    assert.deepEqual(getFeatureActions({ feature: "monk" }), ["Ki Strike"]);
+    assert.deepEqual(getFeatureActions({ feature: "monk" }), ["Inner Upheaval"]);
     assert.deepEqual(getFeatureActions({ feature: "wizard" }), [], "a focus pool grants no action of its own");
 });
 

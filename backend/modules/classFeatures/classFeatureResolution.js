@@ -209,12 +209,30 @@ function attackRollOverrides(activeActor, dbAction) {
     return out;
 }
 
+/*
+    Conditions that buy exactly one Strike (Inner Upheaval) and are gone once it is made, hit or
+    miss. Both halves of such a condition leave together, which is the point: an attack bonus that
+    outlived its dice would ride every remaining swing of the turn.
+*/
+function conditionsConsumedByStrike(activeActor, dbAction) {
+    return (activeActor?.effects ?? [])
+        .filter(eff => {
+            const mod = effectModules[eff.slug?.toLowerCase()];
+            return mod?.consumedByStrike && weaponMatchesAugmentFilter(mod.strikeDamage?.filter, dbAction);
+        })
+        .map(eff => eff.slug);
+}
+
 //Strike-augment pipeline: append always-on bonus damage from the actor's conditions and the feature's
 //autoRiders to a weapon Strike, plus anything those conditions change about the attack roll. Runs
 //after injectStrikeRider so a chosen rider and passive augments stack. No-op for non-weapon actions.
 export function injectStrikeAugments(dbAction, activeActor, targetCharacters) {
     if (dbAction?.category !== "weapon") return dbAction;
-    const overrides = attackRollOverrides(activeActor, dbAction);
+    const consumed = conditionsConsumedByStrike(activeActor, dbAction);
+    const overrides = {
+        ...attackRollOverrides(activeActor, dbAction),
+        ...(consumed.length > 0 && { consumesConditions: consumed }),
+    };
     const augments = [
         ...conditionStrikeAugments(activeActor, dbAction),
         ...autoRiderAugments(activeActor, targetCharacters, dbAction),

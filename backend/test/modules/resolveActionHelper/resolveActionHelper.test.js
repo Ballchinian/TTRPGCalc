@@ -72,6 +72,26 @@ const resolve = (mode, a, targets, actionData, options = {}) =>
 
 const hpOf = result => result.updatedTargetCharacters[0].stats.currentHealth;
 
+//--- Conditions a Strike consumes outright ---
+
+test("resolveActionHelper: a condition the Strike consumes is gone whether it hit or missed", () => {
+    const monk = actor({ effects: [{ slug: "inner-upheaval", value: 1, duration: { type: "currentTurn" } }] });
+    const spender = strike({ consumesConditions: ["inner-upheaval"] });
+    assert.deepEqual(resolve("avg", monk, [target()], spender).updatedActiveActor.effects, []);
+    //An AC nothing can reach: the Strike still spent the condition
+    const tough = target({ stats: { ...target().stats, attributes: { ...target().stats.attributes, ac: 40 } } });
+    assert.deepEqual(resolve("avg", monk, [tough], spender).updatedActiveActor.effects, []);
+});
+
+test("resolveActionHelper: other conditions on the actor are left where they are", () => {
+    const monk = actor({ effects: [
+        { slug: "inner-upheaval", value: 1, duration: { type: "currentTurn" } },
+        { slug: "rage", value: 2, duration: { type: "manual" } },
+    ]});
+    const out = resolve("avg", monk, [target()], strike({ consumesConditions: ["inner-upheaval"] }));
+    assert.deepEqual(out.updatedActiveActor.effects.map(e => e.slug), ["rage"]);
+});
+
 //--- Once-per-turn riders spent by the Strike that lands ---
 
 //A Strike carrying a rider tagged with the id it retires, as injectStrikeAugments would leave it

@@ -208,6 +208,21 @@ test("injectStrikeAugments: a rider with nothing configured is skipped rather th
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [offGuard]), "success"), []);
 });
 
+//--- Inner Upheaval, whose two halves have to leave together ---
+
+test("injectStrikeAugments: Inner Upheaval names itself for consumption by the Strike it buys", () => {
+    const monk = actor({ effects: [{ slug: "inner-upheaval", value: 1, duration: { type: "currentTurn" } }] });
+    const out = injectStrikeAugments(rapier(), monk, [targetChar()]);
+    assert.deepEqual(riderFrom(out, "success", "inner-upheaval").number, { numRolled: 1, diceRolled: 6, modifier: 0 });
+    //The +1 status attack bonus rides the same condition, so both go when the Strike is made
+    assert.deepEqual(out.consumesConditions, ["inner-upheaval"]);
+});
+
+test("injectStrikeAugments: a condition nothing consumes leaves the action unmarked", () => {
+    const raging = actor({ effects: [{ slug: "rage", value: 2 }] });
+    assert.equal(injectStrikeAugments(rapier(), raging, [targetChar()]).consumesConditions, undefined);
+});
+
 //--- Devise a Stratagem, which changes the attack roll as well as the damage ---
 
 const devised = (extra = {}) => actor({ effects: [{ slug: "devised", value: 2, ...extra }] });

@@ -224,11 +224,12 @@ export const CLASS_FEATURES = {
     },
     monk: {
         label: "Monk",
-        //Ki Strike: +1 status to the attack and extra dice, spent on one Strike this turn.
-        grantsActions: ["Ki Strike"],
+        //Inner Upheaval: +1 status to the attack and extra dice, both spent by one Strike this turn.
+        //The stored config key keeps the pre-remaster "kiStrike" spelling so saved characters still read.
+        grantsActions: ["Inner Upheaval"],
         focusPoints: 1,
         configFields: [
-            { key: "kiStrikeDice", label: "Ki Strike dice (d6)", type: "number", default: 1 },
+            { key: "kiStrikeDice", label: "Inner Upheaval dice (d6)", type: "number", default: 1 },
         ],
     },
     /*

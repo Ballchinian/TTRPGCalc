@@ -209,6 +209,18 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     });
 
     /*
+        A condition that buys one Strike (Inner Upheaval) is spent by making it, hit or miss, so it
+        leaves once the action has resolved rather than riding the rest of the turn.
+    */
+    const consumed = new Set(action.actionData?.consumesConditions ?? []);
+    if (consumed.size > 0) {
+        mutableActiveActor = {
+            ...mutableActiveActor,
+            effects: (mutableActiveActor.effects ?? []).filter(e => !consumed.has(e.slug)),
+        };
+    }
+
+    /*
         Once-per-turn riders (the ranger's precision edge) are spent by the Strike that lands. Luck
         resolves a real outcome and avg applies its most likely one, so both are known here; choose
         has no outcome yet, and the frontend spends them when a hit is committed.

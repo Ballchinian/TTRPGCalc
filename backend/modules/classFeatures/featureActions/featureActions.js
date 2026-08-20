@@ -18,7 +18,7 @@ import layOnHands from "./layOnHands.js";
 import divineFontHeal from "./divineFontHeal.js";
 import tempestSurge from "./tempestSurge.js";
 import elementalBlast from "./elementalBlast.js";
-import kiStrike from "./kiStrike.js";
+import innerUpheaval from "./innerUpheaval.js";
 
 //Actions granted by a class feature/style (not available to everyone). Keyed by display name, same
 //shape as the global actionModules. A character can only use one of these if their classOption's
@@ -45,5 +45,5 @@ export const featureActions = {
     "Divine Font Heal": divineFontHeal,
     "Tempest Surge": tempestSurge,
     "Elemental Blast": elementalBlast,
-    "Ki Strike": kiStrike,
+    "Inner Upheaval": innerUpheaval,
 };

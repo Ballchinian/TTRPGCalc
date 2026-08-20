@@ -163,7 +163,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       that result for the attack roll, substituting Intelligence for Strength or Dexterity. Also
       backend/modules/effects/devised.js uses `filter: "allStrikes"` where PF2e requires an agile or
       finesse weapon or unarmed attack.
-- [ ] **Ki Strike's attack bonus is never spent.** backend/modules/effects/kiStrike.js grants the +1
+- [x] **Ki Strike's attack bonus is never spent.** backend/modules/effects/kiStrike.js grants the +1
       status bonus through a plain `statModifier`, so it applies to every Strike that turn while the
       dice are gated to the first. Both halves should be consumed by the same Strike. The Remaster
       also renamed the spell Inner Upheaval, and the app uses Remaster naming everywhere else.

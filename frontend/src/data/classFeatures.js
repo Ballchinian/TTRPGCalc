@@ -154,10 +154,11 @@ export const CLASS_FEATURES = {
     },
     monk: {
         label: "Monk",
-        grantsActions: ["Ki Strike"],
+        //The stored config key keeps the pre-remaster "kiStrike" spelling so saved characters still read
+        grantsActions: ["Inner Upheaval"],
         focusPoints: 1,
         configFields: [
-            { key: "kiStrikeDice", label: "Ki Strike dice (d6)", type: "number", default: 1 },
+            { key: "kiStrikeDice", label: "Inner Upheaval dice (d6)", type: "number", default: 1 },
         ],
     },
     //Nothing beyond a focus pool: their signature is the spell list, built in the spell editor
