@@ -15,6 +15,8 @@ import { buildComparisonTable } from "./comparisonTable";
 import { comparisonToCSV, comparisonToJSON, battleToJSON, downloadFile, safeFilename } from "./exportComparison";
 import { useBattleStore } from "../../store/battleStore";
 
+const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
+
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
 
 //A party as a readable line, trimmed so a six-strong side does not wrap the list open
@@ -161,7 +163,7 @@ function SavedBattles() {
         try {
             const battle = await getSavedBattle(id);
             restoreBattle(battle.data, { id: battle._id, name: battle.name });
-            navigate("/battle-calculator/battle-simulator");
+            navigate(SIMULATOR_PATH);
         } catch (err) {
             setError(err.message);
             setBusy(false);
@@ -375,7 +377,18 @@ function SavedBattles() {
                     {loading ? (
                         <Spinner animation="border" size="sm" />
                     ) : battles.length === 0 ? (
-                        <div className="text-muted">No saved battles yet.</div>
+                        <div>
+                            <div className="fw-semibold mb-1">No saved battles yet</div>
+                            <div className="text-muted">
+                                Save one from <strong>Save Battle</strong> in the simulator, then rewind, change the
+                                one thing you are testing, and save that as a second battle. Tick two or more here and
+                                they line up in a table: damage per round, per action, and per combatant, all read
+                                against whichever you set as the baseline.
+                            </div>
+                            <Button variant="secondary" size="sm" className="mt-2" onClick={() => navigate(SIMULATOR_PATH)}>
+                                ↪ Go to the simulator
+                            </Button>
+                        </div>
                     ) : (
                         <Table hover responsive variant="dark" className="align-middle mb-0">
                             <thead>

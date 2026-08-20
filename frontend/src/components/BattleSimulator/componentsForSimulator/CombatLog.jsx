@@ -17,7 +17,7 @@ const persistentDamageUnderlineStyle = { borderBottom: "2px dotted rgba(255,100,
 const healingUnderlineStyle = { borderBottom: "1px dotted rgba(100,220,130,0.8)", cursor: "help" };
 const breakdownUnderlineStyle = { cursor: "help", borderBottom: "1px dotted rgba(255,255,255,0.6)" };
 const logHeaderStyle = { color: "white", marginBottom: "12px" };
-const emptyLogStyle = { color: "rgba(255,255,255,0.4)", textAlign: "center", fontSize: "14px" };
+const emptyLogStyle = { color: "rgba(255,255,255,0.4)", textAlign: "center", fontSize: "13px" };
 const outcomesIndentStyle = { marginTop: "5px", paddingLeft: "8px", borderLeft: "1px solid rgba(255,255,255,0.1)" };
 const outcomeEffectLineStyle = { fontSize: "12px", color: "rgba(255,255,255,0.4)", paddingLeft: "6px" };
 
@@ -212,7 +212,10 @@ function CombatLog() {
                 </h5>
 
                 {lines.length === 0 && (
-                    <div style={emptyLogStyle}>-</div>
+                    <div style={emptyLogStyle}>
+                        The last resolved action shows up here: what it rolled against, what it dealt,
+                        and every outcome it could have had.
+                    </div>
                 )}
 
                 {lines.map((line, i) => (

@@ -97,9 +97,25 @@ function RecapPage() {
             </ButtonGroup>
 
             {rounds.length === 0
-                ? <p className="text-muted">
-                    {isFiltering(filter) ? "No actions match this filter." : "No actions resolved yet."}
-                  </p>
+                ? (isFiltering(filter)
+                    ? <div className="border border-secondary rounded p-3">
+                        <div className="fw-semibold mb-1">No actions match this filter</div>
+                        <div className="text-muted">
+                            {totalActions} action{totalActions === 1 ? " is" : "s are"} recorded, none of them in this
+                            slice of the fight. Clear the filter above to see them.
+                        </div>
+                      </div>
+                    : <div className="border border-secondary rounded p-3">
+                        <div className="fw-semibold mb-1">Nothing resolved yet</div>
+                        <div className="text-muted">
+                            Every action resolved in the simulator is recorded here: what it rolled, what it dealt,
+                            and how much of that damage each condition on the target was worth. Put a hero and a foe
+                            on the board, resolve one action, and this fills in.
+                        </div>
+                        <Button variant="outline-info" size="sm" className="mt-2" onClick={() => navigate(SIMULATOR_PATH)}>
+                            Go to the simulator
+                        </Button>
+                      </div>)
                 : <>
                     {view === "rounds" && (
                         <Accordion data-bs-theme="dark" defaultActiveKey={String(rounds[0])}>
