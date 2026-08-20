@@ -73,9 +73,9 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         effect._bonusRolls = detailed.bonusRolls;
                         effect._diceModifier = effect.number.modifier;
                         effect._diceMultiplier = detailed.multiplier;
-                        const modified = applyDamageModifiers(detailed.total, effect.damageType, affectedChar);
+                        const modified = applyDamageModifiers(detailed.total, effect.damageType, affectedChar, effect.category);
                         effect._rawDamage = modified;
-                        effect._damageModifiers = getDamageModInfo(detailed.total, effect.damageType, affectedChar);
+                        effect._damageModifiers = getDamageModInfo(detailed.total, effect.damageType, affectedChar, effect.category);
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
                         effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, modified);
                         affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, modified) } };
@@ -84,8 +84,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         //avgMultiplier is set by formatAction for roll-based actions; fall back to effect.multiplier ?? 1 for automatic.
                         const avgMult = effect.avgMultiplier !== undefined ? effect.avgMultiplier : (effect.multiplier ?? 1);
                         const rawAvg = avgOfDice(effect.number, avgMult);
-                        effect._rawDamage = applyDamageModifiers(rawAvg, effect.damageType, affectedChar);
-                        effect._damageModifiers = getDamageModInfo(rawAvg, effect.damageType, affectedChar);
+                        effect._rawDamage = applyDamageModifiers(rawAvg, effect.damageType, affectedChar, effect.category);
+                        effect._damageModifiers = getDamageModInfo(rawAvg, effect.damageType, affectedChar, effect.category);
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
                         effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, effect._rawDamage);
                         affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, effect._rawDamage) } };
@@ -150,7 +150,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 const baseKey = target.reverseOutcome ? "failure" : "success";
                 const baseEffects = (target.outcomeEffects[baseKey]?.effects ?? []).filter(e => e.type === "damage");
                 target.avgDamage = Math.round(
-                    baseEffects.reduce((sum, e) => sum + applyDamageModifiers(avgOfDice(e.number, target.totalAvgMultiplier), e.damageType, affectedChar), 0)
+                    baseEffects.reduce((sum, e) => sum + applyDamageModifiers(avgOfDice(e.number, target.totalAvgMultiplier), e.damageType, affectedChar, e.category), 0)
                 );
             }
 
@@ -167,7 +167,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                                 if (eff.type !== "damage") return eff;
                                 const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
                                 const raw = avgOfDice(eff.number, mult);
-                                return { ...eff, _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar), _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar) };
+                                return { ...eff, _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar, eff.category), _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar, eff.category) };
                             })
                         }
                     ])
@@ -239,7 +239,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     //Apply resistance/weakness/immunity to precomputed resolvedValues
                     const adjusted = effects.map(eff => {
                         if (eff.type !== "damage" || eff.resolvedValue == null) return eff;
-                        return { ...eff, resolvedValue: applyDamageModifiers(eff.resolvedValue, eff.damageType, charRef ?? {}) };
+                        return { ...eff, resolvedValue: applyDamageModifiers(eff.resolvedValue, eff.damageType, charRef ?? {}, eff.category) };
                     });
                     //Add persistent condition effects for outcomes that deal damage
                     const tableMult = multTable[key] ?? 0;

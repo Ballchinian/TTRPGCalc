@@ -40,8 +40,8 @@ export function computeDamageGain(damageEffects, multiplierGain) {
 export function damageGainBetweenMultipliers(damageEffects, withMult, withoutMult, targetChar) {
     if (!targetChar) return computeDamageGain(damageEffects, withMult - withoutMult);
     return Math.round(damageEffects.reduce((sum, e) => {
-        const raw = applyDamageModifiers(avgOfDice(e.number, withMult), e.damageType, targetChar);
-        const base = applyDamageModifiers(avgOfDice(e.number, withoutMult), e.damageType, targetChar);
+        const raw = applyDamageModifiers(avgOfDice(e.number, withMult), e.damageType, targetChar, e.category);
+        const base = applyDamageModifiers(avgOfDice(e.number, withoutMult), e.damageType, targetChar, e.category);
         return sum + raw - base;
     }, 0));
 }

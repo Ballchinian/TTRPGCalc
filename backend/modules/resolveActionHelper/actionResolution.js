@@ -2,11 +2,21 @@ import { effectModules } from "../effects/effectModules/effectModules.js";
 import { resolveDiceAmount } from "../../utility/diceUtils.js";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.js";
 
+/*
+    A damage instance's category is immunity-checked alongside its type: a creature immune to
+    precision damage takes none of a sneak attack, a precision hunter's edge or a Precise Strike,
+    whatever physical type those instances happen to carry. Categories are not resisted, only
+    ignored outright, which is how PF2e writes them.
+*/
+const immuneTo = (char, name) => !!name && (char.immunities ?? []).some(i => i.toLowerCase() === name.toLowerCase());
+
 //PF2e priority: immunity beats resistance, weakness stacks on top of resistance
-export function applyDamageModifiers(rawDamage, damageType, char) {
-    if (!damageType || rawDamage <= 0) return rawDamage;
+export function applyDamageModifiers(rawDamage, damageType, char, category = null) {
+    if (rawDamage <= 0) return rawDamage;
+    if (immuneTo(char, category)) return 0;
+    if (!damageType) return rawDamage;
     const type = damageType.toLowerCase();
-    if ((char.immunities ?? []).some(i => i.toLowerCase() === type)) return 0;
+    if (immuneTo(char, type)) return 0;
     const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === type);
     const wk = (char.weaknesses ?? []).find(w => w.damageType.toLowerCase() === type);
     //PF2e applies weakness then resistance, clamping the total at 0 only at the end
@@ -17,10 +27,12 @@ export function applyDamageModifiers(rawDamage, damageType, char) {
 }
 
 //Returns modifier entries that were applied, for display in the damage type chip
-export function getDamageModInfo(rawDamage, damageType, char) {
-    if (!damageType || rawDamage <= 0) return [];
+export function getDamageModInfo(rawDamage, damageType, char, category = null) {
+    if (rawDamage <= 0) return [];
+    if (immuneTo(char, category)) return [{ kind: "immunity", delta: -rawDamage }];
+    if (!damageType) return [];
     const type = damageType.toLowerCase();
-    if ((char.immunities ?? []).some(i => i.toLowerCase() === type)) {
+    if (immuneTo(char, type)) {
         return [{ kind: "immunity", delta: -rawDamage }];
     }
     const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === type);
@@ -94,7 +106,7 @@ function stampActorClock(duration, provenance) {
 export const damageResolution = (characters, actionInfo) => {
     return characters.map(character => {
         const raw = resolveDiceAmount(actionInfo.number, actionInfo);
-        const damage = applyDamageModifiers(raw, actionInfo.damageType, character);
+        const damage = applyDamageModifiers(raw, actionInfo.damageType, character, actionInfo.category);
         return { ...character, stats: { ...character.stats, currentHealth: Math.max(0, character.stats.currentHealth - damage) } };
     });
 };

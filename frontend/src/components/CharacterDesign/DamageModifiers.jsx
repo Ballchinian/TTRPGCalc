@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Button, Card, CardBody, Modal, Form, Row, Col } from "react-bootstrap";
+import { IMMUNITY_ONLY_TYPES } from "../../data/damageCategories";
 
 const MODAL_CONFIG = {
     resistances: { title: "Add Resistance", needsValue: true },
@@ -23,9 +24,14 @@ export function DamageModifiers({ damageTypes, resistances, setResistances, weak
     const [search, setSearch] = useState("");
     const [addValue, setAddValue] = useState(5);
 
+    //Precision and its kin are immunities a creature can hold but nothing can be built to deal
+    const offered = useMemo(
+        () => (modalType === "immunities" ? [...damageTypes, ...IMMUNITY_ONLY_TYPES] : damageTypes),
+        [damageTypes, modalType],
+    );
     const filtered = useMemo(() =>
-        damageTypes.filter(t => !search || t.toLowerCase().includes(search.toLowerCase()))
-    , [damageTypes, search]);
+        offered.filter(t => !search || t.toLowerCase().includes(search.toLowerCase()))
+    , [offered, search]);
 
     const config = MODAL_CONFIG[modalType] ?? {};
 

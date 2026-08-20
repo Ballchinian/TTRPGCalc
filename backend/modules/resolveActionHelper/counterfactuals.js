@@ -107,7 +107,7 @@ function rollOutcomeDamage(entry, outcomeKey, multTable, targetChar) {
         const mult = (entry.reverseOutcome || e.multiplier == null) ? tierMult : e.multiplier;
         if (mult === 0) continue;
         const { total, rolls, bonusRolls, modifier, multiplier } = sumOfDiceDetailed(e.number, mult);
-        const modifiedTotal = targetChar ? applyDamageModifiers(total, e.damageType, targetChar) : total;
+        const modifiedTotal = targetChar ? applyDamageModifiers(total, e.damageType, targetChar, e.category) : total;
         damage += modifiedTotal;
         const rollSum = rolls.reduce((s, r) => s + r, 0) + bonusRolls.reduce((s, r) => s + r, 0);
         let expr = `${e.number.numRolled}d${e.number.diceRolled} [${rolls.join(", ")}]`;

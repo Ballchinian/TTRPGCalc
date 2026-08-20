@@ -33,12 +33,31 @@ test("applyDamageModifiers: no-op for zero/negative input or missing damage type
     assert.equal(applyDamageModifiers(10, undefined, { resistances: [{ damageType: "fire", value: 5 }] }), 10);
 });
 
+test("applyDamageModifiers: immunity to precision stops a precision instance whatever its type", () => {
+    //Sneak attack, the precision hunter's edge and Precise Strike all carry the physical type of
+    //the weapon, so matching on the type alone would let every one of them through
+    const immune = { immunities: ["precision"] };
+    assert.equal(applyDamageModifiers(12, "piercing", immune, "precision"), 0);
+    //Only the precision instance is stopped; the weapon's own damage still lands
+    assert.equal(applyDamageModifiers(12, "piercing", immune), 12);
+    //And a creature with no such immunity takes it in full
+    assert.equal(applyDamageModifiers(12, "piercing", {}, "precision"), 12);
+});
+
+test("applyDamageModifiers: a category immunity is not softened by a resistance to the type", () => {
+    //Categories are ignored outright rather than resisted, so there is nothing left to reduce
+    const char = { immunities: ["precision"], weaknesses: [{ damageType: "piercing", value: 10 }] };
+    assert.equal(applyDamageModifiers(12, "piercing", char, "precision"), 0);
+});
+
 test("getDamageModInfo: reports the modifier entries that were applied", () => {
     assert.deepEqual(getDamageModInfo(50, "fire", { immunities: ["fire"] }), [{ kind: "immunity", delta: -50 }]);
     const info = getDamageModInfo(10, "fire", { resistances: [{ damageType: "fire", value: 3 }] });
     assert.deepEqual(info, [{ kind: "resistance", value: 3, delta: -3 }]);
     //resistance delta never exceeds the incoming damage
     assert.deepEqual(getDamageModInfo(2, "fire", { resistances: [{ damageType: "fire", value: 5 }] }), [{ kind: "resistance", value: 5, delta: -2 }]);
+    //A category immunity reads as an immunity in the damage chip, same as a type one
+    assert.deepEqual(getDamageModInfo(8, "piercing", { immunities: ["precision"] }, "precision"), [{ kind: "immunity", delta: -8 }]);
 });
 
 //--- conditionResolution: add/remove, stacking, hierarchy, immunity ---

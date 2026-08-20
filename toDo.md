@@ -140,7 +140,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       to apply to it. Derive `ranged` from the group inside `buildTraitProfile`, or auto-tick the
       trait in WeaponBuilder. Neither thrown (full Strength to damage on a ranged Strike) nor
       propulsive (half Strength) is modelled at all.
-- [ ] **Precision damage is never checked against immunity.** `applyDamageModifiers`
+- [x] **Precision damage is never checked against immunity.** `applyDamageModifiers`
       (backend/modules/resolveActionHelper/actionResolution.js:7) matches on damage type only. The
       `category: "precision"` tag that sneak attack, the precision hunter's edge and Precise Strike
       all set is never read, so a creature immune to precision damage takes it in full. Add a category
