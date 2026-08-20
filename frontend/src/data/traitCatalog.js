@@ -29,9 +29,10 @@ export const TRAIT_CATALOG = [
 //Weapon/attack-specific traits (both inert catalog names and config-bearing traitModules like keen,
 //deadly, fatal, two-hand). Used by the trait picker to sort these to the top in the weapon editor and
 //to the bottom in the spell editor - a weapon's relevant traits should be the easiest to reach.
+//No heavy or light: PF2e uses those for armour and shields, never for a weapon.
 export const WEAPON_TRAITS = new Set([
     "attack", "agile", "finesse", "reach", "ranged", "thrown", "melee", "unarmed", "versatile",
     "forceful", "sweep", "trip", "shove", "disarm", "grapple", "nonlethal", "deadly", "fatal",
     "fatal-aim", "backstabber", "brutal", "parry", "twin", "two-hand", "volley", "propulsive",
-    "modular", "jousting", "heavy", "light", "keen", "critical-fusion", "sneak",
+    "modular", "jousting", "keen", "critical-fusion", "sneak",
 ]);

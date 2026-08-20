@@ -49,24 +49,8 @@ export const traitModules = {
         effects: { propulsive: true },
         resolve: (profile) => { profile.propulsive = true; },
     },
-    heavy: {
-        label: "Heavy",
-        render: null,
-        effects: { heavy: true },
-        resolve: (profile) => { profile.heavy = true; },
-    },
-    light: {
-        label: "Light",
-        render: null,
-        effects: { light: true },
-        resolve: (profile) => { profile.light = true; },
-    },
-    reach: {
-        label: "Reach",
-        render: null,
-        effects: { reach: true },
-        resolve: (profile) => { profile.reach = true; },
-    },
+    //heavy and light are armour and shield terms, not weapon traits, so they are gone entirely.
+    //reach is a real weapon trait but nothing reads a range, so it lives in the inert TRAIT_CATALOG.
     fortune: {
         label: "Fortune",
         render: null,

@@ -204,7 +204,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       own test. It sums every value in a bonus group, which would treat a potency rune plus a striking
       rune as one stacking item bonus if anything ever called it. Delete it with its test, or fix the
       semantics before use.
-- [ ] **Unused trait profile flags.** traitModules.js sets `heavy`, `light` and `reach` on the profile
+- [x] **Unused trait profile flags.** traitModules.js sets `heavy`, `light` and `reach` on the profile
       and nothing reads any of them. PF2e also has no heavy or light weapon trait: those are armour
       and shield terms. Either remove them from traitModules and the weapon trait picker, or demote
       them to inert catalogue names alongside the rest.
