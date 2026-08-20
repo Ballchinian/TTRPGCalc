@@ -5,6 +5,69 @@
    images. Scoping confines them to the homepage, matching how CharacterDesign.css /
    CharacterSelection.css were already scoped. */
 
+/* The pitch. Narrower than the cards below it: a line of prose that runs the full width of a wide
+   monitor is not read, and this is the paragraph the page exists for. */
+.homepage .homepageIntro {
+    max-width: 820px;
+    margin: 6vh auto 0;
+    padding: 0 1rem;
+    text-align: center;
+}
+
+.homepage .homepageIntro h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    margin-bottom: 1.25rem;
+}
+
+.homepage .homepageLead {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 2rem;
+}
+
+.homepage .homepageActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+}
+
+/* Two by two on a wide screen, stacking on a narrow one. Not cards: these are the claims, and giving
+   them the same border and hover as the nav cards below would suggest they are also links. */
+.homepage .homepageAnswers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 1.5rem 2.5rem;
+    max-width: 1000px;
+    margin: 6vh auto;
+    padding: 0 1rem;
+}
+
+.homepage .homepageAnswer h3 {
+    font-size: 1.1rem;
+    color: #f0ad4e;
+    margin-bottom: 0.5rem;
+}
+
+.homepage .homepageAnswer p {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 0;
+}
+
+.homepage .homepageSectionHeading {
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+
+.homepage .homepageSectionHint {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 0;
+}
+
 .homepage .card-img-top {
     margin: auto;
     width: 55%;
@@ -16,7 +79,7 @@
 
 /* The three nav cards: larger, with a clear border, sharing the available width. */
 .homepage #mainLinks {
-    margin: 5vh auto;
+    margin: 2.5rem auto 5vh;
     gap: 2.5rem;
     max-width: 1200px;
     padding: 0 1rem;
@@ -39,14 +102,6 @@
 
 .homepage .card-body {
     text-align: center;
-}
-
-.homepage p {
-    margin-bottom: 80px;
-}
-
-.homepage h2 {
-    margin-bottom: 30px;
 }
 
 .homepage img {
