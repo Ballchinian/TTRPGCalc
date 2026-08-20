@@ -50,6 +50,7 @@ export const CLASS_FEATURES = {
     thaumaturge: {
         label: "Thaumaturge",
         grantsActions: ["Exploit Vulnerability"],
+        focusPoints: 1,
         configFields: [
             { key: "exploitDamage", label: "Exploit Vulnerability damage", type: "number", default: 2 },
         ],
@@ -78,6 +79,7 @@ export const CLASS_FEATURES = {
     magus: {
         label: "Magus",
         grantsActions: ["Arcane Cascade"],
+        focusPoints: 1,
         configFields: [
             { key: "cascadeDamage", label: "Arcane Cascade damage", type: "number", default: 1 },
         ],
@@ -85,8 +87,88 @@ export const CLASS_FEATURES = {
     bard: {
         label: "Bard",
         grantsActions: ["Courageous Anthem"],
+        focusPoints: 1,
     },
+    alchemist: {
+        label: "Alchemist",
+        grantsActions: ["Drink a Mutagen"],
+        configFields: [
+            { key: "mutagenDamage", label: "Mutagen melee damage", type: "number", default: 2 },
+        ],
+    },
+    champion: {
+        label: "Champion",
+        grantsActions: ["Lay on Hands"],
+        focusPoints: 1,
+        configFields: [
+            { key: "layOnHandsHeal", label: "Lay on Hands healing", type: "number", default: 6 },
+        ],
+    },
+    cleric: {
+        label: "Cleric",
+        grantsActions: ["Divine Font Heal"],
+        focusPoints: 1,
+        configFields: [
+            { key: "fontHealDice", label: "Font Heal dice (2 actions)", type: "dmgDie", default: "2d8" },
+        ],
+    },
+    druid: {
+        label: "Druid",
+        grantsActions: ["Tempest Surge"],
+        focusPoints: 1,
+        configFields: [
+            { key: "surgeDice", label: "Tempest Surge dice", type: "dmgDie", default: "1d12" },
+        ],
+    },
+    fighter: {
+        label: "Fighter",
+        configFields: [
+            { key: "powerAttackDice", label: "Power Attack extra dice", type: "dmgDie", default: "1d8" },
+        ],
+        //The only rider here with nothing gating it, so both options are always offered
+        strikeRider: {
+            //Two actions, so it is offered on the opening swing of a turn and not on the ones after it
+            onlyFirstAttack: true,
+            weaponFilter: [{ melee: true }],
+            options: [
+                { id: "normal", label: "Normal", default: true },
+                { id: "powerAttack", label: "Power Attack (2 actions)" },
+            ],
+        },
+    },
+    gunslinger: {
+        label: "Gunslinger",
+        configFields: [
+            { key: "singularExpertise", label: "Singular Expertise damage", type: "number", default: 1 },
+        ],
+    },
+    kineticist: {
+        label: "Kineticist",
+        grantsActions: ["Elemental Blast"],
+        configFields: [
+            { key: "blastDice", label: "Elemental Blast dice", type: "dmgDie", default: "1d8" },
+            { key: "blastElement", label: "Blast element", type: "text", default: "fire" },
+        ],
+    },
+    monk: {
+        label: "Monk",
+        grantsActions: ["Ki Strike"],
+        focusPoints: 1,
+        configFields: [
+            { key: "kiStrikeDice", label: "Ki Strike dice (d6)", type: "number", default: 1 },
+        ],
+    },
+    //Nothing beyond a focus pool: their signature is the spell list, built in the spell editor
+    oracle:   { label: "Oracle",   focusPoints: 1 },
+    psychic:  { label: "Psychic",  focusPoints: 1 },
+    sorcerer: { label: "Sorcerer", focusPoints: 1 },
+    summoner: { label: "Summoner", focusPoints: 1 },
+    witch:    { label: "Witch",    focusPoints: 1 },
+    wizard:   { label: "Wizard",   focusPoints: 1 },
 };
+
+//Focus points the feature comes with, used to seed a new character's pool
+export const featureFocusPoints = (featureId) => CLASS_FEATURES[featureId]?.focusPoints ?? 0;
 
 const featureOf = (classOption) => (classOption?.feature ? CLASS_FEATURES[classOption.feature] : null);
 
@@ -124,6 +206,8 @@ export function getEligibleStrikeRider(actor, weapon) {
     const rider = getStrikeRider(actor?.classOption);
     if (!rider || !weapon) return null;
     if (!weaponMatchesFilter(rider, weapon)) return null;
+    //A two-action Strike can only be the opening one, so later swings are not asked about
+    if (rider.onlyFirstAttack && (actor?.mapAttacks ?? 0) > 0) return null;
     const actorConditions = (actor?.effects ?? []).map(e => e.slug);
     const available = rider.options.filter(o => !o.requiresCondition || actorConditions.includes(o.requiresCondition));
     if (available.length < 2) return null;

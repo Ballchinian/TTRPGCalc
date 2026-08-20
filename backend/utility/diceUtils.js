@@ -1,3 +1,11 @@
+//Parses "NdM" or "NdM+C" into the { numRolled, diceRolled, modifier } shape the helpers below expect.
+//Returns null for anything else, so a caller can fall back rather than resolve a broken number.
+export const parseDiceString = (str) => {
+    const m = String(str ?? "").match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+    if (!m) return null;
+    return { numRolled: Number(m[1]), diceRolled: Number(m[2]), modifier: m[3] ? Number(m[3]) : 0 };
+};
+
 export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {
         throw new RangeError(`sumOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier}`);

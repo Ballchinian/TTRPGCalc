@@ -13,7 +13,7 @@ import { apiFetch } from '../../auth';
 import { BACKEND_BASE_URL } from "../../config";
 import { useGameDataStore } from '../../store/gameDataStore';
 import { useBattleStore } from '../../store/battleStore';
-import { CLASS_FEATURES, getFeatureConfigFields } from '../../data/classFeatures';
+import { CLASS_FEATURES, getFeatureConfigFields, featureFocusPoints } from '../../data/classFeatures';
 import parseDmgDie from '../ActionBuilder/utill/parseDmgDie';
 
 //A dmgDie config field stores {numRolled,diceRolled} but the form edits an "XdY" string
@@ -26,7 +26,9 @@ const buildClassConfig = (featureId, stored = {}) => {
         const v = stored[f.key];
         cfg[f.key] = f.type === "dmgDie"
             ? (v ? dmgDieToString(v) : (f.default ?? ""))
-            : (v ?? f.default ?? 0);
+            : f.type === "text"
+                ? (v ?? f.default ?? "")
+                : (v ?? f.default ?? 0);
     });
     return cfg;
 };
@@ -87,6 +89,9 @@ function buildCharacterPayload(src) {
             if (f.type === "dmgDie") {
                 const parsed = parseDmgDie(String(v ?? ""));
                 if (!parsed.errors) config[f.key] = { numRolled: parsed.numRolled, diceRolled: parsed.diceRolled };
+            } else if (f.type === "text") {
+                //A word, e.g. a kineticist's element; a number cast would flatten it to 0
+                config[f.key] = String(v ?? f.default ?? "").trim().toLowerCase();
             } else {
                 config[f.key] = Number(v) || 0;
             }
@@ -163,6 +168,9 @@ function CharacterDesign() {
         setClassFeature(feature);
         setClassStyle("");
         setClassConfig(feature ? buildClassConfig(feature) : {});
+        //Seeded only when nothing was recorded, so a pool the player already set is never overwritten
+        const focus = featureFocusPoints(feature);
+        if (focus > 0) setResources(prev => (prev.focusPoints ? prev : { ...prev, focusPoints: focus }));
     };
 
     //Info that will be essential for character
@@ -572,7 +580,7 @@ function CharacterDesign() {
                                     <Form.Control
                                         type={f.type === "number" ? "number" : "text"}
                                         value={classConfig[f.key] ?? ""}
-                                        placeholder={f.type === "dmgDie" ? "e.g. 2d6" : ""}
+                                        placeholder={f.type === "dmgDie" ? "e.g. 2d6" : f.type === "text" ? "e.g. fire" : ""}
                                         onChange={e => setClassConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
                                     />
                                 </Form.Group>

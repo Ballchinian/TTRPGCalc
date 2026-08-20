@@ -38,6 +38,9 @@ import overdrive from "../overdrive.js";
 import devised from "../devised.js";
 import huntedPrey from "../huntedPrey.js";
 import exploitedVulnerability from "../exploitedVulnerability.js";
+import mutagen from "../mutagen.js";
+import blessedShield from "../blessedShield.js";
+import kiStrike from "../kiStrike.js";
 
 //All registered effect definitions keyed by condition name
 export const effectModules = {
@@ -83,6 +86,9 @@ export const effectModules = {
     devised,
     "hunted-prey": huntedPrey,
     "exploited-vulnerability": exploitedVulnerability,
+    mutagen,
+    "blessed-shield": blessedShield,
+    "ki-strike": kiStrike,
 };
 
 export const offGuardEffects = Object.values(effectModules)

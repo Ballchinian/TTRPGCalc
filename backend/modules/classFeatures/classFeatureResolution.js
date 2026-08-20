@@ -1,5 +1,6 @@
 import { getGrantForAction, getStrikeRider, getAutoRiders, weaponMatchesFilter, weaponMatchesAugmentFilter, resolveRiderDamage } from "../../data/classFeatures.js";
 import { effectModules } from "../effects/effectModules/effectModules.js";
+import { parseDiceString } from "../../utility/diceUtils.js";
 
 const MAX_RIDER_FLAT = 50;
 const MAX_RIDER_DICE_NUM = 20;
@@ -40,15 +41,33 @@ function pushAugment(outcomes, number, { category, damageType, source, label }) 
     };
 }
 
-//Resolve "$configKey" tokens in a feature action's effect fields from the actor's classOption.config,
-//so a static action template (e.g. Rage) can pull per-character values (rage damage, temp HP).
-//Only top-level effect fields are resolved (nested objects like `duration` are left as-is).
+/*
+    Resolve "$configKey" tokens in a feature action's effect fields from the actor's classOption.config,
+    so a static action template (e.g. Rage) can pull per-character values (rage damage, temp HP).
+
+    A token standing where a dice object belongs is read as a dice string ("2d8"), because that is what
+    a dmgDie config field holds; a token holding a word keeps the word, for fields like an element. The
+    `number` slot is the only nesting that resolves, so `duration` is left alone as before.
+*/
 export function hydrateFeatureAction(module, classOption) {
     const cfg = classOption?.config ?? {};
-    const resolve = (v) => (typeof v === "string" && v.startsWith("$")) ? (Number(cfg[v.slice(1)]) || 0) : v;
+    const resolve = (v) => {
+        if (typeof v !== "string" || !v.startsWith("$")) return v;
+        const raw = cfg[v.slice(1)];
+        //A word (an element, a damage type) is worth more than the 0 a number cast would give it
+        if (typeof raw === "string" && raw.trim() !== "" && !Number.isFinite(Number(raw))) return raw;
+        return Number(raw) || 0;
+    };
+    //A dice slot takes "2d8" from the config, or a bare number as a flat amount with no dice
+    const resolveNumber = (v) => {
+        if (typeof v !== "string" || !v.startsWith("$")) return v;
+        const raw = cfg[v.slice(1)];
+        if (raw && typeof raw === "object" && raw.numRolled > 0) return { modifier: 0, ...raw };
+        return parseDiceString(raw) ?? { numRolled: 0, diceRolled: 1, modifier: Number(raw) || 0 };
+    };
     const hydrateEffects = (effects) => (effects ?? []).map(e => {
         const out = { ...e };
-        for (const k of Object.keys(out)) out[k] = resolve(out[k]);
+        for (const k of Object.keys(out)) out[k] = k === "number" ? resolveNumber(out[k]) : resolve(out[k]);
         return out;
     });
     if (Array.isArray(module.effects)) return { ...module, effects: hydrateEffects(module.effects) };
@@ -88,15 +107,19 @@ export function injectStrikeRider(dbAction, activeActor, choice) {
     if (!rider) return dbAction;
     const option = rider.options.find(o => o.id === choice.optionId);
     if (!option?.damage) return dbAction; //"normal" or unknown -> no rider
-    const hasCondition = (activeActor.effects ?? []).some(e => e.slug === rider.requiresCondition);
+    //A rider with no required condition is always open, e.g. choosing to Power Attack
+    const hasCondition = !rider.requiresCondition || (activeActor.effects ?? []).some(e => e.slug === rider.requiresCondition);
     if (!hasCondition || !weaponMatchesFilter(rider, dbAction)) return dbAction;
+    //A two-action Strike can only be the opening one, so later swings never get the rider
+    if (rider.onlyFirstAttack && (activeActor.mapAttacks ?? 0) > 0) return dbAction;
 
     const dmg = resolveRiderDamage(activeActor.classOption, option, null);
     const number = augmentNumber(dmg);
     if (!number) return dbAction;
     const damageType = dbAction.outcomes?.success?.effects?.find(e => e.type === "damage")?.damageType ?? "untyped";
     return { ...dbAction, outcomes: pushAugment(dbAction.outcomes, number, {
-        category: "precision", damageType, source: rider.requiresCondition, label: option.label,
+        category: option.category ?? rider.category ?? "precision",
+        damageType, source: rider.requiresCondition ?? option.id, label: option.label,
     }) };
 }
 

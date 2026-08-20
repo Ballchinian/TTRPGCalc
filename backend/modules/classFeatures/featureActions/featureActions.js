@@ -12,6 +12,12 @@ import deviseAStratagem from "./deviseAStratagem.js";
 import overdrive from "./overdrive.js";
 import arcaneCascade from "./arcaneCascade.js";
 import courageousAnthem from "./courageousAnthem.js";
+import drinkAMutagen from "./drinkAMutagen.js";
+import layOnHands from "./layOnHands.js";
+import divineFontHeal from "./divineFontHeal.js";
+import tempestSurge from "./tempestSurge.js";
+import elementalBlast from "./elementalBlast.js";
+import kiStrike from "./kiStrike.js";
 
 //Actions granted by a class feature/style (not available to everyone). Keyed by display name, same
 //shape as the global actionModules. A character can only use one of these if their classOption's
@@ -32,4 +38,10 @@ export const featureActions = {
     Overdrive: overdrive,
     "Arcane Cascade": arcaneCascade,
     "Courageous Anthem": courageousAnthem,
+    "Drink a Mutagen": drinkAMutagen,
+    "Lay on Hands": layOnHands,
+    "Divine Font Heal": divineFontHeal,
+    "Tempest Surge": tempestSurge,
+    "Elemental Blast": elementalBlast,
+    "Ki Strike": kiStrike,
 };

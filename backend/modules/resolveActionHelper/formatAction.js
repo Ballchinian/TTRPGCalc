@@ -2,7 +2,7 @@ import successTable from "../../utility/successTable.js";
 import likelihoodTable from "../../utility/likelihoodTable.js";
 import { actionModules } from "../actions/actionModules/actionModules.js";
 import { buildTraitProfile } from "../actions/traitModules/traitModules.js";
-import { avgOfDice } from "../../utility/diceUtils.js";
+import { avgOfDice, parseDiceString } from "../../utility/diceUtils.js";
 import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
@@ -51,7 +51,8 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             else if (finesse && effectiveModStat === "strHit") modValue = Math.max(modValue, getStat(modOwner.stats, "dexHit") ?? 0);
             //Spell attacks roll the spell attack modifier (= spell DC - 10), not a weapon/ability stat.
             //Derived from category + AC target so it also fixes older spells saved with actorStat "toHit".
-            const isSpellAttack = !reverseOutcome && module.category === "spell" && check.targetStat === "ac";
+            const isSpellAttack = !reverseOutcome && check.targetStat === "ac"
+                && (module.category === "spell" || check.actorStat === "spellAttack");
             if (isSpellAttack) modValue = (getStat(modOwner.stats, "dc") ?? 0) - MODIFIER_TO_DC_OFFSET;
             //Weapon potency rune adds to the attack roll (attacks only - never a reversed save roll)
             const potency = (!reverseOutcome && module.category === "weapon") ? (module.potency || 0) : 0;
@@ -195,13 +196,6 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 ])
             )
         };
-    }
-
-    //Parse "NdM" or "NdM±C" into the number object diceUtils expects
-    function parseDiceString(str) {
-        const m = String(str ?? "").match(/^(\d+)d(\d+)([+-]\d+)?$/i);
-        if (!m) return null;
-        return { numRolled: Number(m[1]), diceRolled: Number(m[2]), modifier: m[3] ? Number(m[3]) : 0 };
     }
 
     //Append an elemental damage effect to every outcome; multiplier=null so the

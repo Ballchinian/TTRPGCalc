@@ -76,6 +76,7 @@ export const CLASS_FEATURES = {
     thaumaturge: {
         label: "Thaumaturge",
         grantsActions: ["Exploit Vulnerability"],
+        focusPoints: 1,
         configFields: [
             { key: "exploitDamage", label: "Exploit Vulnerability damage", type: "number", default: 2 },
         ],
@@ -129,6 +130,7 @@ export const CLASS_FEATURES = {
         label: "Magus",
         //Arcane Cascade applies the `arcane-cascade` stance (extra Strike damage).
         grantsActions: ["Arcane Cascade"],
+        focusPoints: 1,
         configFields: [
             { key: "cascadeDamage", label: "Arcane Cascade damage", type: "number", default: 1 },
         ],
@@ -137,8 +139,109 @@ export const CLASS_FEATURES = {
         label: "Bard",
         //Courageous Anthem applies inspired-courage (+1 status attack & +1 status Strike damage) to allies.
         grantsActions: ["Courageous Anthem"],
+        focusPoints: 1,
     },
+    alchemist: {
+        label: "Alchemist",
+        //A bestial mutagen: melee damage bought with AC, which is a trade worth measuring.
+        grantsActions: ["Drink a Mutagen"],
+        configFields: [
+            { key: "mutagenDamage", label: "Mutagen melee damage", type: "number", default: 2 },
+        ],
+    },
+    champion: {
+        label: "Champion",
+        //Lay on Hands: the focus heal, plus the +2 status AC it leaves behind for a round.
+        grantsActions: ["Lay on Hands"],
+        focusPoints: 1,
+        configFields: [
+            { key: "layOnHandsHeal", label: "Lay on Hands healing", type: "number", default: 6 },
+        ],
+    },
+    cleric: {
+        label: "Cleric",
+        //The divine font's extra Heals, which is what a cleric spends most rounds on.
+        grantsActions: ["Divine Font Heal"],
+        focusPoints: 1,
+        configFields: [
+            { key: "fontHealDice", label: "Font Heal dice (2 actions)", type: "dmgDie", default: "2d8" },
+        ],
+    },
+    druid: {
+        label: "Druid",
+        //Tempest Surge, the storm order's focus spell. Other orders build theirs in the spell editor.
+        grantsActions: ["Tempest Surge"],
+        focusPoints: 1,
+        configFields: [
+            { key: "surgeDice", label: "Tempest Surge dice", type: "dmgDie", default: "1d12" },
+        ],
+    },
+    fighter: {
+        label: "Fighter",
+        //Power Attack: the one Strike choice a fighter makes, and the only rider here gated by nothing.
+        configFields: [
+            { key: "powerAttackDice", label: "Power Attack extra dice", type: "dmgDie", default: "1d8" },
+        ],
+        strikeRider: {
+            //Two actions, so it is offered on the opening swing of a turn and not on the ones after it
+            onlyFirstAttack: true,
+            weaponFilter: [{ melee: true }],
+            options: [
+                { id: "normal", label: "Normal", default: true, damage: null },
+                { id: "powerAttack", label: "Power Attack (2 actions)", damage: { from: "powerAttackDice", kind: "dice" }, category: "untyped" },
+            ],
+        },
+    },
+    gunslinger: {
+        label: "Gunslinger",
+        //Singular Expertise: a flat circumstance bonus on every shot, with no condition to set up.
+        configFields: [
+            { key: "singularExpertise", label: "Singular Expertise damage", type: "number", default: 1 },
+        ],
+        autoRiders: [
+            {
+                id: "singularExpertise",
+                label: "Singular Expertise",
+                weaponFilter: [{ group: "firearm" }, { group: "crossbow" }],
+                damage: { from: "singularExpertise", kind: "flat" },
+                category: "untyped",
+                damageType: "same",
+            },
+        ],
+    },
+    kineticist: {
+        label: "Kineticist",
+        //Elemental Blast, the one impulse every kineticist has. Anything with more to it is a spell.
+        grantsActions: ["Elemental Blast"],
+        configFields: [
+            { key: "blastDice", label: "Elemental Blast dice", type: "dmgDie", default: "1d8" },
+            { key: "blastElement", label: "Blast element", type: "text", default: "fire" },
+        ],
+    },
+    monk: {
+        label: "Monk",
+        //Ki Strike: +1 status to the attack and extra dice, spent on one Strike this turn.
+        grantsActions: ["Ki Strike"],
+        focusPoints: 1,
+        configFields: [
+            { key: "kiStrikeDice", label: "Ki Strike dice (d6)", type: "number", default: 1 },
+        ],
+    },
+    /*
+        These classes need nothing beyond a focus pool. Their signature is the spell list, which is
+        already built in the spell editor, so a granted action here would be an invented one. The
+        summoner's eidolon is added as a second character rather than modelled as part of them.
+    */
+    oracle:   { label: "Oracle",   focusPoints: 1 },
+    psychic:  { label: "Psychic",  focusPoints: 1 },
+    sorcerer: { label: "Sorcerer", focusPoints: 1 },
+    summoner: { label: "Summoner", focusPoints: 1 },
+    witch:    { label: "Witch",    focusPoints: 1 },
+    wizard:   { label: "Wizard",   focusPoints: 1 },
 };
+
+//Focus points the feature comes with, used to seed a new character's pool
+export const featureFocusPoints = (featureId) => CLASS_FEATURES[featureId]?.focusPoints ?? 0;
 
 const featureOf = (classOption) => (classOption?.feature ? CLASS_FEATURES[classOption.feature] : null);
 

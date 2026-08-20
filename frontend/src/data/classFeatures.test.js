@@ -1,0 +1,83 @@
+import { describe, test, expect } from "vitest";
+import { CLASS_FEATURES, getFeatureConfigFields, getFeatureActions, featureFocusPoints, getEligibleStrikeRider } from "./classFeatures";
+import * as backend from "../../../backend/data/classFeatures.js";
+
+/*
+    This file is a hand-kept copy of the backend registry: the character sheet and the confirm-time
+    rider modal read it, while the resolver reads the other one. A class present on one side only is
+    the expensive kind of drift, because the sheet offers an ability the resolver will not apply, or
+    the resolver applies one the sheet never let anyone configure.
+*/
+
+const backendFeatures = backend.CLASS_FEATURES;
+
+describe("parity with the resolver's registry", () => {
+    test("both sides list the same classes", () => {
+        expect(Object.keys(CLASS_FEATURES).sort()).toEqual(Object.keys(backendFeatures).sort());
+    });
+
+    test("both sides label them the same", () => {
+        for (const [id, feature] of Object.entries(CLASS_FEATURES)) {
+            expect(feature.label, id).toBe(backendFeatures[id].label);
+        }
+    });
+
+    test("both sides grant the same actions", () => {
+        for (const id of Object.keys(CLASS_FEATURES)) {
+            expect(getFeatureActions({ feature: id }), id)
+                .toEqual(backend.getFeatureActions({ feature: id }));
+        }
+    });
+
+    test("both sides offer the same config fields, so nothing is read that cannot be set", () => {
+        for (const id of Object.keys(CLASS_FEATURES)) {
+            const here = getFeatureConfigFields(id).map(f => `${f.key}:${f.type}`);
+            const there = (backendFeatures[id].configFields ?? []).map(f => `${f.key}:${f.type}`);
+            expect(here, id).toEqual(there);
+        }
+    });
+
+    test("both sides agree on which classes come with a focus pool", () => {
+        for (const id of Object.keys(CLASS_FEATURES)) {
+            expect(featureFocusPoints(id), id).toBe(backend.featureFocusPoints(id));
+        }
+    });
+
+    test("both sides offer the same strike rider options in the same order", () => {
+        for (const id of Object.keys(CLASS_FEATURES)) {
+            const here = CLASS_FEATURES[id].strikeRider;
+            const there = backendFeatures[id].strikeRider;
+            expect(!!here, `${id} strike rider`).toBe(!!there);
+            if (!here) continue;
+            expect(here.options.map(o => o.id), id).toEqual(there.options.map(o => o.id));
+            expect(here.weaponFilter, id).toEqual(there.weaponFilter);
+            expect(here.requiresCondition, id).toBe(there.requiresCondition);
+            expect(here.onlyFirstAttack, id).toBe(there.onlyFirstAttack);
+        }
+    });
+});
+
+describe("which rider the confirm-time modal offers", () => {
+    const greatsword = { name: "Greatsword", group: "sword", traits: [{ name: "attack" }] };
+    const fighter = (mapAttacks = 0) => ({ mapAttacks, effects: [], classOption: { feature: "fighter" } });
+
+    test("a fighter is asked about Power Attack on the opening swing", () => {
+        const rider = getEligibleStrikeRider(fighter(0), greatsword);
+        expect(rider?.options.map(o => o.id)).toEqual(["normal", "powerAttack"]);
+    });
+
+    test("and is not asked again once the swings are stacking up", () => {
+        //Power Attack costs two actions, so it can only ever be the first Strike of the turn
+        expect(getEligibleStrikeRider(fighter(1), greatsword)).toBeNull();
+    });
+
+    test("a swashbuckler with no panache has nothing to choose, so is not asked at all", () => {
+        const rapier = { name: "Rapier", group: "sword", traits: [{ name: "attack" }, { name: "finesse" }] };
+        const actor = { mapAttacks: 0, effects: [], classOption: { feature: "swashbuckler" } };
+        expect(getEligibleStrikeRider(actor, rapier)).toBeNull();
+    });
+
+    test("a class with no rider at all is never asked", () => {
+        expect(getEligibleStrikeRider({ effects: [], classOption: { feature: "wizard" } }, greatsword)).toBeNull();
+    });
+});
