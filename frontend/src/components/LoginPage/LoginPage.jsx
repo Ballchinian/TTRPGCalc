@@ -140,6 +140,14 @@ function LoginPage({ onLogin }) {
                             New here? <span style={{ color: "#f0ad4e" }}>Create an account</span>
                         </Link>
                     </div>
+
+                    {/* The one thing worth reading before signing up: a finished fight, with the
+                        recap that is the reason to make an account at all. */}
+                    <div className="text-center mt-2">
+                        <Link to="/example-battle" style={{ fontSize: "13px", color: "var(--app-text)" }}>
+                            Or <span style={{ color: "#f0ad4e" }}>read an example battle</span> first, no account needed
+                        </Link>
+                    </div>
                 </Card.Body>
             </Card>
         </div>

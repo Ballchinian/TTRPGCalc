@@ -16,6 +16,7 @@ import { comparisonToCSV, comparisonToJSON, battleToJSON, downloadFile, safeFile
 import { useBattleStore } from "../../store/battleStore";
 
 const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
+const EXAMPLE_PATH = "/example-battle";
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
 
@@ -385,9 +386,16 @@ function SavedBattles() {
                                 they line up in a table: damage per round, per action, and per combatant, all read
                                 against whichever you set as the baseline.
                             </div>
-                            <Button variant="secondary" size="sm" className="mt-2" onClick={() => navigate(SIMULATOR_PATH)}>
-                                ↪ Go to the simulator
-                            </Button>
+                            <div className="d-flex flex-wrap gap-2 mt-2">
+                                <Button variant="secondary" size="sm" onClick={() => navigate(SIMULATOR_PATH)}>
+                                    ↪ Go to the simulator
+                                </Button>
+                                {/* A worked comparison is easier to recognise than to describe, and the
+                                    example is a battle that has already been through this table. */}
+                                <Button variant="outline-info" size="sm" onClick={() => navigate(EXAMPLE_PATH)}>
+                                    See an example battle
+                                </Button>
+                            </div>
                         </div>
                     ) : (
                         <Table hover responsive variant="dark" className="align-middle mb-0">
