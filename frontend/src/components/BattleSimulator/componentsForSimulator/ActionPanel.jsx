@@ -10,7 +10,7 @@ import { getGatingFlatChecks } from "../../../utils/traitFlatChecks";
 import AttackOptionsModal from "./AttackOptionsModal";
 import ManipulateCheckModal from "./ManipulateCheckModal";
 
-const cardStyle = { width: "100%", padding: "10px", marginBottom: "20px", height: "auto" };
+const cardStyle = { width: "100%", padding: "10px", height: "auto" };
 const disabledMapStyle = {
     display: "inline-flex", alignItems: "center", justifyContent: "center",
     width: "100%", padding: "6px 12px", borderRadius: "999px",

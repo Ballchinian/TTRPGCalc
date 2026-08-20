@@ -12,13 +12,15 @@ import { useRewindStore } from "../../../store/rewindStore";
     last combatant ends the round.
 */
 
-const panelStyle = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "8px", padding: "10px", marginBottom: "20px", textAlign: "left" };
+const panelStyle = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "8px", padding: "10px", textAlign: "left" };
 const titleStyle = { fontSize: "0.9rem", fontWeight: 600 };
 const subStyle = { fontSize: "0.72rem", color: "rgba(255,255,255,0.45)", margin: "2px 0 8px" };
 const rowBase = { display: "flex", alignItems: "center", gap: "6px", padding: "4px 6px", borderRadius: "5px", fontSize: "0.82rem", marginBottom: "3px", cursor: "pointer", userSelect: "none" };
 const handleStyle = { cursor: "grab", opacity: 0.5, fontSize: "0.8rem" };
 const totalStyle = { marginLeft: "auto", fontVariantNumeric: "tabular-nums", color: "rgba(255,255,255,0.6)", fontSize: "0.78rem" };
 const btnRow = { display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap" };
+//Caps the order at roughly eight rows so a twelve-combatant fight cannot push the panels below it off screen
+const orderListStyle = { maxHeight: "220px", overflowY: "auto" };
 
 //Fixed prompt overlay for Choose mode - matches the niche-prompt aesthetic
 const overlayStyle = { position: "fixed", top: "20px", left: "50%", transform: "translateX(-50%)", zIndex: 1055, backgroundColor: "var(--app-panel)", border: "1px solid rgba(120,160,220,0.5)", borderRadius: "8px", padding: "14px 16px", minWidth: "340px", maxWidth: "460px", boxShadow: "0 4px 20px rgba(0,0,0,0.6)" };
@@ -90,6 +92,7 @@ function InitiativeTracker() {
             ) : (
                 <>
                     <div style={subStyle}>Drag to reorder · click a row to jump to that turn.</div>
+                    <div style={orderListStyle}>
                     {order.map((e, i) => {
                         const live = liveById.get(e.id);
                         const dead = live && (live.stats?.currentHealth ?? 1) <= 0;
@@ -123,6 +126,7 @@ function InitiativeTracker() {
                             </div>
                         );
                     })}
+                    </div>
                     <div style={btnRow}>
                         <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={handleNextTurn}>Next turn ▶</button>
                         <button type="button" className="btn btn-sm btn-outline-light" onClick={startRoll} title="Re-roll initiative">↻</button>

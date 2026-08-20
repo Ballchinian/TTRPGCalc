@@ -1,0 +1,59 @@
+/*
+    Simulator layout. The sidebar is a sticky column beside the board on a wide window; under 992px
+    it folds above the board and its panels flow into as many columns as fit, rather than stacking
+    into one strip that pushes the character cards off the screen.
+*/
+.sim-layout {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+    width: 100%;
+    padding: 1.5rem;
+}
+
+.sim-sidebar {
+    flex: 0 0 260px;
+    width: 260px;
+    position: sticky;
+    top: 20px;
+    align-self: flex-start;
+    /* Above the character cards: the sticky column overlaps them while the page scrolls */
+    z-index: 1000;
+}
+
+.sim-sidebar-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 16px;
+}
+
+/* min-width:0 stops the flex child refusing to shrink below its widest card */
+.sim-board {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: 40px;
+}
+
+@media (max-width: 991.98px) {
+    .sim-layout {
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .sim-sidebar {
+        position: static;
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .sim-sidebar-grid {
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    }
+
+    .sim-board {
+        width: 100%;
+        padding-top: 10px;
+    }
+}

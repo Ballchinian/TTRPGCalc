@@ -9,16 +9,10 @@ import RecapPanel from "./RecapPanel";
 import RewindPanel from "./RewindPanel";
 import InitiativeTracker from "./InitiativeTracker";
 
-const panelStyle = {
-    width: "260px",
-    paddingRight: "20px",
-    position: "sticky",
-    top: "20px",
-    alignSelf: "flex-start",
-    height: "fit-content",
-    zIndex: 1000,
-};
-
+/*
+    Every panel here is a cell of .sim-sidebar-grid, so spacing between them is the grid gap: a panel
+    that sets its own bottom margin doubles it on a wide window and misaligns the columns on a narrow one.
+*/
 function LeftPanel() {
     const [showSettings, setShowSettings] = useState(false);
 
@@ -41,53 +35,56 @@ function LeftPanel() {
     };
 
     return (
-        <div style={panelStyle}>
+        <div className="sim-sidebar">
             <SettingsModal show={showSettings} onHide={() => setShowSettings(false)} />
 
-            <div className="d-flex flex-column mb-4">
+            <div className="sim-sidebar-grid">
 
-                <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction}>
-                    Round {round ?? 1}: End Round
-                </Button>
+                <div className="d-flex flex-column">
+                    <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction}>
+                        Round {round ?? 1}: End Round
+                    </Button>
 
-                <RewindPanel />
+                    <RewindPanel />
 
-                <Button variant="outline-light" className="mb-2" onClick={() => setShowSettings(true)}>
-                    ⚙ Settings
-                </Button>
+                    <Button variant="outline-light" className="mb-2" onClick={() => setShowSettings(true)}>
+                        ⚙ Settings
+                    </Button>
 
-                <Row className="mb-2">
-                    <Col md={showTargetButton ? 6 : 12} className="d-flex">
-                        <OverlayTrigger overlay={<Tooltip>Click a card to choose the active character.</Tooltip>}>
-                            <Button
-                                variant={targetMode === "activeActor" ? "danger" : "outline-info"}
-                                onClick={toggleTargetActiveActor}
-                                className="w-100"
-                            >
-                                {targetMode === "activeActor" ? "Exit Target Mode" : "Select Active Character"}
-                            </Button>
-                        </OverlayTrigger>
-                    </Col>
-
-                    {showTargetButton && (
-                        <Col md={6} className="d-flex">
-                            <OverlayTrigger overlay={<Tooltip>Click cards to choose targets.</Tooltip>}>
+                    <Row className="g-2">
+                        <Col xs={showTargetButton ? 6 : 12} className="d-flex">
+                            <OverlayTrigger overlay={<Tooltip>Click a card to choose the active character.</Tooltip>}>
                                 <Button
-                                    variant={targetMode === "targetCharacters" ? "danger" : "outline-warning"}
-                                    onClick={toggleTargetCharacters}
+                                    variant={targetMode === "activeActor" ? "danger" : "outline-info"}
+                                    onClick={toggleTargetActiveActor}
+                                    className="w-100"
                                 >
-                                    {targetMode === "targetCharacters" ? "Exit Select Targets" : "Select Targets"}
+                                    {targetMode === "activeActor" ? "Exit Target Mode" : "Select Active Character"}
                                 </Button>
                             </OverlayTrigger>
                         </Col>
-                    )}
-                </Row>
+
+                        {showTargetButton && (
+                            <Col xs={6} className="d-flex">
+                                <OverlayTrigger overlay={<Tooltip>Click cards to choose targets.</Tooltip>}>
+                                    <Button
+                                        variant={targetMode === "targetCharacters" ? "danger" : "outline-warning"}
+                                        onClick={toggleTargetCharacters}
+                                        className="w-100"
+                                    >
+                                        {targetMode === "targetCharacters" ? "Exit Select Targets" : "Select Targets"}
+                                    </Button>
+                                </OverlayTrigger>
+                            </Col>
+                        )}
+                    </Row>
+                </div>
+
                 <InitiativeTracker />
                 <RecapPanel />
+                <ActionPanel />
+                <CombatLog />
             </div>
-
-            <ActionPanel />
-            <CombatLog />
         </div>
     );
 }

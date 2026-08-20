@@ -29,7 +29,7 @@ function RecapPanel() {
 
     return (
         <>
-            <div className="border border-secondary rounded p-2 mb-2">
+            <div className="border border-secondary rounded p-2">
                 <div className="d-flex justify-content-between align-items-center mb-1">
                     <span className="fw-semibold">Recap</span>
                     <span className="text-muted" style={summaryStyle}>

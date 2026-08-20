@@ -6,7 +6,6 @@ import { applyPendingAction } from "../../../utils/applyPendingAction";
 const HOVER_FOCUS = ["hover", "focus"];
 const cardStyle = {
     width: "100%",
-    marginTop: "15px",
     backgroundColor: "rgba(255,255,255,0.05)",
     border: "1px solid rgba(255,255,255,0.1)",
 };

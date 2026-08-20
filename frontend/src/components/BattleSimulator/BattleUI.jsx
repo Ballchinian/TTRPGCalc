@@ -6,8 +6,7 @@ import CharacterGrid from "./componentsForSimulator/CharacterGrid";
 import ExpiringConditionsNotification from "./componentsForSimulator/ExpiringConditionsNotification";
 import PersistentCheckNotification from "./componentsForSimulator/PersistentCheckNotification";
 import NichePromptPanel from "./componentsForSimulator/NichePromptPanel";
-
-const rightPanelStyle = { paddingTop: "40px" };
+import "./BattleSimulator.css";
 
 function BattleSimulator() {
     const addHero = useBattleStore(state => state.addHero);
@@ -15,7 +14,7 @@ function BattleSimulator() {
     const characterList = useGameDataStore(state => state.characterList);
 
     return (
-        <div className="d-flex flex-row w-100 p-4">
+        <div className="sim-layout">
             <ExpiringConditionsNotification />
             <PersistentCheckNotification />
             <NichePromptPanel />
@@ -24,7 +23,7 @@ function BattleSimulator() {
             <LeftPanel />
 
             {/* Right side: character grids */}
-            <div className="flex-grow-1 d-flex flex-column align-items-center" style={rightPanelStyle}>
+            <div className="sim-board d-flex flex-column align-items-center">
 
                 <CharacterSection label="Heroes" buttonLabel="Add Hero" color="success" characterList={characterList} onAdd={addHero} />
                 <CharacterGrid side="hero" />
