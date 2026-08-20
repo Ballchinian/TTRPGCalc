@@ -35,6 +35,8 @@ const resolveEffects = (character, newBonuses) => {
         const number = statModifier.fixedValue ?? effect.value;
 
         affectedStats.forEach(statName => {
+            //Some stats need more than the stored value to be reached at all (lesser cover is AC only)
+            if (number < (statModifier.minValueForStat?.[statName] ?? 0)) return;
             if (!statBonusMap[statName]) statBonusMap[statName] = {};
             if (!statBonusMap[statName][bonusType]) {
                 statBonusMap[statName][bonusType] = { add: 0, subtract: 0, addSource: null, subtractSource: null };

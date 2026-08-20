@@ -118,7 +118,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       opening Strike should not forfeit the 1d8. Needs a per-turn "has hit prey yet" flag rather than
       a MAP read. The same machinery would let `devised` and `ki-strike` be spent by the Strike that
       actually uses them rather than by position.
-- [ ] **Lesser cover is too generous.** backend/modules/effects/cover.js:7 applies
+- [x] **Lesser cover is too generous.** backend/modules/effects/cover.js:7 applies
       `["ac", "reflex", "stealth"]` at every value. In PF2e lesser cover is +1 to AC only and is not
       even enough to Hide; only standard and greater cover reach Reflex saves against area effects and
       Stealth checks. Gate the reflex and stealth stats on a value of 2 or more.

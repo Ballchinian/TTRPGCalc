@@ -26,6 +26,30 @@ const character = (effects = []) => ({
 
 const cond = (slug, value, duration = { type: "manual" }) => ({ slug, value, duration });
 
+//--- Cover, whose degrees do not all reach the same stats ---
+
+test("applyStatChanges: lesser cover is worth a point of AC and nothing else", () => {
+    //Not even enough to Hide behind, which is why the Stealth bonus starts at standard cover
+    const out = applyStatChanges({}, character([cond("cover", 1)]));
+    assert.equal(getStat(out.stats, "ac"), 21);
+    assert.equal(getStat(out.stats, "reflex"), 8);
+    assert.equal(getStat(out.stats, "stealth"), 5);
+});
+
+test("applyStatChanges: standard cover reaches Reflex and Stealth as well", () => {
+    const out = applyStatChanges({}, character([cond("cover", 2)]));
+    assert.equal(getStat(out.stats, "ac"), 22);
+    assert.equal(getStat(out.stats, "reflex"), 10);
+    assert.equal(getStat(out.stats, "stealth"), 7);
+});
+
+test("applyStatChanges: greater cover carries its whole bonus everywhere", () => {
+    const out = applyStatChanges({}, character([cond("cover", 4)]));
+    assert.equal(getStat(out.stats, "ac"), 24);
+    assert.equal(getStat(out.stats, "reflex"), 12);
+    assert.equal(getStat(out.stats, "stealth"), 9);
+});
+
 //--- applyStatChanges: no input, no change ---
 
 test("applyStatChanges: leaves every stat alone when there are no bonuses or effects", () => {
