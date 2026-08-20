@@ -2,6 +2,8 @@ import { OUTCOME_KEYS_INDEXED } from "../data/outcomeDefs.js";
 
 //PF2e: beating or missing the DC by this margin upgrades/downgrades outcome by one degree
 const CRIT_MARGIN = 10;
+//The one face that upgrades regardless of the total, unlike a lowered critThreshold
+const NATURAL_TWENTY = 20;
 
 /*
     outcomeShift moves the finished degree of success, in the roller's favour when positive. It is
@@ -17,8 +19,14 @@ export default function successTable(targetDC, rollModifier, diceResult, critThr
     //PF2e: nat-20 is not always a crit; critThreshold roll upgrades degree, nat-1 downgrades it
     let outcomeIndex;
     let degreeOfSuccess = 0;
-    //Need a nat 1 or >= critThreshold to go up or down a degree of success (if/else prevents double-apply at threshold=1)
-    if (diceResult >= critThreshold) degreeOfSuccess++;
+    /*
+        Keen and its kin lower the threshold but only upgrade a result that already met the DC:
+        a 19 on a keen weapon that missed stays a miss. A nat 20 upgrades whatever the total was.
+        The outer if/else prevents a double-apply at threshold 1.
+    */
+    if (diceResult >= critThreshold) {
+        if (diceResult === NATURAL_TWENTY || total >= targetDC) degreeOfSuccess++;
+    }
     else if (diceResult === 1) degreeOfSuccess--;
 
     //Crit Failure

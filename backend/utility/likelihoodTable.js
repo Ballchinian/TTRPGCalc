@@ -5,6 +5,8 @@ import { faceWeights } from "../modules/actions/fortune.js";
 const CRIT_MARGIN = 10;
 //d20 face count used to convert raw iteration counts to probabilities
 const D20_FACES = 20;
+//The one face that upgrades regardless of the total, unlike a lowered critThreshold
+const NATURAL_TWENTY = 20;
 
 //multiplierTable: an object keyed by outcome (e.g. MULTIPLIER_TABLE or BASIC_SAVE_MULTIPLIER_TABLE)
 //outcomeShift moves every degree in the roller's favour when positive, mirroring successTable
@@ -18,7 +20,10 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
     const targetNumber = targetDC - rollModifier;
     for (let roll = 1; roll <= D20_FACES; roll++) {
         let degreeOfSuccess = 0;
-        if (roll >= critThreshold) degreeOfSuccess++;
+        //Mirrors successTable: a lowered threshold only upgrades a roll that already met the DC
+        if (roll >= critThreshold) {
+            if (roll === NATURAL_TWENTY || roll >= targetNumber) degreeOfSuccess++;
+        }
         else if (roll === 1) degreeOfSuccess--;
         let outcomeIndex = 0;
         //criticalFailure

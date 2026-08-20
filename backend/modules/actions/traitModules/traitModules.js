@@ -104,7 +104,7 @@ export const traitModules = {
     keen: {
         label: "Keen",
         render: { fields: [
-            { key: "threshold", type: "number", label: "Crit Threshold", min: 15, max: 20 }
+            { key: "threshold", type: "number", label: "Crit Threshold", min: 19, max: 20 }
         ]},
         effects: {},
         //profileDefaults.critThreshold = 20 is the authoritative fallback: only override when a value was stored

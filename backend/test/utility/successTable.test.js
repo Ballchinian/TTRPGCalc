@@ -75,18 +75,27 @@ test("successTable: a natural 1 on an already-critical failure stays there", () 
 
 //critThreshold: the keen trait lets a lower face count as the upgrading roll
 
-test("successTable: a lowered crit threshold upgrades on that face and above", () => {
-    //keen (threshold 19): DC 20 with no modifier, a 19 totals 19 (failure) upgraded to success
-    assert.equal(successTable(20, 0, 19, 19), "success");
+test("successTable: a lowered crit threshold upgrades a result that already succeeded", () => {
+    //keen (threshold 19): DC 19 with no modifier, a 19 meets the DC and is upgraded to critical
+    assert.equal(successTable(19, 0, 19, 19), "criticalSuccess");
     //a 20 still upgrades at the lowered threshold, from success to critical
     assert.equal(successTable(20, 0, 20, 19), "criticalSuccess");
     //an 18 is below the threshold and gets no upgrade
     assert.equal(successTable(20, 0, 18, 19), "failure");
 });
 
-test("successTable: a threshold of 1 upgrades without also applying the natural-1 downgrade", () => {
-    //the if/else means face 1 takes the upgrade branch only, never both
-    assert.equal(successTable(20, 10, 1, 1), "success");
+test("successTable: a lowered crit threshold has no effect on a result that missed", () => {
+    //the keen rune: "no effect on a 19 if the result would be a failure"
+    assert.equal(successTable(20, 0, 19, 19), "failure");
+    //a natural 20 is not gated the same way: it upgrades whatever the total was
+    assert.equal(successTable(29, 0, 20, 19), "success");
+});
+
+test("successTable: a threshold of 1 never also applies the natural-1 downgrade", () => {
+    //the if/else means face 1 takes the threshold branch only, never both
+    assert.equal(successTable(20, 10, 1, 1), "failure");
+    //and it upgrades there only when the total met the DC
+    assert.equal(successTable(11, 10, 1, 1), "criticalSuccess");
 });
 
 //Guards
