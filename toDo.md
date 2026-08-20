@@ -233,11 +233,11 @@ The stated purpose is an in depth look at casters, and casters are the least cov
 
 ## 7. Onboarding
 
-- [ ] **Say what the app is for on the homepage.** frontend/src/components/Homepage/Homepage.jsx offers
+- [x] **Say what the app is for on the homepage.** frontend/src/components/Homepage/Homepage.jsx offers
       three cards and the line "a simple calculator for tabletop RPG players", which undersells it and
       does not mention the thing that makes it worth using.
-- [ ] **Ship a loadable example battle.** A prebuilt encounter with a caster, a few rounds already
+- [x] **Ship a loadable example battle.** A prebuilt encounter with a caster, a few rounds already
       resolved and a recap worth reading demonstrates the whole point in one click, without an account.
-- [ ] **Explain that saving needs an account before the user hits the wall.**
-- [ ] **Bring the README's explanation in-app.** The README explains resolution modes, durations and
+- [x] **Explain that saving needs an account before the user hits the wall.**
+- [x] **Bring the README's explanation in-app.** The README explains resolution modes, durations and
       attribution well; none of that reaches a user inside the app.
