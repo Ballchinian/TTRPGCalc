@@ -187,6 +187,7 @@ export const useBattleStore = create(
                                 if (e.duration?.type === "decrement")     return e.value > 0;
                                 if (e.duration?.type === "rounds")        return (e.duration.remaining ?? 0) > 0;
                                 if (e.duration?.type === "endOfNextTurn") return true;
+                                if (e.duration?.type === "startOfNextTurn") return true; //expires on the applier's turn, handled in selectTarget
                                 //Sustained expires on the caster's turn like endOfNextTurn, unless they Sustain it there
                                 if (e.duration?.type === "sustained")     return true;
                                 if (e.duration?.type === "startOfTargetTurn") return true; //expires on the target's turn, handled in selectTarget
@@ -411,19 +412,25 @@ export const useBattleStore = create(
                         };
                     }
 
-                    //Check for endOfNextTurn conditions, only when auto condition tracking is on
-                    //Only triggers on a subsequent round (appliedRound < currentRound)
+                    //Check for the conditions that run out on this actor's turn, only when auto
+                    //condition tracking is on. Only triggers on a subsequent round (appliedRound < currentRound)
                     const newActorId = selectedChar?.id || id;
                     const expiringConditions = [];
                     if (state.settings.autoDecrementConditions) {
                         ["heroes", "foes"].forEach(k => {
                             updatedParties[k].forEach(char => {
                                 (char.effects || []).forEach(effect => {
-                                    //Sustained runs on the same clock; it just offers the caster a way to push it on
-                                    if ((effect.duration?.type === "endOfNextTurn" || effect.duration?.type === "sustained") &&
+                                    /*
+                                        Sustained runs on the endOfNextTurn clock; it just offers the
+                                        caster a way to push it on. startOfNextTurn shares the trigger
+                                        but is already over by the time the prompt appears, which is
+                                        what expiresNow tells the notification.
+                                    */
+                                    const actorClock = ["endOfNextTurn", "startOfNextTurn", "sustained"].includes(effect.duration?.type);
+                                    if (actorClock &&
                                         effect.duration.actorId === newActorId &&
                                         effect.duration.appliedRound < state.round) {
-                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: effect.duration.actorName, sustained: effect.duration.type === "sustained" });
+                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: effect.duration.actorName, sustained: effect.duration.type === "sustained", expiresNow: effect.duration.type === "startOfNextTurn" });
                                     }
                                     //startOfTargetTurn expires at the start of the AFFLICTED creature's turn
                                     if (effect.duration?.type === "startOfTargetTurn" &&

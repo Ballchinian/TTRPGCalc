@@ -83,7 +83,7 @@ function isImmuneToCondition(char, slug) {
     started in. The stored action only names the type, so the clock is stamped on at application time
     from the same provenance the condition source uses.
 */
-const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "sustained"]);
+const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
 
 /*
     What the condition defends itself with when someone tries to counteract it: the rank it was cast

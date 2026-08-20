@@ -236,6 +236,7 @@ function CharacterCard({ character }) {
                                         {effect.duration?.type === "endOfRound"   && <span style={durationLabelStyle}> [eor]</span>}
                                         {effect.duration?.type === "currentTurn"  && <span style={durationLabelStyle}> [this turn]</span>}
                                         {effect.duration?.type === "endOfNextTurn" && <span style={durationLabelStyle}> [eont]</span>}
+                                        {effect.duration?.type === "startOfNextTurn" && <span style={durationLabelStyle}> [sont]</span>}
                                         {effect.duration?.type === "sustained"     && <span style={durationLabelStyle}> [sust]</span>}
                                     </div>
                                 </OverlayTrigger>

@@ -36,3 +36,9 @@ test("getCritSpecEffect: a group resolved by a frontend prompt returns nothing t
     }
     assert.equal(getCritSpecEffect("nonsense", weapon()), null);
 });
+
+test("getCritSpecEffect: the sword and spear specs end at the start of the attacker's next turn", () => {
+    //PF2e reads "until the start of your next turn", which is a turn shorter than endOfNextTurn
+    assert.equal(getCritSpecEffect("sword", weapon({ group: "sword" })).duration.type, "startOfNextTurn");
+    assert.equal(getCritSpecEffect("spear", weapon({ group: "spear" })).duration.type, "startOfNextTurn");
+});

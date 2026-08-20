@@ -80,8 +80,9 @@ function ExpiringConditionsNotification() {
                 {actorName}'s turn has begun
             </div>
             <div style={headerSubStyle}>
-                The following conditions were set to expire at the end of {actorName}'s next turn.
-                A sustained one can be pushed on another round for an action.
+                The following conditions run out on this turn: the ones marked "now" ended at the
+                start of it, the rest at the end of it. A sustained one can be pushed on another
+                round for an action.
             </div>
 
             {expiringConditions.map((entry) => {
@@ -101,6 +102,7 @@ function ExpiringConditionsNotification() {
                             </span>
                             <span style={entryEffectStyle}>
                                 {": "}{entry.effectName}{entry.effectNumber > 1 ? ` (${entry.effectNumber})` : ""}
+                                {entry.expiresNow ? " (now)" : ""}
                             </span>
                         </div>
                         <div>

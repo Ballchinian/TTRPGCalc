@@ -80,8 +80,8 @@ export function useCharacterCardActions(character) {
         }
         const duration =
             durationType === "rounds" ? { type: "rounds", remaining } :
-            //Both end on the applier's turn, so both carry whose turn that is and when it started
-            (durationType === "endOfNextTurn" || durationType === "sustained")
+            //All three run on the applier's turn, so each carries whose turn that is and when it started
+            (durationType === "endOfNextTurn" || durationType === "startOfNextTurn" || durationType === "sustained")
                 ? { type: durationType, actorId: target.activeActor.id, actorName: target.activeActor.name, appliedRound: round ?? 1 } :
             durationType === "currentTurn" ? { type: "currentTurn", actorId: target.activeActor.id } :
             durationType === "startOfTargetTurn" ? { type: "startOfTargetTurn", appliedRound: round ?? 1 } :
@@ -176,7 +176,7 @@ export function useCharacterCardActions(character) {
         }
         const duration =
             durationType === "rounds" ? { type: "rounds", remaining } :
-            (durationType === "endOfNextTurn" || durationType === "sustained")
+            (durationType === "endOfNextTurn" || durationType === "startOfNextTurn" || durationType === "sustained")
                 ? { type: durationType, actorId: target.activeActor?.id, actorName: target.activeActor?.name, appliedRound: round ?? 1 } :
             durationType === "currentTurn" ? { type: "currentTurn", actorId: target.activeActor?.id } :
             { type: durationType };

@@ -182,7 +182,7 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       the higher Perception modifier and the comment claims that mirrors PF2e. PF2e has no such rule:
       a foe tied with a PC goes first, and tied PCs choose their order among themselves. Either
       implement the side-based tie-break or correct the comment to say it is a house rule.
-- [ ] **Sword and spear crit spec run about a turn long.** backend/data/critSpecDefs.js:42-43 use
+- [x] **Sword and spear crit spec run about a turn long.** backend/data/critSpecDefs.js:42-43 use
       `endOfNextTurn`, which is the end of the applier's next turn, for effects PF2e ends "at the
       start of your next turn". No existing duration matches, and `startOfTargetTurn` is keyed to the
       wrong creature. Add a `startOfNextTurn` duration keyed to the applier, or document the overshoot

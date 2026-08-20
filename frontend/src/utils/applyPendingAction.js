@@ -19,12 +19,15 @@ function provenanceFrom(recapContext) {
     };
 }
 
+//Durations that run out on the applier's turn, so they need to know whose turn that is
+const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
+
 //Stamps round/actor context onto turn-relative durations the backend can't fill in
 function hydrateDuration(duration, recapContext) {
-    //endOfNextTurn tracks the applying actor; startOfTargetTurn only needs the round it was applied
-    if (duration?.type === "endOfNextTurn" && !duration.actorId) {
+    //The actor-clock ones track the applying actor; startOfTargetTurn only needs the round it was applied
+    if (ACTOR_CLOCK_DURATIONS.has(duration?.type) && !duration.actorId) {
         return recapContext
-            ? { type: "endOfNextTurn", actorId: recapContext.actorId, actorName: recapContext.actorName, appliedRound: recapContext.round }
+            ? { type: duration.type, actorId: recapContext.actorId, actorName: recapContext.actorName, appliedRound: recapContext.round }
             : duration;
     }
     if (duration?.type === "startOfTargetTurn" && duration.appliedRound == null) {
@@ -33,7 +36,7 @@ function hydrateDuration(duration, recapContext) {
     return duration ?? { type: "manual" };
 }
 
-//Hydrates all endOfNextTurn conditions in an effects array
+//Hydrates every turn-relative duration in an effects array
 function hydrateEffects(effects, recapContext) {
     return effects.map(e => e.duration ? { ...e, duration: hydrateDuration(e.duration, recapContext) } : e);
 }

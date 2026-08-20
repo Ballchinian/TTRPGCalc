@@ -42,8 +42,9 @@ const CRIT_SPEC_DEFS = {
     polearm: null, //forced movement - narrative only
     shield: null, //forced movement (knockback) - narrative only
     sling: null, //Fort save or stunned 1 - frontend prompt
-    spear: { type: "addCondition", condition: "clumsy", adjustBy: 1, duration: { type: "endOfNextTurn" }, _critSpec: true, target: "targetCharacters" },
-    sword: { type: "addCondition", condition: "off-guard", duration: { type: "endOfNextTurn" }, _critSpec: true, target: "targetCharacters" },
+    //Both PF2e specs read "until the start of your next turn", which is a turn shorter than endOfNextTurn
+    spear: { type: "addCondition", condition: "clumsy", adjustBy: 1, duration: { type: "startOfNextTurn" }, _critSpec: true, target: "targetCharacters" },
+    sword: { type: "addCondition", condition: "off-guard", duration: { type: "startOfNextTurn" }, _critSpec: true, target: "targetCharacters" },
 };
 
 //Resolves a crit spec entry: handles both static objects and factory functions
