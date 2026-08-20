@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { Spinner, Button } from "react-bootstrap";
 import { getSharedBattle } from "./savedBattlesApi";
 import BattleReadout from "./BattleReadout";
+import AccountNotice from "../utility/AccountNotice";
 import { battleToJSON, downloadFile, safeFilename } from "./exportComparison";
 
 /*
@@ -70,9 +71,9 @@ function SharedBattle() {
 
             <BattleReadout data={battle.data} />
 
-            <p className="text-muted small mt-4">
-                Built with the TTRPG battle simulator. <Link to="/">Open the app</Link> to run your own.
-            </p>
+            {/* Whoever opened this link has no account by default, so the boundary is stated here
+                rather than left for them to find at the moment they try to keep something. */}
+            <AccountNotice variant="quiet" heading="Built with the TTRPG battle simulator" />
         </div>
     );
 }

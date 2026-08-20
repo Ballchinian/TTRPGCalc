@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button, Card, Modal } from "react-bootstrap";
 import BattleReadout from "../SavedBattles/BattleReadout";
+import AccountNotice from "../utility/AccountNotice";
 import { restoreBattle, hasUnsavedChanges } from "../SavedBattles/battleSnapshot";
 import {
     exampleSnapshot, EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS,
@@ -59,10 +60,10 @@ function ExampleBattle({ authed = false }) {
 
             <BattleReadout data={exampleSnapshot()} />
 
-            <Card className="mt-4">
-                <Card.Body>
-                    {authed ? (
-                        <>
+            <div className="mt-4">
+                {authed ? (
+                    <Card>
+                        <Card.Body>
                             <h5 className="mb-2">Open it properly</h5>
                             <p className="text-muted small mb-3">
                                 The table above is the summary. Loading the battle puts it in the full recap, where
@@ -71,23 +72,12 @@ function ExampleBattle({ authed = false }) {
                                 progress, so save that first if you want it.
                             </p>
                             <Button variant="success" onClick={handleLoad}>Load the example battle</Button>
-                        </>
-                    ) : (
-                        <>
-                            <h5 className="mb-2">Run your own</h5>
-                            <p className="text-muted small mb-3">
-                                This page needs no account. Building characters, resolving a fight, and keeping
-                                battles to compare later all do, because they are stored against you rather than in
-                                this browser. An account is free and takes an email and a password.
-                            </p>
-                            <div className="d-flex flex-wrap gap-2">
-                                <Link to="/register"><Button variant="success">Create a free account</Button></Link>
-                                <Link to="/"><Button variant="outline-light">Sign in</Button></Link>
-                            </div>
-                        </>
-                    )}
-                </Card.Body>
-            </Card>
+                        </Card.Body>
+                    </Card>
+                ) : (
+                    <AccountNotice heading="Reading this needed no account. Running your own does." />
+                )}
+            </div>
 
             <Modal show={confirming} onHide={() => setConfirming(false)} centered>
                 <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">

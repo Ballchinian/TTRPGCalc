@@ -46,7 +46,14 @@ function RegisterPage({ onLogin }) {
         <div className="d-flex justify-content-center align-items-center" style={{ minHeight: "100vh" }}>
             <Card>
                 <Card.Body>
-                    <Card.Header className="mb-4">Create an Account</Card.Header>
+                    <Card.Header className="mb-3">Create an Account</Card.Header>
+
+                    {/* What the account is for, before the form asks for an email. The same wording
+                        appears on the two pages that can be read without one (utility/AccountNotice). */}
+                    <p className="text-muted small mb-4">
+                        Free. It is what your characters, weapons, spells and saved battles are stored
+                        against, so they follow you between browsers instead of living in this one.
+                    </p>
 
                     <Formik
                         initialValues={{ name: '', email: '', password: '', confirmPassword: '' }}
