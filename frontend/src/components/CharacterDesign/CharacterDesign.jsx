@@ -652,9 +652,16 @@ function CharacterDesign() {
                 {/*Shows upon edit skills being pressed*/}
                 {editingSkills && (
                     <CharacterSkills
-                        
                         skills={characterStats.skills}
-                        setSkills={(newSkills) => setCharacterStats((prev) => ({ ...prev, skills: newSkills }))}
+                        /*
+                            CharacterSkills sends an updater rather than a value, so the function has to be
+                            called here: storing it as skills leaves Object.entries with nothing to list and
+                            blanks the whole grid on the first keystroke.
+                        */
+                        setSkills={(update) => setCharacterStats((prev) => ({
+                            ...prev,
+                            skills: typeof update === "function" ? update(prev.skills) : update,
+                        }))}
                         setEditingSkills={setEditingSkills}
                     />
                 )}
