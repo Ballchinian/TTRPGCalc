@@ -266,12 +266,19 @@ export function useCharacterCardActions(character) {
         refillResources(character.side, character.id);
     };
 
+    /*
+        Spent actions stay right-packed, the way spendActions leaves them: clicking an unspent pip
+        takes the last one still green rather than the one under the cursor, and clicking a spent pip
+        gives back the earliest one. Toggling the clicked pip itself would strand a green square to
+        the right of a grey one, which reads as an action the actor cannot actually take.
+    */
     const handleActionClick = (index) => {
         //Read live state inside updater to avoid stale closure from rapid clicks
         updateCharacterInList(character.side, character.id, c => {
             const current = c.actionsRemaining || [true, true, true];
             const next = [...current];
-            next[index] = !next[index];
+            const moved = next[index] ? next.lastIndexOf(true) : next.indexOf(false);
+            if (moved !== -1) next[moved] = !next[moved];
             return { ...c, actionsRemaining: next };
         });
     };
