@@ -136,6 +136,9 @@ export const CLASS_FEATURES = {
         focusPoints: 1,
         configFields: [
             { key: "cascadeDamage", label: "Arcane Cascade damage", type: "number", default: 1 },
+            //PF2e takes the type from the most recent spell cast. No spell history is kept, so it is
+            //named here instead, and force stands for the stance entered with no spell behind it.
+            { key: "cascadeDamageType", label: "Arcane Cascade damage type", type: "select", optionsFrom: "damageTypes", default: "Force" },
         ],
     },
     bard: {

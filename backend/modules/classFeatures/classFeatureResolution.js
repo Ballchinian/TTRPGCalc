@@ -1,6 +1,7 @@
 import { getGrantForAction, getStrikeRider, getAutoRiders, weaponMatchesFilter, weaponMatchesAugmentFilter, resolveRiderDamage } from "../../data/classFeatures.js";
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import { parseDiceString } from "../../utility/diceUtils.js";
+import { DAMAGE_TYPES } from "../../data/damageTypes.js";
 
 const MAX_RIDER_FLAT = 50;
 const MAX_RIDER_DICE_NUM = 20;
@@ -141,6 +142,19 @@ export function injectStrikeRider(dbAction, activeActor, choice) {
     }) };
 }
 
+/*
+    A condition whose damage type is named on the character sheet rather than fixed by the module:
+    Arcane Cascade follows the damage type of the magus's most recent spell, which nothing tracks, so
+    the sheet names it. Config is free-form, so an unrecognised word falls back to the module's own.
+*/
+const KNOWN_DAMAGE_TYPES = new Set(DAMAGE_TYPES.map(t => t.toLowerCase()));
+function configuredDamageType(activeActor, sd) {
+    if (!sd.damageTypeFromConfig) return null;
+    const chosen = activeActor?.classOption?.config?.[sd.damageTypeFromConfig];
+    if (typeof chosen !== "string") return null;
+    return KNOWN_DAMAGE_TYPES.has(chosen.trim().toLowerCase()) ? chosen.trim() : null;
+}
+
 //Collect always-on Strike augments from the actor's conditions (effect modules with `strikeDamage`,
 //e.g. Rage, Inspire Courage) - gated by the weapon filter and (optionally) "first attack of the turn".
 function conditionStrikeAugments(activeActor, dbAction) {
@@ -161,7 +175,8 @@ function conditionStrikeAugments(activeActor, dbAction) {
         const dmg = sd.kind === "dice"
             ? { kind: "dice", numRolled: amount, diceRolled: sd.diceFaces ?? 6 }
             : { kind: "flat", value: amount };
-        out.push({ dmg, category: sd.category, damageType: sd.damageType, source: eff.slug, label: sd.label ?? eff.slug });
+        const damageType = configuredDamageType(activeActor, sd) ?? sd.damageType;
+        out.push({ dmg, category: sd.category, damageType, source: eff.slug, label: sd.label ?? eff.slug });
     }
     return out;
 }

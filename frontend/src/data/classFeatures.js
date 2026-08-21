@@ -84,6 +84,9 @@ export const CLASS_FEATURES = {
         focusPoints: 1,
         configFields: [
             { key: "cascadeDamage", label: "Arcane Cascade damage", type: "number", default: 1 },
+            //optionsFrom names a list the app already serves (gameDataStore.damageTypes), so the
+            //choices stay the backend's rather than a second copy of them here.
+            { key: "cascadeDamageType", label: "Arcane Cascade damage type", type: "select", optionsFrom: "damageTypes", default: "Force" },
         ],
     },
     bard: {

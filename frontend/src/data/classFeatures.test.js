@@ -30,9 +30,11 @@ describe("parity with the resolver's registry", () => {
     });
 
     test("both sides offer the same config fields, so nothing is read that cannot be set", () => {
+        //optionsFrom is part of the field: a select drawing on a different list is a different field
+        const shape = f => `${f.key}:${f.type}:${f.optionsFrom ?? ""}`;
         for (const id of Object.keys(CLASS_FEATURES)) {
-            const here = getFeatureConfigFields(id).map(f => `${f.key}:${f.type}`);
-            const there = (backendFeatures[id].configFields ?? []).map(f => `${f.key}:${f.type}`);
+            const here = getFeatureConfigFields(id).map(shape);
+            const there = (backendFeatures[id].configFields ?? []).map(shape);
             expect(here, id).toEqual(there);
         }
     });

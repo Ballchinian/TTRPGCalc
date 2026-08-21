@@ -1,5 +1,6 @@
 //Magus action: enter the Arcane Cascade stance, applying the `arcane-cascade` effect (extra melee
-//Strike damage). Remove the stance effect when you leave it.
+//Strike damage, of the type named by the magus's cascadeDamageType config). Remove the stance effect
+//when you leave it.
 export default {
     name: "Arcane Cascade",
     type: "automatic",
@@ -9,5 +10,5 @@ export default {
     effects: [
         { type: "addCondition", condition: "arcane-cascade", target: "activeActor", adjustBy: "$cascadeDamage", duration: { type: "manual" } },
     ],
-    description: "You enter an arcane cascade stance: your melee Strikes deal extra force damage. Remove the stance when you leave it.",
+    description: "You enter an arcane cascade stance: your melee Strikes deal extra damage of the type set on your sheet. Remove the stance when you leave it.",
 };

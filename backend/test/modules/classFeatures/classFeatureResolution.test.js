@@ -109,6 +109,26 @@ test("injectStrikeAugments: Arcane Cascade is melee-only and deals force, not th
     assert.deepEqual(ridersOn(injectStrikeAugments(longbow(), magus, [targetChar()]), "success"), []);
 });
 
+test("injectStrikeAugments: Arcane Cascade takes the damage type named on the sheet", () => {
+    //PF2e follows the magus's most recent spell; the sheet stands in for the spell history
+    const magus = actor({
+        effects: [{ slug: "arcane-cascade", value: 1 }],
+        classOption: { feature: "magus", config: { cascadeDamage: 1, cascadeDamageType: "Cold" } },
+    });
+    const cascade = riderFrom(injectStrikeAugments(rapier(), magus, [targetChar()]), "success", "arcane-cascade");
+    assert.equal(cascade.damageType, "Cold");
+});
+
+test("injectStrikeAugments: a damage type the sheet cannot have produced falls back to force", () => {
+    //config is a free-form map, so a word nothing recognises must not reach the log as a damage type
+    const magus = actor({
+        effects: [{ slug: "arcane-cascade", value: 1 }],
+        classOption: { feature: "magus", config: { cascadeDamageType: "kindness" } },
+    });
+    const cascade = riderFrom(injectStrikeAugments(rapier(), magus, [targetChar()]), "success", "arcane-cascade");
+    assert.equal(cascade.damageType, "force");
+});
+
 test("injectStrikeAugments: Courageous Anthem adds its flat point to any Strike", () => {
     const inspired = actor({ effects: [{ slug: "inspired-courage", value: 1 }] });
     const rider = riderFrom(injectStrikeAugments(greatsword(), inspired, [targetChar()]), "success", "inspired-courage");

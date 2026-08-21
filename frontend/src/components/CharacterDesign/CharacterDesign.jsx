@@ -19,6 +19,17 @@ import parseDmgDie from '../ActionBuilder/utill/parseDmgDie';
 //A dmgDie config field stores {numRolled,diceRolled} but the form edits an "XdY" string
 const dmgDieToString = (d) => (d && d.numRolled ? `${d.numRolled}d${d.diceRolled}` : "");
 
+/*
+    What a select config field offers. optionsFrom names one of the lists the app fetches on mount,
+    so the choices are the backend's own and cannot drift; the field's default is kept in the list
+    even before that fetch lands, or the form would show an empty box over a stored value.
+*/
+const configFieldOptions = (field, lists) => {
+    const from = lists[field.optionsFrom] ?? [];
+    const options = from.length > 0 ? from : (field.default ? [field.default] : []);
+    return options.some(o => o === field.default) || !field.default ? options : [field.default, ...options];
+};
+
 //Build the form's class-config from a feature id + stored config (defaults when missing)
 const buildClassConfig = (featureId, stored = {}) => {
     const cfg = {};
@@ -26,7 +37,7 @@ const buildClassConfig = (featureId, stored = {}) => {
         const v = stored[f.key];
         cfg[f.key] = f.type === "dmgDie"
             ? (v ? dmgDieToString(v) : (f.default ?? ""))
-            : f.type === "text"
+            : (f.type === "text" || f.type === "select")
                 ? (v ?? f.default ?? "")
                 : (v ?? f.default ?? 0);
     });
@@ -93,6 +104,9 @@ function buildCharacterPayload(src) {
             } else if (f.type === "text") {
                 //A word, e.g. a kineticist's element; a number cast would flatten it to 0
                 config[f.key] = String(v ?? f.default ?? "").trim().toLowerCase();
+            } else if (f.type === "select") {
+                //Stored as picked, so the option list the form offers matches the value back exactly
+                config[f.key] = String(v ?? f.default ?? "").trim();
             } else {
                 config[f.key] = Number(v) || 0;
             }
@@ -586,12 +600,24 @@ function CharacterDesign() {
                             {classFeature && getFeatureConfigFields(classFeature).map(f => (
                                 <Form.Group className="mb-2" key={f.key}>
                                     <Form.Label>{f.label}</Form.Label>
-                                    <Form.Control
-                                        type={f.type === "number" ? "number" : "text"}
-                                        value={classConfig[f.key] ?? ""}
-                                        placeholder={f.type === "dmgDie" ? "e.g. 2d6" : f.type === "text" ? "e.g. fire" : ""}
-                                        onChange={e => setClassConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
-                                    />
+                                    {/* A select field names its choices with optionsFrom, so the list stays the backend's */}
+                                    {f.type === "select" ? (
+                                        <Form.Select
+                                            value={classConfig[f.key] ?? ""}
+                                            onChange={e => setClassConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
+                                        >
+                                            {configFieldOptions(f, { damageTypes }).map(o => (
+                                                <option key={o} value={o}>{o}</option>
+                                            ))}
+                                        </Form.Select>
+                                    ) : (
+                                        <Form.Control
+                                            type={f.type === "number" ? "number" : "text"}
+                                            value={classConfig[f.key] ?? ""}
+                                            placeholder={f.type === "dmgDie" ? "e.g. 2d6" : f.type === "text" ? "e.g. fire" : ""}
+                                            onChange={e => setClassConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
+                                        />
+                                    )}
                                 </Form.Group>
                             ))}
                         </CardBody>

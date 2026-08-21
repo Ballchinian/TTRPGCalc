@@ -6,10 +6,10 @@ export default {
     category: "stance",
     defaultDuration: { type: "manual" },
     /*
-        Arcane Cascade adds this much damage to melee Strikes only, as force damage. PF2e swaps the
-        type for the damage type of the caster's most recent spell, which nothing here tracks, so
-        force is the standing default: it is what the stance deals with no spell behind it.
+        Arcane Cascade adds this much damage to melee Strikes only. PF2e takes the type from the
+        caster's most recent spell, which no spell history here can supply, so the magus names it on
+        the sheet (cascadeDamageType) and force stands in when nothing was chosen.
     */
-    strikeDamage: { kind: "flat", fromValue: true, category: "untyped", damageType: "force", filter: [{ melee: true }], label: "Arcane Cascade" },
-    description: `You're in an arcane cascade stance, dealing this much extra force damage on your melee Strikes. The type follows your most recent spell in PF2e, which is not tracked here. Remove when you leave the stance.`,
+    strikeDamage: { kind: "flat", fromValue: true, category: "untyped", damageType: "force", damageTypeFromConfig: "cascadeDamageType", filter: [{ melee: true }], label: "Arcane Cascade" },
+    description: `You're in an arcane cascade stance, dealing this much extra damage on your melee Strikes, of the type set on your sheet. In PF2e that type follows your most recent spell. Remove when you leave the stance.`,
 };
