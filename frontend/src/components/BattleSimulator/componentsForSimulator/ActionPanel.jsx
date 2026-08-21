@@ -248,8 +248,8 @@ function ActionPanel() {
 
     //Flat checks the targets force back: concealed DC 5, hidden or undetected DC 11
     const visibilityChecks = useMemo(
-        () => getTargetFlatChecks(liveTargets, globalEffects),
-        [liveTargets, globalEffects],
+        () => getTargetFlatChecks(liveTargets, globalEffects, activeActorLive?.id),
+        [liveTargets, globalEffects, activeActorLive],
     );
 
     //After any pre-action flat check passes, fall through to the attack-options choices or resolve

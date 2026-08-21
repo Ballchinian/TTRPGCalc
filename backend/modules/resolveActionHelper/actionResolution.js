@@ -152,6 +152,9 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
 
         let effects = character.effects ?? [];
         if (actionInfo.type === "addCondition") {
+            //A derived condition (the off-guard of being unseen) never blocks or merges with a real
+            //application: the real one replaces it, and the derived one is dropped either way.
+            effects = effects.filter(e => !(e._derived && e.slug === actionName));
             //Skip if the creature is immune to this condition (by slug or a trait like fear/mental)
             if (isImmuneToCondition(character, actionName)) return character;
             //Skip if a more severe condition already covers this one

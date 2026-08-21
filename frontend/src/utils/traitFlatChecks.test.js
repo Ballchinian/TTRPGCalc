@@ -92,6 +92,20 @@ describe("flat checks the targets force back", () => {
         expect(checks.map(c => c.id)).toEqual([2]);
     });
 
+    test("a target hidden only from someone else asks nothing of this attacker", () => {
+        const hiddenFromBob = { id: 1, side: "foe", name: "T1", effects: [{ slug: "hidden", value: 1, against: ["bob"] }] };
+        expect(getTargetFlatChecks([hiddenFromBob], targetDefs, "bob")).toEqual([
+            { id: 1, side: "foe", name: "T1", source: "hidden", dc: 11 },
+        ]);
+        expect(getTargetFlatChecks([hiddenFromBob], targetDefs, "alice")).toEqual([]);
+    });
+
+    test("naming nobody hides the target from everyone", () => {
+        //Which is what ticking hidden on its own has always meant, so no attacker id still rolls
+        const checks = getTargetFlatChecks([target(1, cond("hidden"))], targetDefs, "alice");
+        expect(checks).toEqual([{ id: 1, side: "foe", name: "T1", source: "hidden", dc: 11 }]);
+    });
+
     test("no visibility conditions defined means no checks at all", () => {
         expect(getTargetFlatChecks([target(1, cond("concealed"))], [])).toEqual([]);
         expect(getTargetFlatChecks(undefined, targetDefs)).toEqual([]);

@@ -88,6 +88,40 @@ test("resolveActionHelper: a Strike spends the off-guard that was bought against
     assert.deepEqual(resolve("avg", actor(), [feinted], spender).updatedTargetCharacters[0].effects, []);
 });
 
+//--- Being unseen, which makes the creature you attack off-guard to you ---
+
+test("resolveActionHelper: a hidden attacker's target is off-guard to it", () => {
+    const sneak = actor({ effects: [{ slug: "hidden", value: 1, duration: { type: "manual" } }] });
+    //AC 22 becomes 20 against this attacker, so the same Strike lands harder
+    assert.ok(hpOf(resolve("avg", sneak, [target()], strike())) < hpOf(resolve("avg", actor(), [target()], strike())));
+});
+
+test("resolveActionHelper: the off-guard of being unseen is never left on the target", () => {
+    const sneak = actor({ effects: [{ slug: "undetected", value: 1, duration: { type: "manual" } }] });
+    //It belongs to the pair, not to the creature: nothing should settle on the goblin's card
+    assert.deepEqual(resolve("avg", sneak, [target()], strike()).updatedTargetCharacters[0].effects, []);
+});
+
+test("resolveActionHelper: only the creatures named as unable to see you are off-guard", () => {
+    const sneak = actor({ effects: [{ slug: "hidden", value: 1, against: ["t2"], duration: { type: "manual" } }] });
+    //t1 can see this attacker, so its AC is untouched
+    assert.equal(hpOf(resolve("avg", sneak, [target()], strike())), hpOf(resolve("avg", actor(), [target()], strike())));
+});
+
+test("resolveActionHelper: a real off-guard applied while unseen still lands on the target", () => {
+    //The derived one must not look like an existing application and swallow the one being applied
+    const sneak = actor({ effects: [{ slug: "hidden", value: 1, duration: { type: "manual" } }] });
+    const applyOffGuard = { text: "", effects: [
+        { type: "addCondition", condition: "off-guard", target: "targetCharacters", duration: { type: "manual" } },
+    ]};
+    const applier = strike({ outcomes: { ...strike().outcomes, success: applyOffGuard, criticalSuccess: applyOffGuard } });
+    //AC 1 against +14: every roll of the die is a hit, so the condition is always applied
+    const easy = target({ stats: { ...target().stats, attributes: { ...target().stats.attributes, ac: 1 } } });
+    const stuck = resolve("luck", sneak, [easy], applier).updatedTargetCharacters[0].effects;
+    assert.deepEqual(stuck.map(e => e.slug), ["off-guard"], "the applied one is kept");
+    assert.ok(!stuck.some(e => e._derived), "and it is the real one, not the derived one");
+});
+
 //--- Conditions a Strike consumes outright ---
 
 test("resolveActionHelper: a condition the Strike consumes is gone whether it hit or missed", () => {

@@ -14,6 +14,33 @@ import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
 //The outcomes that count as landing a Strike, for riders spent by the hit rather than by position
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
 
+//Conditions that mean an observer cannot see you, and so is off-guard to you
+const UNSEEN_SLUGS = new Set(["hidden", "undetected"]);
+
+/*
+    "A creature you're hidden from is off-guard to you." Whether a particular creature can see you is
+    the `against` list on the condition: naming nobody means nobody can, which is the plain reading of
+    ticking hidden on a creature. Nothing is ticked on the target for this - the off-guard belongs to
+    the pair, not to the creature - so it is derived here for this resolution and stripped again below.
+*/
+const unseenBy = (actor, targetId) => (actor?.effects ?? []).find(
+    e => UNSEEN_SLUGS.has(e.slug) && (!e.against || e.against.includes(targetId))
+);
+
+function withUnseenOffGuard(targetCharacter, actor) {
+    const unseen = unseenBy(actor, targetCharacter.id);
+    if (!unseen) return targetCharacter;
+    return {
+        ...targetCharacter,
+        effects: [...(targetCharacter.effects ?? []), {
+            slug: "off-guard", value: 1, _derived: true, against: [actor.id],
+            //Credited to the condition rather than to a combatant: being unseen is a state, not an action
+            source: buildConditionSource("off-guard", { origin: unseen.slug }),
+            duration: { type: "manual" },
+        }],
+    };
+}
+
 /*
     options.lite (used by the Rotation Lab's Monte-Carlo loop) skips the per-call log + stats
     collection, which the simulator doesn't need - it reads damage from the returned HP deltas.
@@ -30,7 +57,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     const soleOpponentId = tempTargetCharacters.length === 1 ? tempTargetCharacters[0].id : null;
     const adjustedTargetCharacters = tempTargetCharacters.map(tempTargetCharacter => {
         const defensiveBonuses = characterDefensiveBonuses[tempTargetCharacter.sourceID] || {};
-        return applyStatChanges(defensiveBonuses, tempTargetCharacter, tempActiveActor.id);
+        const unseenAware = withUnseenOffGuard(tempTargetCharacter, tempActiveActor);
+        return applyStatChanges(defensiveBonuses, unseenAware, tempActiveActor.id);
     });
     const adjustedActiveActor = applyStatChanges(offensiveBonuses, tempActiveActor, soleOpponentId);
 
@@ -256,7 +284,14 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         updatedChars[targetId] = { ...char, effects: (char.effects ?? []).filter(e => e.slug !== slug) };
     }
 
-    const resolvedTargetCharacters = adjustedTargetCharacters.map(c => updatedChars[c.id]);
+    //The derived off-guard was only ever for this roll: it is not a condition anyone applied, so it
+    //must not come back out and settle on the target's card.
+    const resolvedTargetCharacters = adjustedTargetCharacters.map(c => {
+        const resolved = updatedChars[c.id];
+        return (resolved?.effects ?? []).some(e => e._derived)
+            ? { ...resolved, effects: resolved.effects.filter(e => !e._derived) }
+            : resolved;
+    });
 
     //For choose mode, collect pre-resolved outcomes per target so frontend can apply the chosen one
     let pendingOutcomes = null;

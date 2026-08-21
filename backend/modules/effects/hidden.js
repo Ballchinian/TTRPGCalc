@@ -4,10 +4,9 @@ export default {
     defaultDuration: { type: "manual" },
     targetFlatCheck: { dc: 11 },
     /*
-        The other half of hidden, that everyone you are hidden from is off-guard to you, is not
-        applied. A one-sided off-guard is expressible now (see the `against` field a Feint sets),
-        but nothing here knows who the observers are. Tick the off-guard box on whoever this
-        creature attacks and name the reason in the source picker.
+        Both halves are applied. Who cannot see you is the `against` list: naming nobody means nobody
+        can, so every creature this one attacks is off-guard to it. The off-guard belongs to the pair
+        rather than to either creature, so it is derived per roll and never stored (resolveActionHelper).
     */
-    description: `A creature knows roughly where you are but cannot see you. It must succeed at a DC 11 flat check to target you at all, and it is off-guard to you. Only the flat check is applied: tick off-guard by hand on whoever this creature attacks.`
+    description: `A creature knows roughly where you are but cannot see you. It must succeed at a DC 11 flat check to target you at all, and it is off-guard to you. Name who cannot see you when you apply this; naming nobody means nobody can.`
 };

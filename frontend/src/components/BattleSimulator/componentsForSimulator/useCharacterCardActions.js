@@ -48,6 +48,8 @@ export function useCharacterCardActions(character) {
     const everyone = [...parties.heroes, ...parties.foes];
     //Who is attempting the counteract; without one there is nobody to roll it
     const activeActorLive = target.activeActor ? everyone.find(c => c.id === target.activeActor.id) ?? null : null;
+    //Everyone this creature could be hidden from, for the "unseen by" pills on a visibility condition
+    const otherCombatants = everyone.filter(c => c.id !== character.id).map(c => ({ id: c.id, name: c.name, side: c.side }));
     //Conditions feeding off-guard (prone, grabbed, ...). While any is present the source is theirs.
     const offGuardFedBy = (character.offGuardSources || []).filter(src => src !== "manual" && src !== OFF_GUARD);
     const sourceProvenance = (choice) => provenanceFromChoice(choice, everyone, round ?? 1);
@@ -108,6 +110,11 @@ export function useCharacterCardActions(character) {
         }
 
         const nameLower = name.toLowerCase();
+        /*
+            A visibility condition can name the creatures it hides this one from. Naming nobody
+            leaves the field off, which every reader takes as "from everyone".
+        */
+        const against = pendingEffect.against?.length > 0 ? { against: [...pendingEffect.against] } : {};
         if (!character.effects?.some(e => e.slug === nameLower) && !isCoveredByHigher(nameLower, character.effects || [])) {
             const toRemove = new Set(supersededBy(nameLower));
             updateCharacterInList(character.side, character.id, c => {
@@ -120,6 +127,7 @@ export function useCharacterCardActions(character) {
                 const next = { ...c, effects: [...filtered, {
                     slug: nameLower, value: 1, description: getEffectInfo(name)?.description, duration,
                     source: buildConditionSource(nameLower, sourceProvenance(pendingEffect.source)),
+                    ...against,
                 }] };
                 return syncOffGuard(next, nameLower, "add");
             });
@@ -300,6 +308,7 @@ export function useCharacterCardActions(character) {
         offGuardOrigin, offGuardFedBy,
         hasActiveActor: !!target.activeActor,
         filteredEffects,
+        otherCombatants,
         //Store actions exposed for JSX use
         selectTarget, deleteCharacterFromList,
         //Handlers

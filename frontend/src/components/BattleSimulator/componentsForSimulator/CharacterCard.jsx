@@ -64,6 +64,15 @@ const stackDurLabelStyle = { fontSize: "12px", color: "#ccc", marginBottom: "4px
 //Pending-effect section labels
 const pendingDurLabelStyle = { marginBottom: "4px", color: "white" };
 const pendingDurSectionStyle = { fontSize: "13px" };
+//Hint under the "unseen by" pills, where naming nobody is the meaningful default
+const unseenHintStyle = { fontSize: "11px", color: "#aaa", marginBottom: "4px" };
+
+/*
+    Visibility conditions are about a pair of creatures, not one: they force a flat check on whoever
+    targets this creature, and make that creature off-guard to it. Ticking the observers narrows both
+    halves to those creatures; ticking none leaves it hidden from the room, which is the plain reading.
+*/
+const UNSEEN_SLUGS = new Set(["hidden", "undetected", "concealed"]);
 
 function CharacterCard({ character }) {
     const [healthInput, setHealthInput] = useState("");
@@ -442,6 +451,43 @@ function CharacterCard({ character }) {
                                         onWheel={e => e.preventDefault()}
                                         style={roundsInputStyle}
                                     />
+                                )}
+                                {UNSEEN_SLUGS.has(card.pendingEffect.name?.toLowerCase()) && (
+                                    <>
+                                        <div style={pendingDurLabelStyle}>Unseen by</div>
+                                        <div style={unseenHintStyle}>
+                                            {card.pendingEffect.against?.length > 0
+                                                ? "Only these creatures roll the flat check, and only they are off-guard to this one."
+                                                : "Nobody named: hidden from everyone, and everyone it attacks is off-guard to it."}
+                                        </div>
+                                        <div style={durPillRowStyle}>
+                                            {card.otherCombatants.map(other => {
+                                                const picked = card.pendingEffect.against?.includes(other.id);
+                                                const toggle = () => card.setPendingEffect(p => {
+                                                    const current = p.against ?? [];
+                                                    return { ...p, against: picked ? current.filter(id => id !== other.id) : [...current, other.id] };
+                                                });
+                                                return (
+                                                    <span
+                                                        key={other.id}
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={toggle}
+                                                        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") toggle(); }}
+                                                        style={{
+                                                            cursor: "pointer", userSelect: "none", fontSize: "11px",
+                                                            padding: "2px 7px", borderRadius: "999px",
+                                                            background: picked ? "#6c757d" : "#333",
+                                                            color: picked ? "white" : "#aaa",
+                                                            border: `1px solid ${picked ? "#6c757d" : "#555"}`,
+                                                        }}
+                                                    >
+                                                        {other.name}
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
                                 )}
                                 {/* Left unnamed the condition credits nobody, which is what an unexplained one is worth */}
                                 <div style={pendingDurLabelStyle}>Source</div>

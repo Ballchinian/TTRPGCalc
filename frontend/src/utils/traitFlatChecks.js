@@ -40,8 +40,12 @@ export function getGatingFlatChecks(actor, selectedType, actionTraitNames, effec
     Flat checks the targets force on whoever is shooting at them: concealed is DC 5, hidden and
     undetected DC 11. Unlike the gating checks above this is per target, and a failure costs that
     target rather than the whole action, so each one is rolled and reported separately.
+
+    A visibility condition can name who it hides the creature from (`against`), in which case only
+    those creatures roll for it. Naming nobody hides it from everyone, which is what ticking the
+    condition on its own means.
 */
-export function getTargetFlatChecks(targets, effectDefs) {
+export function getTargetFlatChecks(targets, effectDefs, attackerId = null) {
     const defBySlug = {};
     (effectDefs ?? []).forEach(e => { if (e.targetFlatCheck) defBySlug[e.name.toLowerCase()] = e.targetFlatCheck; });
     if (Object.keys(defBySlug).length === 0) return [];
@@ -51,6 +55,7 @@ export function getTargetFlatChecks(targets, effectDefs) {
         const worst = (t.effects ?? []).reduce((best, e) => {
             const fc = defBySlug[e.slug];
             if (!fc) return best;
+            if (e.against && !e.against.includes(attackerId)) return best;
             const dc = flatCheckDC(fc, e.value);
             return !best || dc > best.dc ? { source: e.slug, dc } : best;
         }, null);
