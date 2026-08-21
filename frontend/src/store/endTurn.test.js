@@ -158,6 +158,33 @@ describe("ending the same turn more than once", () => {
     });
 });
 
+describe("running out of actions", () => {
+    test("the auto-advance ends the turn it is leaving", () => {
+        //Only reached with action costs switched on, which is what autoActions off means
+        battleOf(
+            [hero({ effects: [burning(5)], actionsRemaining: [true, false, false] })],
+            [foe()],
+            { autoActions: false },
+        );
+        useBattleStore.getState().spendActions({ side: "hero", id: "h1" }, 1);
+        expect(charById("h1").stats.currentHealth).toBe(35);
+        expect(useBattleStore.getState().initiative.turnIndex, "and the foe is up").toBe(1);
+    });
+
+    test("pressing next turn afterwards does not tick it again", () => {
+        battleOf(
+            [hero({ effects: [burning(5)], actionsRemaining: [true, false, false] })],
+            [foe()],
+            { autoActions: false },
+        );
+        const { spendActions, setCurrentTurn, nextTurn } = useBattleStore.getState();
+        spendActions({ side: "hero", id: "h1" }, 1);
+        setCurrentTurn(0);
+        nextTurn();
+        expect(charById("h1").stats.currentHealth).toBe(35);
+    });
+});
+
 describe("hand tracking", () => {
     test("nothing ticks on a turn end when automatic tracking is off", () => {
         battleOf(

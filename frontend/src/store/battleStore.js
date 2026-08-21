@@ -663,14 +663,18 @@ export const useBattleStore = create(
                     }
                     return { ...c, actionsRemaining: next };
                 });
-                //Initiative auto-advance: when the combatant whose turn it is runs out of actions, move to
-                //the next one. Deliberately does NOT wrap - ending the round (which ticks durations via
-                //endRound) stays a manual "Next turn"/"End Round" press, so it never fires mid-resolution.
+                //Initiative auto-advance: when the combatant whose turn it is runs out of actions, its
+                //turn ends and the next one is up. Deliberately does NOT wrap - ending the round (which
+                //ticks durations via endRound) stays a manual "Next turn"/"End Round" press, so it never
+                //fires mid-resolution.
                 const { initiative } = get();
                 const cur = initiative.order[initiative.turnIndex];
                 if (cur && cur.side === side && cur.id === id && initiative.turnIndex + 1 < initiative.order.length) {
                     const char = get().getCharByRef({ side, id });
-                    if (char && char.actionsRemaining.filter(Boolean).length === 0) get().setCurrentTurn(initiative.turnIndex + 1);
+                    if (char && char.actionsRemaining.filter(Boolean).length === 0) {
+                        get().endTurn(id);
+                        get().setCurrentTurn(initiative.turnIndex + 1);
+                    }
                 }
             },
 
