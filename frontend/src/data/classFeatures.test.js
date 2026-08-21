@@ -55,6 +55,8 @@ describe("parity with the resolver's registry", () => {
             expect(here.onlyFirstAttack, id).toBe(there.onlyFirstAttack);
             //A rider that charges extra MAP on one side but not the other is silent drift in the numbers
             expect(here.options.map(o => o.mapCost), id).toEqual(there.options.map(o => o.mapCost));
+            //Same for the actions it spends, which only this side charges but both sides have to declare
+            expect(here.options.map(o => o.actionCost), id).toEqual(there.options.map(o => o.actionCost));
         }
     });
 });
@@ -71,6 +73,13 @@ describe("which rider the confirm-time modal offers", () => {
     test("and is asked again on a later swing, because Strike then Vicious Swing is a legal turn", () => {
         const rider = getEligibleStrikeRider(fighter(1), greatsword);
         expect(rider?.options.map(o => o.id)).toEqual(["normal", "powerAttack"]);
+    });
+
+    //resolveTurn reads this to charge the turn, so a plain Strike must stay on the weapon's own cost
+    test("Vicious Swing declares the two actions it costs, and a normal Strike declares none", () => {
+        const rider = getEligibleStrikeRider(fighter(0), greatsword);
+        expect(rider?.options.find(o => o.id === "powerAttack")?.actionCost).toBe(2);
+        expect(rider?.options.find(o => o.id === "normal")?.actionCost).toBeUndefined();
     });
 
     test("a swashbuckler with no panache has nothing to choose, so is not asked at all", () => {

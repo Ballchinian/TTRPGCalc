@@ -134,8 +134,8 @@ export const CLASS_FEATURES = {
             weaponFilter: [{ melee: true }],
             options: [
                 { id: "normal", label: "Normal", default: true },
-                //Counts as two attacks for MAP, charged by the resolver
-                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2 },
+                //Counts as two attacks for MAP, charged by the resolver, and two of the turn's actions
+                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, actionCost: 2 },
             ],
         },
     },

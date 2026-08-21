@@ -5,6 +5,7 @@ import { BACKEND_BASE_URL } from '../config';
 import { applyPendingAction } from '../utils/applyPendingAction';
 import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 import { castCost, costLabel } from '../utils/resources';
+import { getEligibleStrikeRider } from '../data/classFeatures';
 
 //Encapsulates the full async turn-resolution pipeline.
 //Uses getState() so it always reads the latest values, not stale closure values.
@@ -41,20 +42,34 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
     if (!targetCharacters.length && action.targetType !== "self") { setError("Please select target characters"); return; }
     if (!action.selected)                                         { setError("No action selected");              return; }
 
+    /*
+        A rider can replace the Strike's cost with its own: Vicious Swing is a two-action activity that
+        contains the Strike, so it is 2 rather than 1 + 2. Read from the registry rather than trusted
+        from the modal, so the gate and the resolver agree on what was picked.
+    */
+    const selectedWeapon = allItems.weapons?.find(w => w.name === action.selected) ?? null;
+    const riderOption = strikeRider && selectedWeapon
+        ? (getEligibleStrikeRider(activeActor, selectedWeapon)?.options.find(o => o.id === strikeRider.optionId) ?? null)
+        : null;
+
     //Action economy: compute cost here for the gate check; actual spend happens after API confirms.
     //Feature actions can declare actionCost "reaction" (grant-as-action hook) - a reaction doesn't
     //consume one of the 3 actions, so it costs 0 here (a dedicated reaction tracker is future work).
     const featureCost = featureActions?.[action.selected]?.actionCost;
     const actionCost = !settings.autoActions
         ? (featureCost === "reaction" ? 0
-           : (allItems.weapons?.find(w => w.name === action.selected)?.actionCost ??
+           : (riderOption?.actionCost ??
+              selectedWeapon?.actionCost ??
               spellData.find(s => s.name === action.selected)?.actionCost ??
               (typeof featureCost === "number" ? featureCost
                : (action.selectedType === "global_action" || !action.selectedType ? 1 : 0))))
         : 0;
 
     if (!settings.autoActions && !canSpendActions(target.activeActor, actionCost)) {
-        setError("No actions left to spend");
+        //Naming the cost, because a two-action activity refused on two actions left reads as a bug
+        setError(actionCost > 1
+            ? `${riderOption?.label ?? action.selected} costs ${actionCost} actions, and there are not that many left`
+            : "No actions left to spend");
         return;
     }
 
@@ -62,7 +77,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
     let actionData = null;
     let actionType = action.selectedType || null;
     if (actionType === "weapon") {
-        actionData = allItems.weapons?.find(w => w.name === action.selected) ?? null;
+        actionData = selectedWeapon;
     } else if (actionType === "spell") {
         actionData = allItems.spells?.find(s => s.name === action.selected) ?? null;
     }
