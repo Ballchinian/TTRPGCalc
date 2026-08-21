@@ -152,6 +152,7 @@ function ActionPanel() {
     //Confirm-time attack choices, all derived from the selected weapon + actor:
     //  - versatile: pick between the weapon's damage type and its versatile alternate
     //  - rider: a class strike rider (e.g. Swashbuckler Precise Strike) when the actor + weapon qualify
+    //  - jousting: say whether this Strike followed 10 feet of movement, which no board can answer here
     const eligibleRider = useMemo(
         () => (selectedWeaponObj ? getEligibleStrikeRider(activeActorLive, selectedWeaponObj) : null),
         [activeActorLive, selectedWeaponObj]
@@ -162,14 +163,19 @@ function ActionPanel() {
         if (!alt || !primary || alt === primary) return null;
         return { damageTypes: [primary, alt], default: primary };
     }, [selectedWeaponObj]);
+    const jousting = useMemo(() => {
+        const die = selectedWeaponObj?.traits?.find(t => t.name === "jousting")?.data?.die;
+        return die ? { die } : null;
+    }, [selectedWeaponObj]);
 
-    const doResolve = useCallback(async ({ damageType = null, riderOption = null } = {}) => {
+    const doResolve = useCallback(async ({ damageType = null, riderOption = null, moved = false } = {}) => {
         resetTargetMode();
         setResolving(true);
         try {
             await resolveTurn({
                 versatileDamageType: damageType,
                 strikeRider: riderOption ? { optionId: riderOption.id } : null,
+                movedBeforeStrike: moved,
                 //Options like the Finisher spend a resource (e.g. panache). Spending is deferred to commit
                 //(handled in applyPendingAction) so it's never wasted if a choose-mode outcome pick is cancelled.
                 consume: riderOption?.consumesCondition ? { slug: riderOption.consumesCondition } : null,
@@ -209,9 +215,9 @@ function ActionPanel() {
 
     //After any pre-action flat check passes, fall through to the attack-options choices or resolve
     const proceedToResolve = useCallback(() => {
-        if (versatile || eligibleRider) { setPendingOptions({ versatile, rider: eligibleRider }); return; }
+        if (versatile || eligibleRider || jousting) { setPendingOptions({ versatile, rider: eligibleRider, jousting }); return; }
         doResolve();
-    }, [versatile, eligibleRider, doResolve]);
+    }, [versatile, eligibleRider, jousting, doResolve]);
 
     //A target the attack never reached is dropped; with none left there is nothing to resolve
     const proceedPastVisibility = useCallback((missedIds) => {
@@ -414,6 +420,7 @@ function ActionPanel() {
                     <AttackOptionsModal
                         versatile={pendingOptions.versatile}
                         rider={pendingOptions.rider}
+                        jousting={pendingOptions.jousting}
                         onConfirm={(choices) => { setPendingOptions(null); doResolve(choices); }}
                         onCancel={() => setPendingOptions(null)}
                     />

@@ -3,10 +3,10 @@ import { Modal, Button, Form } from "react-bootstrap";
 
 //Consolidates all confirm-time attack choices into one non-assuming modal, so multiple options that
 //line up at once (versatile damage type + a class strike rider like Precise Strike) don't stack up as
-//separate popups. Each section only renders when it applies; Confirm resolves the turn with both.
+//separate popups. Each section only renders when it applies; Confirm resolves the turn with all of them.
 //The rider only reaches here when at least two of its options are actually available to the actor
 //(see getEligibleStrikeRider), so every option shown is a real, pickable choice.
-function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
+function AttackOptionsModal({ versatile, rider, jousting, onConfirm, onCancel }) {
     const options = rider?.options ?? [];
     //An option spent this turn (one flourish action per turn) is shown with its reason, never preselected
     const pickable = options.filter(o => !o.spentReason);
@@ -14,11 +14,14 @@ function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
 
     const [damageType, setDamageType] = useState(versatile?.default ?? null);
     const [riderOptionId, setRiderOptionId] = useState(defaultOption?.id ?? null);
-    if (!versatile && !rider) return null;
+    //Off by default: the app models no movement, so the extra die is never assumed
+    const [moved, setMoved] = useState(false);
+    if (!versatile && !rider && !jousting) return null;
 
     const confirm = () => onConfirm({
         damageType: versatile ? damageType : null,
         riderOption: pickable.find(o => o.id === riderOptionId) ?? null,
+        moved: jousting ? moved : false,
     });
 
     return (
@@ -37,6 +40,18 @@ function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
                                 </Button>
                             ))}
                         </div>
+                    </Form.Group>
+                )}
+                {jousting && (
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Movement (jousting)</Form.Label>
+                        <Form.Check
+                            type="checkbox"
+                            id="jousting-moved"
+                            checked={moved}
+                            onChange={e => setMoved(e.target.checked)}
+                            label={`Moved at least 10 feet first (+1${jousting.die} damage)`}
+                        />
                     </Form.Group>
                 )}
                 {rider && (

@@ -303,6 +303,33 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
         }));
     }
 
+    /*
+        jousting: one more damage die of the listed size when the Strike follows at least 10 feet of
+        movement. Nothing tracks position, so `moved` is the answer the attacker gave at confirm
+        time. Appended rather than folded into the weapon's dice, because the size is its own, and
+        left without a multiplier so the outcome table doubles it on a critical. Only the two hit
+        outcomes carry it: a miss deals none of it, and listing it there is noise in the log.
+    */
+    const HIT_KEYS = ["success", "criticalSuccess"];
+    function withJousting(mod, joustingDie, moved) {
+        if (!joustingDie || !moved || module.category !== "weapon") return mod;
+        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
+        if (!primary) return mod;
+        const joustEffect = {
+            type: "damage", damageType: primary.damageType,
+            number: { numRolled: 1, diceRolled: joustingDie, modifier: 0 },
+        };
+        return {
+            ...mod,
+            outcomes: Object.fromEntries(
+                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
+                    key,
+                    HIT_KEYS.includes(key) ? { ...outcome, effects: [...(outcome?.effects ?? []), joustEffect] } : outcome,
+                ])
+            )
+        };
+    }
+
     //Append an elemental damage effect to every outcome; multiplier=null so the
     //outcome multiplier table (2* crit, 1* hit, 0* miss) applies automatically
     function withElementalDamage(mod, elementalDamage) {
@@ -332,7 +359,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, twoHandDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, twoHandDie, joustingDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
             //null when neither applies, or when both do: PF2e has them cancel rather than stack
             const rollAdjust = rollAdjustment({ fortune, misfortune });
             const strMod = module.category === "weapon"
@@ -342,7 +369,10 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             const withDice = withTwoHand(withStriking(withStrMod(strMod)), twoHandDie);
             const withCritTraits = withDeadly(withFatal(withDice, fatalDie), deadlyDie);
             const effectiveModule = withElementalDamage(
-                withForceful(withCritTraits, forceful, activeActor.mapAttacks ?? 0),
+                withJousting(
+                    withForceful(withCritTraits, forceful, activeActor.mapAttacks ?? 0),
+                    joustingDie, module.movedBeforeStrike,
+                ),
                 elementalDamage,
             );
             let targetValueList = buildTargetList(check, reverseOutcome, finesse, ranged);

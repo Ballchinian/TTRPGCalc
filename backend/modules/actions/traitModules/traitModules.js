@@ -165,16 +165,20 @@ export const traitModules = {
         effects: { forceful: true },
         resolve: (profile) => { profile.forceful = true; },
     },
+    /*
+        Nothing here has a position, so the 10 feet of movement the extra die is bought with is asked
+        for at confirm time instead of read off a board (see AttackOptionsModal).
+    */
     jousting: {
         label: "Jousting",
         render: { fields: [{ key: "die", type: "select", label: "Jousting Die", options: ["d6", "d8"] }] },
-        effects: {},
-        resolve: () => {},
+        effects: { jousting: true },
+        resolve: (profile, data) => { profile.joustingDie = dieFaces(data?.die) ?? profile.joustingDie; },
     },
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, forceful: false, deadlyDie: null, fatalDie: null, twoHandDie: null, incapacitation: false, fortune: false, misfortune: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, forceful: false, deadlyDie: null, fatalDie: null, twoHandDie: null, joustingDie: null, incapacitation: false, fortune: false, misfortune: false };
 
 /*
     The weapon group is the second half of the melee/ranged question: every class-feature filter

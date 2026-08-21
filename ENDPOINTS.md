@@ -286,6 +286,7 @@ Resolve a single action against one or more targets.
 * Dice mode (`avg`, `luck`, or `choose`)
 * Offensive and defensive bonuses
 * Optional critical-specialization group, strike rider, and versatile damage type
+* Optional `movedBeforeStrike`, the attacker's answer to whether the Strike followed 10 feet of movement (jousting)
 * Optional cast rank for a spell, which is clamped to the spell's own rank and to 10th
 
 ### Returns

@@ -13,12 +13,13 @@ import { getEligibleStrikeRider, traitSpendKey } from '../data/classFeatures';
 //Confirm-time attack choices from the Attack Options modal:
 //  strikeRider: optional { optionId } for a class strike rider (e.g. Swashbuckler Precise Strike)
 //  versatileDamageType: optional damage type chosen for a versatile weapon
+//  movedBeforeStrike: whether this Strike followed 10 feet of movement, which jousting buys a die with
 //  consume: optional { slug } resource the chosen option spends (e.g. panache via a Finisher); spent
 //           on commit (not now) so cancelling a choose-mode outcome pick never wastes it.
 //  castRank: rank a spell is being cast at; the server clamps it to the spell's own rank and to 10,
 //           and works a cantrip's rank out from the caster's level instead of reading this.
 //Both are validated server-side against the actor's class option / weapon.
-export async function resolveTurn({ strikeRider = null, versatileDamageType = null, consume = null, castRank = null } = {}) {
+export async function resolveTurn({ strikeRider = null, versatileDamageType = null, movedBeforeStrike = false, consume = null, castRank = null } = {}) {
     const {
         target, action, settings, round, parties,
         updateCharacterInList, setLog, setError,
@@ -163,6 +164,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                 critSpecGroup,
                 strikeRider,
                 versatileDamageType,
+                movedBeforeStrike,
                 //Backend has no round of its own; it needs this to stamp condition provenance
                 round: currentRound,
                 ...(castRank != null && { castRank }),

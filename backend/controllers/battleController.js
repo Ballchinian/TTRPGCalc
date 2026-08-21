@@ -27,7 +27,7 @@ function sanitizeBonuses(raw) {
 
 export const resolveAction = async (req, res) => {
     try {
-        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, round, castRank } = req.body;
+        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, movedBeforeStrike, round, castRank } = req.body;
 
         if (!activeActor || !action || !Array.isArray(targetCharacters)) {
             return res.status(400).json({ message: "Missing required fields: activeActor, action, targetCharacters" });
@@ -92,7 +92,9 @@ export const resolveAction = async (req, res) => {
             //Versatile damage-type choice first (so any precision rider inherits the chosen type),
             //then the strike rider, then grants. injectGrants is a no-op for weapons but kept for generality.
             const withVersatile = applyVersatileDamageType(actionDataWithCritSpec, versatileDamageType);
-            const withRider = injectStrikeRider(withVersatile, activeActor, strikeRider);
+            //jousting buys its extra die with 10 feet of movement, which only the attacker can vouch for
+            const withMovement = movedBeforeStrike === true ? { ...withVersatile, movedBeforeStrike: true } : withVersatile;
+            const withRider = injectStrikeRider(withMovement, activeActor, strikeRider);
             //Always-on Strike augments from the actor's conditions + feature autoRiders (Rage, Sneak Attack, ...)
             const withAugments = injectStrikeAugments(withRider, activeActor, targetCharacters);
             const finalActionData = injectGrants(withAugments, dbAction.name, activeActor);
