@@ -1,6 +1,6 @@
 //Maps a Foundry VTT PF2e actor export (right-click actor -> Export Data -> .json) onto this app's
 //character shape. Foundry ships final totals for AC, saves, perception and skills (used verbatim),
-//but it computes attack bonuses per-strike rather than storing one number - so strHit/dexHit are
+//but it computes attack bonuses per-strike rather than storing one number - so strHit/dexHit/intHit are
 //derived from level + ability mod + a weapon proficiency the user picks in the import dialog. The
 //result prefills the editable CharacterDesign form, so the user reviews every number before saving.
 
@@ -58,6 +58,8 @@ export function parseFoundry(payload, options = {}) {
     const level = Number(system.details?.level?.value) || 1;
     const strMod = abilityMod(system.abilities, "str");
     const dexMod = abilityMod(system.abilities, "dex");
+    //Devise a Stratagem substitutes Intelligence into the attack roll, so the same formula fills it in
+    const intMod = abilityMod(system.abilities, "int");
     //Attack total = ability mod + level + proficiency bonus (trained+); ability-only when untrained
     const deriveHit = (abMod) => (profBonus > 0 ? level + profBonus + abMod : abMod);
 
@@ -76,6 +78,7 @@ export function parseFoundry(payload, options = {}) {
         str: strMod,
         strHit: deriveHit(strMod),
         dexHit: deriveHit(dexMod),
+        intHit: deriveHit(intMod),
         health: Number(system.attributes?.hp?.max) || 0,
         resilient: 0,
         fortitude: Number(saves.fortitude?.value) || 0,

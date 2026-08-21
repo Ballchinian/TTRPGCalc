@@ -52,6 +52,11 @@ test("parsePathbuilder: splits the potency rune out of the imported attack bonus
     expect(parsePathbuilder(sampleBuild).flatStats.strHit).toBe(12);
 });
 
+test("parsePathbuilder: swaps Intelligence into the attack bonus for Devise a Stratagem", () => {
+    //strHit 12 was built from the better of str(+2) and dex(+4); int is +0, so 12 - 4 + 0 = 8
+    expect(parsePathbuilder(sampleBuild).flatStats.intHit).toBe(8);
+});
+
 test("parsePathbuilder: builds weapon descriptors (group guess, damage type, striking dice)", () => {
     const [weapon] = parsePathbuilder(sampleBuild).weapons;
     expect(weapon.group).toBe("sword");        //rapier guessed as a sword

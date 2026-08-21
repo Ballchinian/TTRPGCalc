@@ -182,12 +182,24 @@ export function parsePathbuilder(payload) {
         };
     });
 
+    /*
+        The same attack bonus with Intelligence in place of the attribute it was built from, which is
+        the substitution Devise a Stratagem makes. It is only ever spent on an agile or finesse weapon,
+        and Pathbuilder works those out from the better of Strength and Dexterity, so that is what
+        comes back out again. Nothing to start from leaves it at 0, as strHit and dexHit do.
+    */
+    const meleeAbility = Math.max(m.str, m.dex);
+    const intHit = strHit != null ? strHit - meleeAbility + m.int
+        : dexHit != null ? dexHit - m.dex + m.int
+        : 0;
+
     const flatStats = {
         ac,
         dc,
         str: m.str,
         strHit: strHit ?? 0,
         dexHit: dexHit ?? 0,
+        intHit,
         health,
         //Resilient rune kept separate from base saves (the resolver folds it in during battle)
         resilient,
