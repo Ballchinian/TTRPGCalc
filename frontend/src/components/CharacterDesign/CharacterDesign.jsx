@@ -158,6 +158,7 @@ function CharacterDesign() {
     const [weaknesses, setWeaknesses] = useState([]);
     const [immunities, setImmunities] = useState([]);
     const damageTypes = useGameDataStore(state => state.damageTypes);
+    const damageCategories = useGameDataStore(state => state.damageCategories);
 
     //Optional class ability (e.g. Swashbuckler), driven by the classFeatures registry
     const [classFeature, setClassFeature] = useState("");
@@ -635,6 +636,7 @@ function CharacterDesign() {
                 <div className="mx-auto mt-3 mb-2" style={{ maxWidth: "720px" }}>
                     <DamageModifiers
                         damageTypes={damageTypes}
+                        damageCategories={damageCategories}
                         resistances={resistances}
                         setResistances={setResistances}
                         weaknesses={weaknesses}

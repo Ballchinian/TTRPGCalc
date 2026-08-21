@@ -18,6 +18,8 @@ export const useGameDataStore = create((set, get) => ({
     allItems: {},
     traitDefs: {},
     damageTypes: [],
+    //Immunity-only names (precision); the resolver matches them on a damage instance's category
+    damageCategories: [],
     fetchError: "",
     loading: false,
 
@@ -33,7 +35,7 @@ export const useGameDataStore = create((set, get) => ({
                 return res.json();
             };
 
-            const [characters, globalActionsJson, featureActionsJson, effects, offGuard, allItemsJson, traitData, damageTypesData] = await Promise.all([
+            const [characters, globalActionsJson, featureActionsJson, effects, offGuard, allItemsJson, traitData, damageTypesData, damageCategoriesData] = await Promise.all([
                 apiFetch(`${BACKEND_BASE_URL}/characters`).then(r => safeJson(r, "characters")),
                 apiFetch(`${BACKEND_BASE_URL}/actions/globalActions`).then(r => safeJson(r, "globalActions")),
                 apiFetch(`${BACKEND_BASE_URL}/actions/featureActions`).then(r => safeJson(r, "featureActions")),
@@ -42,6 +44,7 @@ export const useGameDataStore = create((set, get) => ({
                 apiFetch(`${BACKEND_BASE_URL}/actions`).then(r => safeJson(r, "actions")),
                 apiFetch(`${BACKEND_BASE_URL}/actions/traitModules`).then(r => safeJson(r, "traitModules")),
                 apiFetch(`${BACKEND_BASE_URL}/actions/damageTypes`).then(r => safeJson(r, "damageTypes")),
+                apiFetch(`${BACKEND_BASE_URL}/actions/damageCategories`).then(r => safeJson(r, "damageCategories")),
             ]);
 
             set({
@@ -55,6 +58,7 @@ export const useGameDataStore = create((set, get) => ({
                 allItems: allItemsJson,
                 traitDefs: traitData,
                 damageTypes: damageTypesData,
+                damageCategories: damageCategoriesData,
                 spellData: toSpellData(allItemsJson),
             });
         } catch (err) {

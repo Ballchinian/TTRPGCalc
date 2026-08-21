@@ -5,7 +5,7 @@ import { fetchAllEffects } from "../controllers/effectsController.js";
 import { offGuardEffects } from "../modules/effects/effectModules/effectModules.js";
 import { fetchActions, addAction, updateAction, deleteAction } from "../controllers/actionController.js";
 import { traitModules } from "../modules/actions/traitModules/traitModules.js";
-import { DAMAGE_TYPES } from "../data/damageTypes.js";
+import { DAMAGE_TYPES, DAMAGE_CATEGORIES } from "../data/damageTypes.js";
 
 const router = express.Router();
 
@@ -24,6 +24,8 @@ router.get("/traitModules", (_req, res) => {
     res.json(serializable);
 });
 router.get("/damageTypes", (_req, res) => res.json(DAMAGE_TYPES));
+//Immunity-only names (precision), served from the same place as the types so the two cannot drift
+router.get("/damageCategories", (_req, res) => res.json(DAMAGE_CATEGORIES));
 
 //Spells and weapons CRUD
 router.get("/", fetchActions);

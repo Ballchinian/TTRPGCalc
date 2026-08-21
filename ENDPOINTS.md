@@ -265,6 +265,13 @@ The list of supported damage types.
 
 ---
 
+## GET `/api/actions/damageCategories`
+
+Damage categories a creature can be immune to (precision). Not damage types: nothing deals them as a
+type, and only immunity applies, never resistance.
+
+---
+
 # Battle Resolution 🔒
 
 ## POST `/api/battles`
