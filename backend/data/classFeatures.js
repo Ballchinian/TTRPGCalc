@@ -194,10 +194,10 @@ export const CLASS_FEATURES = {
                 /*
                     Counts as two attacks for MAP, so a third action after it swings at the -10 slot,
                     and costs two of the turn's three actions rather than the Strike's one. actionCost
-                    is spent by the frontend, which is where the action economy lives.
-                    The flourish trait's one-per-turn limit is not modelled.
+                    and oncePerTurnTrait (PF2e allows one flourish action a turn) are both spent by the
+                    frontend, which is where the action economy lives.
                 */
-                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, actionCost: 2, damage: { from: "powerAttackDice", kind: "dice" }, category: "untyped" },
+                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, actionCost: 2, oncePerTurnTrait: "flourish", damage: { from: "powerAttackDice", kind: "dice" }, category: "untyped" },
             ],
         },
     },

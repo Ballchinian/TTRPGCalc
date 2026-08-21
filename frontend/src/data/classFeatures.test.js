@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { CLASS_FEATURES, getFeatureConfigFields, getFeatureActions, featureFocusPoints, getEligibleStrikeRider } from "./classFeatures";
+import { CLASS_FEATURES, getFeatureConfigFields, getFeatureActions, featureFocusPoints, getEligibleStrikeRider, traitSpendKey } from "./classFeatures";
 import * as backend from "../../../backend/data/classFeatures.js";
 
 /*
@@ -57,6 +57,7 @@ describe("parity with the resolver's registry", () => {
             expect(here.options.map(o => o.mapCost), id).toEqual(there.options.map(o => o.mapCost));
             //Same for the actions it spends, which only this side charges but both sides have to declare
             expect(here.options.map(o => o.actionCost), id).toEqual(there.options.map(o => o.actionCost));
+            expect(here.options.map(o => o.oncePerTurnTrait), id).toEqual(there.options.map(o => o.oncePerTurnTrait));
         }
     });
 });
@@ -80,6 +81,27 @@ describe("which rider the confirm-time modal offers", () => {
         const rider = getEligibleStrikeRider(fighter(0), greatsword);
         expect(rider?.options.find(o => o.id === "powerAttack")?.actionCost).toBe(2);
         expect(rider?.options.find(o => o.id === "normal")?.actionCost).toBeUndefined();
+    });
+
+    describe("one flourish action per turn", () => {
+        const spentFighter = () => ({ ...fighter(1), spentRiders: [traitSpendKey("flourish")] });
+
+        test("a second Vicious Swing is still offered, so the modal can say why it is closed", () => {
+            const rider = getEligibleStrikeRider(spentFighter(), greatsword);
+            expect(rider?.options.map(o => o.id)).toEqual(["normal", "powerAttack"]);
+            expect(rider?.options.find(o => o.id === "powerAttack")?.spentReason)
+                .toBe("already taken this turn: one flourish action per turn");
+        });
+
+        test("and the plain Strike beside it stays pickable", () => {
+            const rider = getEligibleStrikeRider(spentFighter(), greatsword);
+            expect(rider?.options.find(o => o.id === "normal")?.spentReason).toBeUndefined();
+        });
+
+        test("an untouched turn closes nothing", () => {
+            const rider = getEligibleStrikeRider(fighter(0), greatsword);
+            expect(rider?.options.every(o => o.spentReason === undefined)).toBe(true);
+        });
     });
 
     test("a swashbuckler with no panache has nothing to choose, so is not asked at all", () => {

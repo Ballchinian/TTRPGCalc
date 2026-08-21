@@ -8,7 +8,9 @@ import { Modal, Button, Form } from "react-bootstrap";
 //(see getEligibleStrikeRider), so every option shown is a real, pickable choice.
 function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
     const options = rider?.options ?? [];
-    const defaultOption = options.find(o => o.default) ?? options[0];
+    //An option spent this turn (one flourish action per turn) is shown with its reason, never preselected
+    const pickable = options.filter(o => !o.spentReason);
+    const defaultOption = pickable.find(o => o.default) ?? pickable[0];
 
     const [damageType, setDamageType] = useState(versatile?.default ?? null);
     const [riderOptionId, setRiderOptionId] = useState(defaultOption?.id ?? null);
@@ -16,7 +18,7 @@ function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
 
     const confirm = () => onConfirm({
         damageType: versatile ? damageType : null,
-        riderOption: rider?.options.find(o => o.id === riderOptionId) ?? null,
+        riderOption: pickable.find(o => o.id === riderOptionId) ?? null,
     });
 
     return (
@@ -45,10 +47,12 @@ function AttackOptionsModal({ versatile, rider, onConfirm, onCancel }) {
                                 <Button
                                     key={opt.id}
                                     size="sm"
+                                    disabled={!!opt.spentReason}
                                     variant={riderOptionId === opt.id ? "warning" : "outline-light"}
                                     onClick={() => setRiderOptionId(opt.id)}
                                 >
-                                    {opt.label}{opt.default ? " (default)" : ""}
+                                    {opt.label}{opt.default && !opt.spentReason ? " (default)" : ""}
+                                    {opt.spentReason && <span className="d-block small fst-italic">{opt.spentReason}</span>}
                                 </Button>
                             ))}
                         </div>

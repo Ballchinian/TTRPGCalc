@@ -5,7 +5,7 @@ import { BACKEND_BASE_URL } from '../config';
 import { applyPendingAction } from '../utils/applyPendingAction';
 import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 import { castCost, costLabel } from '../utils/resources';
-import { getEligibleStrikeRider } from '../data/classFeatures';
+import { getEligibleStrikeRider, traitSpendKey } from '../data/classFeatures';
 
 //Encapsulates the full async turn-resolution pipeline.
 //Uses getState() so it always reads the latest values, not stale closure values.
@@ -51,6 +51,13 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
     const riderOption = strikeRider && selectedWeapon
         ? (getEligibleStrikeRider(activeActor, selectedWeapon)?.options.find(o => o.id === strikeRider.optionId) ?? null)
         : null;
+
+    /*
+        PF2e allows one flourish action a turn. The modal already greys the option out, so this is the
+        backstop, and it says why rather than refusing without a reason.
+    */
+    if (riderOption?.spentReason) { setError(`${riderOption.label}: ${riderOption.spentReason}.`); return; }
+    const traitKey = riderOption?.oncePerTurnTrait ? traitSpendKey(riderOption.oncePerTurnTrait) : null;
 
     //Action economy: compute cost here for the gate check; actual spend happens after API confirms.
     //Feature actions can declare actionCost "reaction" (grant-as-action hook) - a reaction doesn't
@@ -197,6 +204,10 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
             stats: preserveHP(data.updatedActiveActor, c),
             actionsRemaining: c.actionsRemaining,
             mapAttacks: settings.autoMAP ? data.updatedActiveActor.mapAttacks : c.mapAttacks,
+            //Written after the server's copy, which echoes the ledger as it was before this action
+            ...(traitKey && {
+                spentRiders: [...new Set([...(data.updatedActiveActor.spentRiders ?? c.spentRiders ?? []), traitKey])],
+            }),
         }));
 
         const recapContext = {

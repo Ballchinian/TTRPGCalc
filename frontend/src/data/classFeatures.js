@@ -135,7 +135,7 @@ export const CLASS_FEATURES = {
             options: [
                 { id: "normal", label: "Normal", default: true },
                 //Counts as two attacks for MAP, charged by the resolver, and two of the turn's actions
-                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, actionCost: 2 },
+                { id: "powerAttack", label: "Vicious Swing (2 actions)", mapCost: 2, actionCost: 2, oncePerTurnTrait: "flourish" },
             ],
         },
     },
@@ -204,11 +204,26 @@ function weaponMatchesClause(clause, weapon) {
 export const weaponMatchesFilter = (rider, weapon) =>
     (rider?.weaponFilter ?? []).some(clause => weaponMatchesClause(clause, weapon));
 
+/*
+    The per-turn ledger a once-per-turn trait is recorded in. spentRiders already holds the rider ids
+    a landed Strike has used up and is cleared at the start of a turn, so a trait rides along in the
+    same list under a prefix that no rider id can collide with.
+*/
+export const traitSpendKey = (trait) => `trait:${trait}`;
+
+//Why a shown option cannot be picked, for the modal to say out loud rather than silently drop it
+const spentReasonFor = (option, actor) =>
+    option.oncePerTurnTrait && (actor?.spentRiders ?? []).includes(traitSpendKey(option.oncePerTurnTrait))
+        ? `already taken this turn: one ${option.oncePerTurnTrait} action per turn`
+        : null;
+
 //Returns the rider only when the actor can actually make a choice with it: the weapon qualifies AND
 //at least two options are currently available. An option is available when it has no requiresCondition
 //or the actor has that condition (e.g. panache). Without panache the only option left is the plain
 //Strike, so there's nothing to choose - we return null and the action resolves without a prompt.
 //Returns the narrowed rider (available options only) so the modal never shows an unpickable choice.
+//An option already spent this turn stays in the list, greyed out with its reason: dropping it would
+//answer "where did Vicious Swing go" with nothing at all.
 export function getEligibleStrikeRider(actor, weapon) {
     const rider = getStrikeRider(actor?.classOption);
     if (!rider || !weapon) return null;
@@ -216,7 +231,12 @@ export function getEligibleStrikeRider(actor, weapon) {
     //A two-action Strike can only be the opening one, so later swings are not asked about
     if (rider.onlyFirstAttack && (actor?.mapAttacks ?? 0) > 0) return null;
     const actorConditions = (actor?.effects ?? []).map(e => e.slug);
-    const available = rider.options.filter(o => !o.requiresCondition || actorConditions.includes(o.requiresCondition));
+    const available = rider.options
+        .filter(o => !o.requiresCondition || actorConditions.includes(o.requiresCondition))
+        .map(o => {
+            const spentReason = spentReasonFor(o, actor);
+            return spentReason ? { ...o, spentReason } : o;
+        });
     if (available.length < 2) return null;
     return { ...rider, options: available };
 }
