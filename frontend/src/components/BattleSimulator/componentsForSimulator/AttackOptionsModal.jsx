@@ -6,7 +6,7 @@ import { Modal, Button, Form } from "react-bootstrap";
 //separate popups. Each section only renders when it applies; Confirm resolves the turn with all of them.
 //The rider only reaches here when at least two of its options are actually available to the actor
 //(see getEligibleStrikeRider), so every option shown is a real, pickable choice.
-function AttackOptionsModal({ versatile, rider, jousting, onConfirm, onCancel }) {
+function AttackOptionsModal({ versatile, rider, jousting, grip, onConfirm, onCancel }) {
     const options = rider?.options ?? [];
     //An option spent this turn (one flourish action per turn) is shown with its reason, never preselected
     const pickable = options.filter(o => !o.spentReason);
@@ -16,12 +16,15 @@ function AttackOptionsModal({ versatile, rider, jousting, onConfirm, onCancel })
     const [riderOptionId, setRiderOptionId] = useState(defaultOption?.id ?? null);
     //Off by default: the app models no movement, so the extra die is never assumed
     const [moved, setMoved] = useState(false);
-    if (!versatile && !rider && !jousting) return null;
+    //Seeded from the weapon for anything built before the grip was asked for per Strike
+    const [gripChoice, setGripChoice] = useState(grip?.default ?? "one");
+    if (!versatile && !rider && !jousting && !grip) return null;
 
     const confirm = () => onConfirm({
         damageType: versatile ? damageType : null,
         riderOption: pickable.find(o => o.id === riderOptionId) ?? null,
         moved: jousting ? moved : false,
+        grip: grip ? gripChoice : null,
     });
 
     return (
@@ -37,6 +40,24 @@ function AttackOptionsModal({ versatile, rider, jousting, onConfirm, onCancel })
                             {versatile.damageTypes.map(dt => (
                                 <Button key={dt} size="sm" variant={damageType === dt ? "warning" : "outline-light"} onClick={() => setDamageType(dt)}>
                                     {dt}
+                                </Button>
+                            ))}
+                        </div>
+                    </Form.Group>
+                )}
+                {grip && (
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Grip</Form.Label>
+                        <div className="d-flex gap-2 flex-wrap">
+                            {grip.options.map(o => (
+                                <Button
+                                    key={o.id}
+                                    size="sm"
+                                    variant={gripChoice === o.id ? "warning" : "outline-light"}
+                                    onClick={() => setGripChoice(o.id)}
+                                >
+                                    {o.label}
+                                    {o.note && <span className="d-block small fst-italic">{o.note}</span>}
                                 </Button>
                             ))}
                         </div>

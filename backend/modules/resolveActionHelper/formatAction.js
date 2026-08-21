@@ -1,7 +1,7 @@
 import successTable from "../../utility/successTable.js";
 import likelihoodTable from "../../utility/likelihoodTable.js";
 import { actionModules } from "../actions/actionModules/actionModules.js";
-import { buildTraitProfile } from "../actions/traitModules/traitModules.js";
+import { buildTraitProfile, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
 import { avgOfDice, parseDiceString } from "../../utility/diceUtils.js";
 import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
@@ -254,9 +254,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
         };
     }
 
-    //two-hand: the listed die replaces the weapon's own while it is wielded in two hands
-    function withTwoHand(mod, twoHandDie) {
-        if (!twoHandDie || module.category !== "weapon") return mod;
+    //two-hand: the listed die replaces the weapon's own, but only on a Strike made with both hands
+    function withTwoHand(mod, twoHandDie, twoHanded) {
+        if (!twoHandDie || !twoHanded || module.category !== "weapon") return mod;
         return patchWeaponDamage(mod, OUTCOME_KEYS, e => ({ ...e, number: { ...e.number, diceRolled: twoHandDie } }));
     }
 
@@ -359,15 +359,23 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, twoHandDie, joustingDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, fatalAimDie, twoHandDie, storedGrip, joustingDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
+            /*
+                The grip is the attacker's answer at confirm time. Weapons saved before it was asked
+                for fall back to the grip stored on them, and anything else to one hand, which is the
+                grip that adds nothing.
+            */
+            const twoHanded = (module.grip ?? storedGrip) === GRIP_TWO_HANDS;
+            //fatal-aim is fatal only in two hands; a weapon carrying plain fatal is fatal either way
+            const effectiveFatalDie = fatalDie ?? (twoHanded ? fatalAimDie : null);
             //null when neither applies, or when both do: PF2e has them cancel rather than stack
             const rollAdjust = rollAdjustment({ fortune, misfortune });
             const strMod = module.category === "weapon"
                 ? strToDamage(getStat(activeActor.stats, "str") ?? 0, { ranged, thrown, propulsive })
                 : 0;
             //Grip first, so the striking rune and the crit traits all read the die the Strike uses
-            const withDice = withTwoHand(withStriking(withStrMod(strMod)), twoHandDie);
-            const withCritTraits = withDeadly(withFatal(withDice, fatalDie), deadlyDie);
+            const withDice = withTwoHand(withStriking(withStrMod(strMod)), twoHandDie, twoHanded);
+            const withCritTraits = withDeadly(withFatal(withDice, effectiveFatalDie), deadlyDie);
             const effectiveModule = withElementalDamage(
                 withJousting(
                     withForceful(withCritTraits, forceful, activeActor.mapAttacks ?? 0),

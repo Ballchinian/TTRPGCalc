@@ -223,11 +223,32 @@ test("formatAction: fatal counts the striking rune's dice before adding its own"
     assert.equal(critEffects("avg", actor(), [target()], kukri)[0].number.numRolled, 3, "1d8 + striking + fatal = 3d10");
 });
 
-test("formatAction: two-hand uses the larger die only when the weapon is wielded in two hands", () => {
-    const twoHanded = weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12", wielded: "Two hands" } }] });
-    assert.equal(weaponDmg(first("avg", actor(), [target()], twoHanded))[0].number.diceRolled, 12);
-    const oneHanded = weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12", wielded: "One hand" } }] });
-    assert.equal(weaponDmg(first("avg", actor(), [target()], oneHanded))[0].number.diceRolled, 8);
+test("formatAction: two-hand uses the larger die only on a Strike made with two hands", () => {
+    //One weapon entry, swung either way: the grip is the attacker's answer at confirm time
+    const bastardSword = (grip) => weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12" } }], grip });
+    assert.equal(weaponDmg(first("avg", actor(), [target()], bastardSword("two")))[0].number.diceRolled, 12);
+    assert.equal(weaponDmg(first("avg", actor(), [target()], bastardSword("one")))[0].number.diceRolled, 8);
+    //With no grip chosen at all, the die the weapon is written with stands
+    assert.equal(weaponDmg(first("avg", actor(), [target()], bastardSword(undefined)))[0].number.diceRolled, 8);
+});
+
+test("formatAction: a weapon saved with its grip on it still swings the way it used to", () => {
+    //Weapons built before the prompt existed carry data.wielded, and their numbers must not move
+    const stored = weapon({ name: "Bastard Sword", traits: [{ name: "attack" }, { name: "two-hand", data: { die: "d12", wielded: "Two hands" } }] });
+    assert.equal(weaponDmg(first("avg", actor(), [target()], stored))[0].number.diceRolled, 12);
+    //And a grip chosen for this Strike still overrides it
+    assert.equal(weaponDmg(first("avg", actor(), [target()], { ...stored, grip: "one" }))[0].number.diceRolled, 8);
+});
+
+test("formatAction: fatal-aim is fatal in two hands and nothing in one", () => {
+    const pistol = (grip) => weapon({
+        name: "Dwarven Scattergun", group: "firearm",
+        traits: [{ name: "attack" }, { name: "ranged" }, { name: "fatal-aim", data: { die: "d10" } }], grip,
+    });
+    const onCrit = critEffects("avg", actor(), [target()], pistol("two"));
+    assert.deepEqual(onCrit[0].number, { numRolled: 2, diceRolled: 10, modifier: 0 }, "1d8 becomes 2d10, and no Strength on a ranged Strike");
+    //One hand fires it without the fatal die, so the crit is just the doubled weapon damage
+    assert.equal(critEffects("avg", actor(), [target()], pistol("one"))[0].number.diceRolled, 8);
 });
 
 test("formatAction: forceful builds damage across the Strikes of a turn", () => {

@@ -1,9 +1,14 @@
 import { DAMAGE_TYPES, ELEMENTAL_DAMAGE_TYPES } from "../../../data/damageTypes.js";
 import { RANGED_GROUPS } from "../../../data/weaponGroups.js";
 
-//Grip options for two-hand, matched by value when the trait resolves
-const ONE_HANDED = "One hand";
-const TWO_HANDED = "Two hands";
+/*
+    Grip the Strike is made with. The prompt asks per Strike (PF2e picks the grip each time), so this
+    is not stored on the weapon; TWO_HANDED_LEGACY is the value weapons built before that prompt
+    carry in trait.data.wielded, kept only to seed the prompt and the no-choice fallback.
+*/
+export const GRIP_ONE_HAND = "one";
+export const GRIP_TWO_HANDS = "two";
+const TWO_HANDED_LEGACY = "Two hands";
 
 //"d8" -> 8, for the die-valued traits. null for anything that is not a die string.
 const dieFaces = (die) => {
@@ -135,27 +140,27 @@ export const traitModules = {
         effects: { fatal: true },
         resolve: (profile, data) => { profile.fatalDie = dieFaces(data?.die) ?? profile.fatalDie; },
     },
-    //Fatal only while wielded in two hands, which nothing here tracks: kept inert rather than
-    //charging a one-handed shot for it.
+    //Fatal, but only on a Strike fired with two hands: the grip decides whether the die applies
     "fatal-aim": {
         label: "Fatal Aim",
         render: { fields: [{ key: "die", type: "select", label: "Fatal Die", options: ["d8", "d10", "d12"] }] },
-        effects: {},
-        resolve: () => {},
+        effects: { fatalAim: true },
+        resolve: (profile, data) => { profile.fatalAimDie = dieFaces(data?.die) ?? profile.fatalAimDie; },
     },
     /*
-        PF2e picks the grip per Strike. There is no wielding state here, so the grip is stored on
-        the weapon: build a second entry for the other hand rather than expecting to switch.
+        The die a two-handed grip swings. Which grip this Strike uses is asked at confirm time, not
+        read from here, so one weapon entry covers both hands.
     */
     "two-hand": {
         label: "Two-Hand",
         render: { fields: [
             { key: "die", type: "select", label: "Two-Handed Die", options: ["d6", "d8", "d10", "d12"] },
-            { key: "wielded", type: "select", label: "Wielded", options: [ONE_HANDED, TWO_HANDED] },
         ]},
-        effects: {},
+        effects: { twoHand: true },
         resolve: (profile, data) => {
-            if (data?.wielded === TWO_HANDED) profile.twoHandDie = dieFaces(data?.die) ?? profile.twoHandDie;
+            profile.twoHandDie = dieFaces(data?.die) ?? profile.twoHandDie;
+            //Seeds the prompt for weapons saved back when the grip lived on the weapon
+            if (data?.wielded) profile.storedGrip = data.wielded === TWO_HANDED_LEGACY ? GRIP_TWO_HANDS : GRIP_ONE_HAND;
         },
     },
     //Momentum: the damage bonus grows with each Strike of the turn, counted in formatAction
@@ -178,7 +183,7 @@ export const traitModules = {
 };
 
 export const DEFAULT_MAP_PENALTY = 5;
-const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, forceful: false, deadlyDie: null, fatalDie: null, twoHandDie: null, joustingDie: null, incapacitation: false, fortune: false, misfortune: false };
+const profileDefaults = { mapPenalty: DEFAULT_MAP_PENALTY, countsAsAttack: false, critThreshold: 20, finesse: false, ranged: false, thrown: false, propulsive: false, forceful: false, deadlyDie: null, fatalDie: null, fatalAimDie: null, twoHandDie: null, storedGrip: null, joustingDie: null, incapacitation: false, fortune: false, misfortune: false };
 
 /*
     The weapon group is the second half of the melee/ranged question: every class-feature filter

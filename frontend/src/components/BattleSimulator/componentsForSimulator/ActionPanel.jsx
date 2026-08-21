@@ -22,6 +22,8 @@ const disabledMapStyle = {
     color: "#888", fontSize: "13px", userSelect: "none", cursor: "default",
 };
 const getActionLabel = (item) => item;
+//What trait.data.wielded held back when a weapon was built for one grip; only read to seed the prompt
+const LEGACY_TWO_HANDS = "Two hands";
 
 //Fully self-contained: reads from stores and resolves turns without any props.
 function ActionPanel() {
@@ -153,6 +155,7 @@ function ActionPanel() {
     //  - versatile: pick between the weapon's damage type and its versatile alternate
     //  - rider: a class strike rider (e.g. Swashbuckler Precise Strike) when the actor + weapon qualify
     //  - jousting: say whether this Strike followed 10 feet of movement, which no board can answer here
+    //  - grip: which hand(s) this Strike is made with, for two-hand and fatal-aim
     const eligibleRider = useMemo(
         () => (selectedWeaponObj ? getEligibleStrikeRider(activeActorLive, selectedWeaponObj) : null),
         [activeActorLive, selectedWeaponObj]
@@ -167,8 +170,29 @@ function ActionPanel() {
         const die = selectedWeaponObj?.traits?.find(t => t.name === "jousting")?.data?.die;
         return die ? { die } : null;
     }, [selectedWeaponObj]);
+    /*
+        PF2e picks the grip each Strike, so two-hand and fatal-aim ask rather than read it off the
+        weapon. Weapons saved while the grip lived on the weapon still carry data.wielded, which is
+        used to preselect their usual grip so their numbers do not change under them.
+    */
+    const grip = useMemo(() => {
+        const twoHand = selectedWeaponObj?.traits?.find(t => t.name === "two-hand");
+        const fatalAim = selectedWeaponObj?.traits?.find(t => t.name === "fatal-aim");
+        if (!twoHand && !fatalAim) return null;
+        const twoHandedNote = [
+            twoHand?.data?.die && `${twoHand.data.die} damage die`,
+            fatalAim?.data?.die && `fatal ${fatalAim.data.die}`,
+        ].filter(Boolean).join(", ");
+        return {
+            default: twoHand?.data?.wielded === LEGACY_TWO_HANDS ? "two" : "one",
+            options: [
+                { id: "one", label: "One hand" },
+                { id: "two", label: "Two hands", note: twoHandedNote || null },
+            ],
+        };
+    }, [selectedWeaponObj]);
 
-    const doResolve = useCallback(async ({ damageType = null, riderOption = null, moved = false } = {}) => {
+    const doResolve = useCallback(async ({ damageType = null, riderOption = null, moved = false, grip: chosenGrip = null } = {}) => {
         resetTargetMode();
         setResolving(true);
         try {
@@ -176,6 +200,7 @@ function ActionPanel() {
                 versatileDamageType: damageType,
                 strikeRider: riderOption ? { optionId: riderOption.id } : null,
                 movedBeforeStrike: moved,
+                grip: chosenGrip,
                 //Options like the Finisher spend a resource (e.g. panache). Spending is deferred to commit
                 //(handled in applyPendingAction) so it's never wasted if a choose-mode outcome pick is cancelled.
                 consume: riderOption?.consumesCondition ? { slug: riderOption.consumesCondition } : null,
@@ -215,9 +240,9 @@ function ActionPanel() {
 
     //After any pre-action flat check passes, fall through to the attack-options choices or resolve
     const proceedToResolve = useCallback(() => {
-        if (versatile || eligibleRider || jousting) { setPendingOptions({ versatile, rider: eligibleRider, jousting }); return; }
+        if (versatile || eligibleRider || jousting || grip) { setPendingOptions({ versatile, rider: eligibleRider, jousting, grip }); return; }
         doResolve();
-    }, [versatile, eligibleRider, jousting, doResolve]);
+    }, [versatile, eligibleRider, jousting, grip, doResolve]);
 
     //A target the attack never reached is dropped; with none left there is nothing to resolve
     const proceedPastVisibility = useCallback((missedIds) => {
@@ -421,6 +446,7 @@ function ActionPanel() {
                         versatile={pendingOptions.versatile}
                         rider={pendingOptions.rider}
                         jousting={pendingOptions.jousting}
+                        grip={pendingOptions.grip}
                         onConfirm={(choices) => { setPendingOptions(null); doResolve(choices); }}
                         onCancel={() => setPendingOptions(null)}
                     />

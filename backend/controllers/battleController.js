@@ -6,6 +6,7 @@ import { injectGrants, injectStrikeRider, injectStrikeAugments, hydrateFeatureAc
 import { featureActions } from "../modules/classFeatures/featureActions/featureActions.js";
 import { actorHasFeatureAction } from "../data/classFeatures.js";
 import { applyVersatileDamageType } from "../modules/actions/versatileDamage.js";
+import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../modules/actions/traitModules/traitModules.js";
 
 const BONUS_MAX = 200;
 
@@ -27,7 +28,7 @@ function sanitizeBonuses(raw) {
 
 export const resolveAction = async (req, res) => {
     try {
-        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, movedBeforeStrike, round, castRank } = req.body;
+        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, movedBeforeStrike, grip, round, castRank } = req.body;
 
         if (!activeActor || !action || !Array.isArray(targetCharacters)) {
             return res.status(400).json({ message: "Missing required fields: activeActor, action, targetCharacters" });
@@ -94,7 +95,9 @@ export const resolveAction = async (req, res) => {
             const withVersatile = applyVersatileDamageType(actionDataWithCritSpec, versatileDamageType);
             //jousting buys its extra die with 10 feet of movement, which only the attacker can vouch for
             const withMovement = movedBeforeStrike === true ? { ...withVersatile, movedBeforeStrike: true } : withVersatile;
-            const withRider = injectStrikeRider(withMovement, activeActor, strikeRider);
+            //Grip this Strike is made with; an unrecognised value is left off so the weapon's own falls through
+            const withGrip = grip === GRIP_ONE_HAND || grip === GRIP_TWO_HANDS ? { ...withMovement, grip } : withMovement;
+            const withRider = injectStrikeRider(withGrip, activeActor, strikeRider);
             //Always-on Strike augments from the actor's conditions + feature autoRiders (Rage, Sneak Attack, ...)
             const withAugments = injectStrikeAugments(withRider, activeActor, targetCharacters);
             const finalActionData = injectGrants(withAugments, dbAction.name, activeActor);
