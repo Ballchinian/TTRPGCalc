@@ -268,6 +268,16 @@ test("injectStrikeAugments: the d20 rolled when the stratagem was devised rides 
     assert.equal(injectStrikeAugments(rapier(), devised(), [targetChar()]).attackRollOverride, undefined);
 });
 
+test("injectStrikeAugments: the Strike that uses the stratagem spends it", () => {
+    //Otherwise the pre-rolled d20 and the Intelligence substitution ride every later swing of the turn
+    assert.deepEqual(injectStrikeAugments(rapier(), devised(), [targetChar()]).consumesConditions, ["devised"]);
+});
+
+test("injectStrikeAugments: a Strike the stratagem never reached does not spend it", () => {
+    //A greatsword is neither agile nor finesse, so swinging one leaves the stratagem for the rapier
+    assert.equal(injectStrikeAugments(greatsword(), devised(), [targetChar()]).consumesConditions, undefined);
+});
+
 //--- The chosen rider (Swashbuckler) ---
 
 const swashbuckler = (overrides = {}) => actor({
