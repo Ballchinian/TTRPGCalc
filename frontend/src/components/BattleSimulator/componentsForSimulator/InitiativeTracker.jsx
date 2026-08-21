@@ -47,13 +47,21 @@ function InitiativeTracker() {
     const liveById = new Map([...parties.heroes, ...parties.foes].map(c => [c.id, c]));
     const everyone = [...parties.heroes, ...parties.foes];
 
+    //Anything the combatant being left will lose or take damage from when its turn ends
+    const ticksOnTurnEnd = (c) => (c?.effects ?? []).some(e =>
+        e.duration?.type === "decrement" || (e.duration?.type === "flatCheck" && e.slug.startsWith("persistent ")));
+
     /*
-        Wrapping past the last combatant ends the round, which ticks every duration on the board.
-        Only that case is snapshotted: a plain turn advance moves a pointer and is one click to redo.
+        Wrapping past the last combatant ends the round, which ticks every duration on the board, and
+        any turn advance can land persistent damage on the combatant being left. Both are snapshotted;
+        a turn advance that changes nothing but the pointer is one click to redo, so it is not.
     */
     const handleNextTurn = () => {
-        if (turnIndex + 1 >= order.length) {
-            useRewindStore.getState().capture(`End of round ${useBattleStore.getState().round ?? 1}`);
+        const isWrap = turnIndex + 1 >= order.length;
+        const round = useBattleStore.getState().round ?? 1;
+        if (isWrap) useRewindStore.getState().capture(`End of round ${round}`);
+        else if (ticksOnTurnEnd(liveById.get(order[turnIndex]?.id))) {
+            useRewindStore.getState().capture(`End of ${order[turnIndex].name}'s turn`);
         }
         nextTurn();
     };

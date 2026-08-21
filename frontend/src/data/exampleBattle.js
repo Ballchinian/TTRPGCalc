@@ -209,8 +209,8 @@ const offGuardWouldHaveAdded = (targetName, actorName, damageGain, hitMultiplier
 /*
     Three rounds, in initiative order every round: Lirian, Brandt, the Ogre, the Skeleton.
 
-    Frightened decrements at the end of each round, so the Fear that lands at 2 in round 1 is worth
-    less in round 2 and gone by round 3. Sickened has no clock, which is why it is still paying out
+    Frightened steps down at the end of each creature's own turn, so the Fear that lands at 2 in
+    round 1 is worth less in round 2 and gone by round 3. Sickened has no clock, which is why it is still paying out
     on the killing blow.
 */
 const recap = {

@@ -3,10 +3,12 @@ import { useBattleStore } from "./battleStore";
 import { useGameDataStore } from "./gameDataStore";
 
 /*
-    Ending a round is the only place time passes in the app: persistent damage lands, durations tick,
-    conditions fall off, and the actions lost to slowed and stunned are worked out. A fight's totals
-    are only as trustworthy as this, because a condition that ticks wrong is a condition credited
-    with the wrong number of rounds of damage.
+    Ending a round is where durations tick, conditions fall off, and the actions lost to slowed and
+    stunned are worked out. A fight's totals are only as trustworthy as this, because a condition
+    that ticks wrong is a condition credited with the wrong number of rounds of damage.
+
+    None of these roll initiative, so every creature here is one the turn order never reached and the
+    round end sweeps up its end-of-turn work too (see endTurn.test.js for the other path).
 */
 
 const character = (overrides = {}) => ({

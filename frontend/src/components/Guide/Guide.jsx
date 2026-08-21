@@ -144,9 +144,11 @@ function Guide() {
 
                 <h6>Persistent damage</h6>
                 <p className="small mb-0">
-                    Lands at the end of each round, adjusted for resistance and weakness, followed by a recovery
-                    flat check at DC 15 by default. The same damage type does not stack: the higher value wins. No
-                    ability modifier is added to it, so a Strike's persistent rider burns for the die alone.
+                    Lands at the end of the affected creature's turn, adjusted for resistance and weakness,
+                    followed by a recovery flat check at DC 15 by default. Without an initiative order there are no
+                    turns to hang that on, so it lands at the end of the round instead. The same damage type does
+                    not stack: the higher value wins. No ability modifier is added to it, so a Strike's persistent
+                    rider burns for the die alone.
                 </p>
             </Section>
 

@@ -60,7 +60,7 @@ Conditions sit on each combatant with a value (when one applies) and a duration 
 
 Off-guard is tracked by where it came from. It sticks around as long as anything granting it (prone, grabbed, restrained, and so on) is still active, and clears once the last source is gone.
 
-Persistent damage lands at the end of each round, adjusted for resistance and weakness, followed by a recovery flat check (DC 15 by default). The same damage type doesn't stack, it keeps the higher value.
+Persistent damage lands at the end of the affected creature's turn, adjusted for resistance and weakness, followed by a recovery flat check (DC 15 by default). Frightened and clumsy step down a level at the same point. With no initiative order rolled there are no turns to hang either on, so both happen once at the end of the round instead, and the round end also catches anyone the order skipped past. The same damage type doesn't stack, it keeps the higher value.
 
 ## Runes and item bonuses
 

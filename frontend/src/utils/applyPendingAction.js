@@ -329,7 +329,7 @@ export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false
 
         } else if (effect.type === "addCondition") {
             const condName = effect.condition.toLowerCase();
-            //Persistent damage conditions: immunity blocks application; damageType stored for endRound
+            //Persistent damage conditions: immunity blocks application; damageType stored for the turn-end tick
             if (condName.startsWith("persistent ") && effect.damageType) {
                 const type = effect.damageType.toLowerCase();
                 if ((updated.immunities ?? []).some(i => i.toLowerCase() === type)) return;

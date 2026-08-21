@@ -96,10 +96,10 @@ function CharacterCard({ character }) {
             const type = effect.damageType ?? effect.slug.replace("persistent ", "");
             /*
                 Use the effect's own recovery DC when set (e.g. a crit-spec effect may use DC 10),
-                falling back to the standard DC 15 - the end-of-round roll reads the same field.
+                falling back to the standard DC 15 - the end-of-turn roll reads the same field.
             */
             const dc = effect.duration?.dc ?? 15;
-            return `At the end of each round, you take ${effect.value} ${type} damage. Attempt a DC ${dc} flat check to end this condition.`;
+            return `At the end of your turn, you take ${effect.value} ${type} damage. Attempt a DC ${dc} flat check to end this condition.`;
         }
         const info = globalEffects?.find(e => e.name.toLowerCase() === effect.slug.toLowerCase());
         return info?.description || effect.description || effect.slug;

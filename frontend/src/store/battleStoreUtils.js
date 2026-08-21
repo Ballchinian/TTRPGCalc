@@ -34,6 +34,8 @@ export function createBattleCharacter(char, side, displayName) {
         mapAttacks: 0,
         //Once-per-turn rider ids already spent by a landed Strike (e.g. the ranger's precision edge)
         spentRiders: [],
+        //Round this creature last took its end-of-turn tick, so the round end knows not to repeat it
+        turnEndedRound: null,
         //Critical-specialization toggle, remembered per character for the whole battle (a fighter always
         //has it, a wizard never does) instead of resetting on every action select.
         critSpec: false,

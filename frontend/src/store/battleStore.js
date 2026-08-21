@@ -14,6 +14,86 @@ const BASE_ACTIONS = 3;
 //PF2e initiative tie-break: a foe tied with a PC acts first, so foes sort ahead of heroes
 const sideOrder = (entry) => (entry.side === "foe" ? 0 : 1);
 
+//Apply resistance/weakness/immunity to a raw damage value (mirrors backend actionResolution)
+const applyDamageMods = (raw, damageType, char) => {
+    if (!damageType || raw <= 0) return raw;
+    const t = damageType.toLowerCase();
+    if ((char.immunities ?? []).some(i => i.toLowerCase() === t)) return 0;
+    const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === t);
+    const wk  = (char.weaknesses  ?? []).find(w => w.damageType.toLowerCase() === t);
+    //Weakness first, resistance second, one clamp at the end: subtracting first and
+    //clamping there reads 3 damage against resistance 5 and weakness 4 as 4 rather than 2
+    let dmg = raw;
+    if (wk) dmg += wk.value;
+    if (res) dmg -= res.value;
+    return Math.max(0, dmg);
+};
+
+/*
+    off-guard carries no duration of its own: it stands while any condition that granted it stands.
+    Run after anything that removes effects. "manual" is a player-toggled source with no backing
+    effect, so it survives every sweep.
+*/
+const syncOffGuard = (char) => {
+    const kept = new Set(char.effects.map(e => e.slug));
+    const offGuardSources = (char.offGuardSources || []).filter(src => src === "manual" || kept.has(src));
+    const effects = offGuardSources.length === 0 ? char.effects.filter(e => e.slug !== OFF_GUARD) : char.effects;
+    return { ...char, effects, offGuardSources };
+};
+
+/*
+    Everything PF2e times to the end of a creature's own turn: persistent damage lands, its recovery
+    flat check is rolled, and the conditions that step down a level each turn (frightened, clumsy)
+    do so. Called from endTurn for the creature the initiative order is leaving, and from endRound
+    for anyone it never reached, which is everyone in a fight run without an order. `flatChecks`
+    collects the recovery rolls for the notification. Only reached with autoDecrementConditions on.
+*/
+const runTurnEnd = (char, round, flatChecks) => {
+    let workChar = char;
+
+    const persistEffects = (char.effects || []).filter(e => e.slug.startsWith("persistent ") && e.value > 0);
+    if (persistEffects.length > 0) {
+        const persistTotal = persistEffects.reduce((sum, e) => {
+            const type = e.damageType ?? e.slug.replace("persistent ", "");
+            return sum + applyDamageMods(e.value, type, char);
+        }, 0);
+        if (persistTotal > 0) {
+            //Temp HP absorbs persistent damage before real HP
+            workChar = { ...char, stats: { ...char.stats, ...applyDamageToPools(char.stats, persistTotal) } };
+        }
+
+        //Roll the recovery flat check (default DC 15, or the effect's custom dc)
+        const toRemove = new Set();
+        persistEffects
+            .filter(e => e.duration?.type === "flatCheck")
+            .forEach(e => {
+                const dc = e.duration?.dc ?? 15;
+                const roll = Math.floor(Math.random() * 20) + 1;
+                const recovered = roll >= dc;
+                flatChecks.push({
+                    charName: char.name,
+                    effectName: e.slug,
+                    amount: e.value,
+                    damageType: e.damageType ?? e.slug.replace("persistent ", ""),
+                    dc,
+                    roll,
+                    recovered,
+                });
+                if (recovered) toRemove.add(e.slug);
+            });
+        if (toRemove.size > 0) {
+            workChar = { ...workChar, effects: (workChar.effects || []).filter(ef => !toRemove.has(ef.slug)) };
+        }
+    }
+
+    const stepped = workChar.effects
+        .map(e => e.duration?.type === "decrement" ? { ...e, value: e.value - 1 } : e)
+        .filter(e => e.duration?.type !== "decrement" || e.value > 0);
+
+    //Stamped with the round so the round end knows not to tick this creature a second time
+    return syncOffGuard({ ...workChar, effects: stepped, turnEndedRound: round });
+};
+
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
     ownerUserID: null,
@@ -110,29 +190,38 @@ export const useBattleStore = create(
             //Round management
 
             /*
-                Everything that PF2e times to the end of a creature's own turn happens here instead,
-                once for everyone: persistent damage and its recovery flat check, and the frightened
-                decrement. The difference shows when a creature is dropped before its turn comes
-                round, or when a condition is applied after it has already acted. Both conditions say
-                so in their descriptions. Revisit if per-turn hooks ever carry damage as well as
-                durations (see selectTarget, which already runs at the start of a turn).
+                Ends one creature's turn, which is where PF2e puts persistent damage, its recovery
+                flat check and the step-down of frightened and clumsy (see runTurnEnd). Driven by
+                "Next turn", so it only runs in a fight with an initiative order; without one every
+                creature is swept up by endRound instead, which is where all of this used to live.
+
+                Switching the active actor by hand does not end a turn: that is a card click, and a
+                click should not be able to deal damage.
+            */
+            endTurn: (id) => set(state => {
+                if (!state.settings.autoDecrementConditions) return {};
+                const ending = [...state.parties.heroes, ...state.parties.foes].find(c => c.id === id);
+                //Jumping back up the order and advancing again must not tick the same turn twice
+                if (!ending || ending.turnEndedRound === state.round) return {};
+
+                const flatChecks = [];
+                const tick = c => c.id === id ? runTurnEnd(c, state.round, flatChecks) : c;
+                return {
+                    parties: {
+                        heroes: state.parties.heroes.map(tick),
+                        foes: state.parties.foes.map(tick),
+                    },
+                    persistCheckResults: flatChecks,
+                };
+            }),
+
+            /*
+                Round-level bookkeeping: actions come back, the attack penalty and the once-per-turn
+                riders reset, and the durations counted in rounds tick. The end-of-turn work belongs
+                to endTurn, and only lands here for a creature the initiative order never reached
+                (no order rolled, or a turn skipped by clicking straight past it).
             */
             endRound: () => set(state => {
-                //Apply resistance/weakness/immunity to a raw damage value (mirrors backend actionResolution)
-                const applyMods = (raw, damageType, char) => {
-                    if (!damageType || raw <= 0) return raw;
-                    const t = damageType.toLowerCase();
-                    if ((char.immunities ?? []).some(i => i.toLowerCase() === t)) return 0;
-                    const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === t);
-                    const wk  = (char.weaknesses  ?? []).find(w => w.damageType.toLowerCase() === t);
-                    //Weakness first, resistance second, one clamp at the end: subtracting first and
-                    //clamping there reads 3 damage against resistance 5 and weakness 4 as 4 rather than 2
-                    let dmg = raw;
-                    if (wk) dmg += wk.value;
-                    if (res) dmg -= res.value;
-                    return Math.max(0, dmg);
-                };
-
                 //Collected across all characters; accessible by processChar via closure
                 const allFlatCheckResults = [];
 
@@ -143,56 +232,20 @@ export const useBattleStore = create(
                 });
 
                 const processChar = (char) => {
-                    //Apply persistent damage first, then handle flat checks and effect cleanup
-                    let workChar = char;
-                    if (state.settings.autoDecrementConditions) {
-                        const persistEffects = (char.effects || []).filter(e => e.slug.startsWith("persistent ") && e.value > 0);
-                        if (persistEffects.length > 0) {
-                            const persistTotal = persistEffects.reduce((sum, e) => {
-                                const type = e.damageType ?? e.slug.replace("persistent ", "");
-                                return sum + applyMods(e.value, type, char);
-                            }, 0);
-                            if (persistTotal > 0) {
-                                //Temp HP absorbs persistent damage before real HP
-                                workChar = { ...char, stats: { ...char.stats, ...applyDamageToPools(char.stats, persistTotal) } };
-                            }
-
-                            //Roll the recovery flat check (default DC 15, or the effect's custom dc)
-                            const toRemove = new Set();
-                            persistEffects
-                                .filter(e => e.duration?.type === "flatCheck")
-                                .forEach(e => {
-                                    const dc = e.duration?.dc ?? 15;
-                                    const roll = Math.floor(Math.random() * 20) + 1;
-                                    const recovered = roll >= dc;
-                                    allFlatCheckResults.push({
-                                        charName: char.name,
-                                        effectName: e.slug,
-                                        amount: e.value,
-                                        damageType: e.damageType ?? e.slug.replace("persistent ", ""),
-                                        dc,
-                                        roll,
-                                        recovered,
-                                    });
-                                    if (recovered) toRemove.add(e.slug);
-                                });
-                            if (toRemove.size > 0) {
-                                workChar = { ...workChar, effects: (workChar.effects || []).filter(ef => !toRemove.has(ef.slug)) };
-                            }
-                        }
-                    }
+                    //Anyone the order reached already ticked on their own turn, stamped by runTurnEnd
+                    const owedTurnEnd = state.settings.autoDecrementConditions && char.turnEndedRound !== state.round;
+                    const workChar = owedTurnEnd ? runTurnEnd(char, state.round, allFlatCheckResults) : char;
 
                     const filteredEffects = state.settings.autoDecrementConditions
                         ? workChar.effects
                             .map(e => {
-                                if (e.duration?.type === "decrement") return { ...e, value: e.value - 1 };
                                 if (e.duration?.type === "rounds") return { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } };
                                 return e;
                             })
                             .filter(e => {
                                 if (e.duration?.type === "endOfRound")    return false;
                                 if (e.duration?.type === "currentTurn")   return false; //also clears at round end
-                                if (e.duration?.type === "decrement")     return e.value > 0;
+                                if (e.duration?.type === "decrement")     return true; //stepped down at the end of its own turn
                                 if (e.duration?.type === "rounds")        return (e.duration.remaining ?? 0) > 0;
                                 if (e.duration?.type === "endOfNextTurn") return true;
                                 if (e.duration?.type === "startOfNextTurn") return true; //expires on the applier's turn, handled in selectTarget
@@ -205,13 +258,7 @@ export const useBattleStore = create(
                             })
                         : workChar.effects;
 
-                    //Sync offGuardSources: drop any condition source that the filter removed. "manual" is a
-                    //player-toggled source with no backing effect, so it persists until the player clears it.
-                    const keptNames = new Set(filteredEffects.map(e => e.slug));
-                    const newSources = (workChar.offGuardSources || []).filter(src => src === "manual" || keptNames.has(src));
-                    const finalEffects = newSources.length === 0
-                        ? filteredEffects.filter(e => e.slug !== OFF_GUARD)
-                        : filteredEffects;
+                    const { effects: finalEffects, offGuardSources: newSources } = syncOffGuard({ ...workChar, effects: filteredEffects });
 
                     /*
                         Start-of-turn actions. Quickened hands its extra action out before stunned and
@@ -244,6 +291,8 @@ export const useBattleStore = create(
                         spentRiders: [],
                         effects: updatedFinalEffects,
                         offGuardSources: newSources,
+                        //Cleared rather than left at the old round so the stamp only ever means "this round"
+                        turnEndedRound: null,
                     };
                 };
                 return {
@@ -317,13 +366,23 @@ export const useBattleStore = create(
                 };
             }),
 
-            //Advance to the next combatant; wrapping past the last ends the round (ticks durations and
-            //refreshes everyone's actions via endRound). Sets the new combatant as the active actor.
+            /*
+                Advance to the next combatant. The one being left ends its turn first (persistent
+                damage, its flat check, the per-turn step-downs), then wrapping past the last ends
+                the round. Sets the new combatant as the active actor.
+            */
             nextTurn: () => {
                 const { initiative } = get();
                 const { order, turnIndex } = initiative;
                 if (order.length === 0) return;
                 const isWrap = turnIndex + 1 >= order.length;
+                if (order[turnIndex]) get().endTurn(order[turnIndex].id);
+                /*
+                    Both the turn end and the round end write the recovery checks they rolled, and on
+                    a wrap they happen a line apart, so the round's are added to the turn's instead of
+                    replacing them.
+                */
+                const fromTurn = isWrap ? get().persistCheckResults : [];
                 if (isWrap) get().endRound();
                 set(state => {
                     const nextIndex = isWrap ? 0 : turnIndex + 1;
@@ -331,6 +390,7 @@ export const useBattleStore = create(
                     return {
                         initiative: { ...state.initiative, turnIndex: nextIndex },
                         target: { ...state.target, activeActor: cur ? { side: cur.side, id: cur.id, sourceID: cur.sourceID } : state.target.activeActor },
+                        ...(fromTurn.length > 0 && { persistCheckResults: [...fromTurn, ...state.persistCheckResults] }),
                     };
                 });
             },

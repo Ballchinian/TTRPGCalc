@@ -102,7 +102,7 @@ function SettingsModal({ show, onHide }) {
                             On: the multiple-attack penalty steps up automatically each attack (and the MAP control becomes read-only).
                         </Switch>
                         <Switch id="auto-decrement" label="Auto-tick durations &amp; persistent damage" checked={settings.autoDecrementConditions} onChange={set("autoDecrementConditions")}>
-                            At end of round: decrement condition durations and roll persistent-damage flat checks (and apply the damage). Off: nothing ticks.
+                            On: condition durations tick and persistent damage lands with its flat check, at the end of the affected creature's turn or, with no initiative order, at the end of the round. Off: nothing ticks.
                         </Switch>
 
                         <hr className="border-secondary" />

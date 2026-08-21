@@ -217,7 +217,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
             }
 
             //Auto-apply persistent damage conditions from effects with category "persistent"
-            //Immune targets skip entirely; resistance/weakness handled each round by endRound
+            //Immune targets skip entirely; resistance/weakness handled by the frontend's end-of-turn tick
             for (const e of target.effects.filter(ef => ef.type === "damage" && ef.category === "persistent" && ef.damageType)) {
                 const type = e.damageType.toLowerCase().trim();
                 if ((affectedChar.immunities ?? []).some(i => i.toLowerCase() === type)) continue;
