@@ -230,7 +230,7 @@ Static reference data used to build characters and actions. Served under the act
 
 ## GET `/api/actions/globalActions`
 
-Global actions available to every character (Grapple, Trip, Demoralize, Stand, Escape).
+Global actions available to every character (Grapple, Trip, Demoralize, Stand, Escape, Retort).
 
 ---
 

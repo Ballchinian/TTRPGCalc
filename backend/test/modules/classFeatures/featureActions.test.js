@@ -104,6 +104,28 @@ test("Bon Mot: the penalty is the condition's value, -2 or -3 on a critical succ
     assert.equal(rebound.adjustBy, 2);
 });
 
+test("Bon Mot: the penalty runs out on PF2e's minute rather than waiting to be taken off", () => {
+    const bonMot = featureActions["Bon Mot"];
+    for (const outcome of ["success", "criticalSuccess", "criticalFailure"]) {
+        assert.deepEqual(conditionsOn(bonMot, outcome)[0].duration, { type: "rounds", remaining: 10 },
+            `${outcome} should run for ten six-second rounds`);
+    }
+});
+
+test("Retort: a success ends the quip on the retorter, a failure spends the action and no more", () => {
+    const retort = actionModules.Retort;
+    assert.equal(retort.check.actorStat, "diplomacy");
+    //The DC is the quipper's Will, so the action is aimed at them while the condition it clears is not
+    assert.equal(retort.check.targetStat, "will");
+    for (const outcome of ["success", "criticalSuccess"]) {
+        const removed = effectsOn(retort, outcome).find(e => e.type === "removeCondition");
+        assert.equal(removed?.condition, "bon-mot", `${outcome} should clear the penalty`);
+        assert.equal(removed.target, "activeActor");
+    }
+    assert.deepEqual(effectsOn(retort, "failure"), []);
+    assert.deepEqual(effectsOn(retort, "criticalFailure"), []);
+});
+
 test("Demoralize: carries the traits PF2e gives it, so an interaction can match on them", () => {
     //The frightened it applies is blocked by immunity off the condition; nothing else could see the action
     const names = actionModules.Demoralize.traits.map(t => t.name).sort();

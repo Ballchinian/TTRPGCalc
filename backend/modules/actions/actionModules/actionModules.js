@@ -3,6 +3,7 @@ import trip from "../trip.js";
 import demoralize from "../demoralize.js";
 import stand from "../stand.js";
 import escape from "../escape.js";
+import retort from "../retort.js";
 
 //list of all global actions available to the character
 export const actionModules = {
@@ -11,4 +12,5 @@ export const actionModules = {
     Demoralize: demoralize,
     Stand: stand,
     Escape: escape,
+    Retort: retort,
 };
