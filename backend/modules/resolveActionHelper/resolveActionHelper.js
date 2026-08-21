@@ -176,6 +176,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                                 const raw = avgOfDice(eff.number, mult);
                                 return {
                                     ...eff,
+                                    //The multiplier the outcome tier settled on, so the log can name it
+                                    _avgMultiplier: mult,
                                     _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar, eff.category),
                                     _rawDamageExact: applyDamageModifiers(exactAvgOfDice(eff.number, mult), eff.damageType, affectedChar, eff.category),
                                     _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar, eff.category),

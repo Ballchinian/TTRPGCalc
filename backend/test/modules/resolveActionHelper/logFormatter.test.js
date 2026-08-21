@@ -34,6 +34,23 @@ test("healing reads the same way", () => {
     assert.equal(bodyOf([{ type: "healing", number: D8_PLUS_4 }]), "~8.5 heal");
 });
 
+const partsOf = (effects, diceMode = "avg") => logFormatter(automatic(effects), diceMode).lines[0].bodyParts;
+
+test("the estimate carries the dice it came from, so the log can say where ~8.5 started", () => {
+    const [part] = partsOf([{ type: "damage", number: D8_PLUS_4 }]);
+    assert.equal(part.tooltip, "1d8+4 avg 8.5");
+});
+
+test("and names the whole number that reached the target when the two differ", () => {
+    const [part] = partsOf([{ type: "damage", number: D8_PLUS_4, _rawDamage: 8, _rawDamageExact: 8.5 }]);
+    assert.equal(part.tooltip, "1d8+4 avg 8.5, 8 applied");
+});
+
+test("avg mode's multiplier is labelled, since it weights outcomes rather than doubling damage", () => {
+    const [part] = partsOf([{ type: "damage", number: TWO_D6_PLUS_3, avgMultiplier: 1.15 }]);
+    assert.equal(part.tooltip, "2d6+3 avg 10 *1.15 across outcomes = 11.5");
+});
+
 test("a rolled result is left alone: luck mode has a total, not an estimate", () => {
     const effects = [{ type: "damage", number: D8_PLUS_4, _diceRolls: [6], _diceModifier: 4, _diceMultiplier: 1 }];
     assert.equal(bodyOf(effects, "luck"), "1d8+4 dmg");

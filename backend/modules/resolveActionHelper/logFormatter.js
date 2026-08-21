@@ -12,6 +12,24 @@ const fmtAvg = (v) => {
     return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 };
 
+/*
+    Where an average came from, for the hover: the number on its own gives no way back to the 1d8+4
+    behind it, and the doubling a critical hit applied is invisible once it has been done. `applied`
+    is the whole number that actually reached the target, named only when it differs, which happens
+    on any half (hit points move in whole steps) and under any resistance or weakness; the popover
+    lists those separately. multiplierNote says what kind of multiplier this is: avg mode weights the
+    dice by how likely each outcome is, so its 1.15 is not the same sort of number as a crit's 2.
+*/
+const avgTooltip = (number, multiplier = 1, applied, multiplierNote = "") => {
+    const scaled = exactAvgOfDice(number, multiplier);
+    const mulStr = multiplier === 1 ? "" : ` *${Math.round(multiplier * 100) / 100}${multiplierNote} = ${fmtAvg(scaled)}`;
+    const appliedStr = applied !== undefined && applied !== scaled ? `, ${applied} applied` : "";
+    return `${diceFormat(number)} avg ${fmtAvg(exactAvgOfDice(number, 1))}${mulStr}${appliedStr}`;
+};
+
+//What avg mode's multiplier is, so the tooltip does not read as a flat damage multiplier
+const OUTCOME_WEIGHTED = " across outcomes";
+
 //Returns structured parts: text parts are plain strings, condition parts carry description for popover.
 //actorName labels self-targeted conditions (target:"activeActor", e.g. a bravado action granting panache)
 //so they don't read as if the struck target gained them.
@@ -23,10 +41,11 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
             if (diceMode === "avg") {
                 //Use the exact damage (resistance/weakness-adjusted) when available, fall back to raw avg
                 const val = fmtAvg(e._rawDamageExact ?? exactAvgOfDice(e.number, e.avgMultiplier ?? 1));
+                const tooltip = avgTooltip(e.number, e.avgMultiplier ?? 1, e._rawDamage, OUTCOME_WEIGHTED);
                 if (e.damageType) {
-                    return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [] };
+                    return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [], tooltip };
                 }
-                return { type: "text", text: `~${val} dmg` };
+                return { type: "damage", text: `~${val} dmg`, tooltip };
             }
             if (e._diceRolls) {
                 const rollSum = e._diceRolls.reduce((s, r) => s + r, 0);
@@ -50,7 +69,11 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
             return { type: "text", text: `${diceFormat(e.number)}${mult} dmg` };
         }
         if (e.type === "healing") {
-            if (diceMode === "avg") return { type: "text", text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.avgMultiplier))} heal` };
+            if (diceMode === "avg") return {
+                type: "healing",
+                text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.avgMultiplier))} heal`,
+                tooltip: avgTooltip(e.number, e.avgMultiplier ?? 1, e._rawHealing, OUTCOME_WEIGHTED),
+            };
             const mult = e.multiplier && e.multiplier !== 1 ? ` *${e.multiplier}` : "";
             if (e._diceRolls) {
                 const rollSum = e._diceRolls.reduce((s, r) => s + r, 0);
@@ -164,12 +187,17 @@ const outcomeEffectParts = (effects) => {
     const parts = effects.map(e => {
         if (e.type === "damage") {
             const val = fmtAvg(e._rawDamageExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1));
+            const tooltip = avgTooltip(e.number, e._avgMultiplier ?? e.multiplier ?? 1, e._rawDamage);
             if (e.damageType) {
-                return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [] };
+                return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [], tooltip };
             }
-            return { type: "text", text: `~${val} dmg` };
+            return { type: "damage", text: `~${val} dmg`, tooltip };
         }
-        if (e.type === "healing") return { type: "text", text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1))} heal` };
+        if (e.type === "healing") return {
+            type: "healing",
+            text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1))} heal`,
+            tooltip: avgTooltip(e.number, e._avgMultiplier ?? e.multiplier ?? 1, e._rawHealing),
+        };
         if (e.type === "addCondition") {
             const suffix = e.adjustBy > 0 ? ` (${e.adjustBy}) applied` : ` applied`;
             return { type: "condition", name: e.condition, suffix, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
