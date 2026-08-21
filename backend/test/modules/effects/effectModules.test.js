@@ -32,16 +32,25 @@ test("effectModules: each entry is keyed by its own name", () => {
 test("effectModules: every affected stat expands to something, or is a real stat name", () => {
     //A typo here is silent: resolveEffects writes to a stat nothing reads
     const realStats = new Set([
-        "ac", "dc", "hp", "str", "strHit", "dexHit", "perception",
+        "ac", "dc", "hp", "str", "strHit", "dexHit", "speed", "perception",
         ...STAT_EXPANSIONS.checks, ...STAT_EXPANSIONS.dcs, ...STAT_EXPANSIONS.skills,
     ]);
     for (const [key, mod] of Object.entries(effectModules)) {
-        for (const stat of mod.statModifier?.affectedStats ?? []) {
+        //Both forms: one modifier under statModifier, or several under statModifiers
+        const modifiers = mod.statModifiers ?? (mod.statModifier ? [mod.statModifier] : []);
+        for (const stat of modifiers.flatMap(m => m.affectedStats ?? [])) {
             assert.ok(
                 STAT_EXPANSIONS[stat] || realStats.has(stat),
                 `${key} names "${stat}", which is neither an expansion key nor a stat`,
             );
         }
+    }
+});
+
+test("effectModules: a module declares its modifiers one way or the other, never both", () => {
+    //statResolution reads statModifiers when present, so a module with both would silently drop one
+    for (const [key, mod] of Object.entries(effectModules)) {
+        assert.ok(!(mod.statModifier && mod.statModifiers), `${key} declares statModifier and statModifiers`);
     }
 });
 

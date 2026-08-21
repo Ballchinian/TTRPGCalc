@@ -80,6 +80,8 @@ export function parseFoundry(payload, options = {}) {
         dexHit: deriveHit(dexMod),
         intHit: deriveHit(intMod),
         health: Number(system.attributes?.hp?.max) || 0,
+        //Left out when the actor has none, so the sheet's default stands rather than an immobile 0
+        ...(Number(system.attributes?.speed?.value) > 0 && { speed: Number(system.attributes.speed.value) }),
         resilient: 0,
         fortitude: Number(saves.fortitude?.value) || 0,
         reflex: Number(saves.reflex?.value) || 0,

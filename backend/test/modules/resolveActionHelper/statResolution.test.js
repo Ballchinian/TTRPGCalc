@@ -14,7 +14,7 @@ const character = (effects = []) => ({
     name: "Test",
     effects,
     stats: {
-        attributes: { ac: 20, dc: 25, hp: 50, str: 4, strHit: 12, dexHit: 10, resilient: 0 },
+        attributes: { ac: 20, dc: 25, hp: 50, str: 4, strHit: 12, dexHit: 10, speed: 25, resilient: 0 },
         saves: { fortitude: 10, reflex: 8, will: 12 },
         perception: 6,
         skills: { athletics: 9, acrobatics: 7, stealth: 5, thievery: 3, arcana: 4 },
@@ -24,6 +24,21 @@ const character = (effects = []) => ({
 });
 
 const cond = (slug, value, duration = { type: "manual" }) => ({ slug, value, duration });
+
+//--- Speed, which nothing spends but several conditions shorten ---
+
+test("applyStatChanges: encumbered takes its penalty off Speed as well as off Dexterity", () => {
+    //Two modifiers on one module: -1 status to Dexterity-based rolls, -10 status feet of Speed
+    const laden = applyStatChanges({}, character([cond("encumbered", 1)]));
+    assert.equal(getStat(laden.stats, "speed"), 15);
+    assert.equal(getStat(laden.stats, "ac"), 19);
+});
+
+test("applyStatChanges: a circumstance and a status penalty to Speed both land", () => {
+    //A Rascal's Dirty Trick is circumstance, encumbered is status, so PF2e stacks them
+    const both = applyStatChanges({}, character([cond("encumbered", 1), cond("dirty-trick", 1)]));
+    assert.equal(getStat(both.stats, "speed"), 5);
+});
 
 //--- One-sided conditions, which face a named creature rather than the room ---
 
@@ -181,11 +196,16 @@ test("applyStatChanges: blinded and deafened do not add up on Perception", () =>
     assert.equal(out.stats.perception, 2, "-4 from blinded, not -6");
 });
 
-test("applyStatChanges: encumbered is exactly the clumsy 1 it grants", () => {
+test("applyStatChanges: encumbered rolls exactly like the clumsy 1 it grants, and moves slower", () => {
     const enc = applyStatChanges({}, character([cond("encumbered", 1)]));
     const clumsy1 = applyStatChanges({}, character([cond("clumsy", 1)]));
-    assert.deepEqual(enc.stats.attributes, clumsy1.stats.attributes);
+    //Speed apart, the two are the same penalty: clumsy carries no Speed penalty of its own
+    const { speed: encSpeed, ...encRolls } = enc.stats.attributes;
+    const { speed: clumsySpeed, ...clumsyRolls } = clumsy1.stats.attributes;
+    assert.deepEqual(encRolls, clumsyRolls);
     assert.deepEqual(enc.stats.saves, clumsy1.stats.saves);
+    assert.equal(clumsySpeed, 25);
+    assert.equal(encSpeed, 15);
 });
 
 test("applyStatChanges: fascinated reaches Perception and the skills, but not saves or AC", () => {

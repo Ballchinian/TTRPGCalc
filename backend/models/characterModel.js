@@ -59,6 +59,9 @@ const characterSchema = new mongoose.Schema({
             dexHit: statConstant,
             //Attack bonus when substituting Intelligence (Devise a Stratagem). 0 for everyone else.
             intHit: statConstant,
+            //Land Speed in feet. Nothing spends it (there is no board), but conditions that penalise
+            //it now have a number to take it off. 25 is the Speed most ancestries walk at.
+            speed: { type: Number, min: 0, max: 999, default: 25 },
             //Resilient rune (0-3): item bonus added to all three saves when the character enters battle.
             //Stored here (no armour concept) and kept separate from base saves so its source stays visible.
             resilient: { type: Number, min: 0, max: 3, default: 0 },

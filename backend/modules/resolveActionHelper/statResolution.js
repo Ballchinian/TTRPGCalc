@@ -23,30 +23,38 @@ const resolveEffects = (character, newBonuses, opponentId) => {
 
     //Apply effects, keeping highest add and highest subtract per bonusType (same type doesn't stack)
     for (const effect of character.effects || []) {
-        const statModifier = effectModules[effect.slug?.toLowerCase()]?.statModifier;
-        if (!statModifier) continue;
+        const mod = effectModules[effect.slug?.toLowerCase()];
+        /*
+            A module usually has one modifier, but not always: encumbered takes a status penalty off
+            Dexterity-based rolls and a different one off Speed, and the two amounts have nothing to
+            do with each other. `statModifiers` is that list; `statModifier` is the single-entry form.
+        */
+        const statModifiers = mod?.statModifiers ?? (mod?.statModifier ? [mod.statModifier] : []);
+        if (statModifiers.length === 0) continue;
         //A one-sided condition (Feint's off-guard) only counts against the creature it names
         if (effect.against && !effect.against.includes(opponentId)) continue;
 
-        //Expand any shorthand keys (e.g. "checks", "dexDcs") to real stat names
-        const affectedStats = [...new Set(
-            statModifier.affectedStats.flatMap(key => STAT_EXPANSIONS[key] ?? [key])
-        )];
-        const { bonusType, operation } = statModifier;
-        //fixedValue overrides effect.value so binary conditions (maxLevel:1) can still apply a value != 1
-        const number = statModifier.fixedValue ?? effect.value;
+        for (const statModifier of statModifiers) {
+            //Expand any shorthand keys (e.g. "checks", "dexDcs") to real stat names
+            const affectedStats = [...new Set(
+                statModifier.affectedStats.flatMap(key => STAT_EXPANSIONS[key] ?? [key])
+            )];
+            const { bonusType, operation } = statModifier;
+            //fixedValue overrides effect.value so binary conditions (maxLevel:1) can still apply a value != 1
+            const number = statModifier.fixedValue ?? effect.value;
 
-        affectedStats.forEach(statName => {
-            //Some stats need more than the stored value to be reached at all (lesser cover is AC only)
-            if (number < (statModifier.minValueForStat?.[statName] ?? 0)) return;
-            if (!statBonusMap[statName]) statBonusMap[statName] = {};
-            if (!statBonusMap[statName][bonusType]) {
-                statBonusMap[statName][bonusType] = { add: 0, subtract: 0, addSource: null, subtractSource: null };
-            }
-            const entry = statBonusMap[statName][bonusType];
-            if (operation === "add" && number > entry.add) { entry.add = number; entry.addSource = effect.slug; }
-            else if (operation === "subtract" && number > entry.subtract) { entry.subtract = number; entry.subtractSource = effect.slug; }
-        });
+            affectedStats.forEach(statName => {
+                //Some stats need more than the stored value to be reached at all (lesser cover is AC only)
+                if (number < (statModifier.minValueForStat?.[statName] ?? 0)) return;
+                if (!statBonusMap[statName]) statBonusMap[statName] = {};
+                if (!statBonusMap[statName][bonusType]) {
+                    statBonusMap[statName][bonusType] = { add: 0, subtract: 0, addSource: null, subtractSource: null };
+                }
+                const entry = statBonusMap[statName][bonusType];
+                if (operation === "add" && number > entry.add) { entry.add = number; entry.addSource = effect.slug; }
+                else if (operation === "subtract" && number > entry.subtract) { entry.subtract = number; entry.subtractSource = effect.slug; }
+            });
+        }
     }
 
     //Flatten, different bonusTypes stack, so sum across them per statName

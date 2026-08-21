@@ -26,6 +26,13 @@ test("parsePathbuilder: maps top-level identity and final totals", () => {
     expect(classOption.feature).toBe("swashbuckler");
 });
 
+test("parsePathbuilder: adds the Speed bonus to the ancestry Speed, and omits Speed it was not given", () => {
+    const walker = { ...sampleBuild, attributes: { ...sampleBuild.attributes, speed: 25, speedBonus: 5 } };
+    expect(parsePathbuilder(walker).flatStats.speed).toBe(30);
+    //An export with no Speed leaves the key off, so the sheet's own default stands rather than 0
+    expect("speed" in parsePathbuilder(sampleBuild).flatStats).toBe(false);
+});
+
 test("parsePathbuilder: derives HP from its components (ancestry + class*level + con*level)", () => {
     //8 + 10*5 + 0 + 0 + con(+1)*5 = 63
     expect(parsePathbuilder(sampleBuild).flatStats.health).toBe(63);

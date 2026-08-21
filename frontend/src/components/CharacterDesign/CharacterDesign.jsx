@@ -16,6 +16,9 @@ import { useBattleStore } from '../../store/battleStore';
 import { CLASS_FEATURES, getFeatureConfigFields, featureFocusPoints } from '../../data/classFeatures';
 import parseDmgDie from '../ActionBuilder/utill/parseDmgDie';
 
+//The Speed most PF2e ancestries walk at; the sheet starts here rather than at an immobile 0
+const DEFAULT_SPEED = 25;
+
 //A dmgDie config field stores {numRolled,diceRolled} but the form edits an "XdY" string
 const dmgDieToString = (d) => (d && d.numRolled ? `${d.numRolled}d${d.diceRolled}` : "");
 
@@ -48,6 +51,7 @@ const buildClassConfig = (featureId, stored = {}) => {
 const STAT_LABELS = {
     ac: "AC", dc: "Spell DC", health: "Health",
     str: "STR Mod", strHit: "STR Hit", dexHit: "DEX Hit", intHit: "INT Hit",
+    speed: "Speed (ft)",
 };
 
 const STAT_TOOLTIPS = {
@@ -55,6 +59,7 @@ const STAT_TOOLTIPS = {
     strHit: "Your total melee attack bonus, compared against the target's AC. Enter the final value already including proficiency, level, and your STR modifier. This simulator does not compute it for you.",
     dexHit: "Your total ranged attack bonus, compared against the target's AC. Also used for finesse weapons when higher than STR Hit. Enter the final value including all bonuses.",
     intHit: "Investigators only: your attack bonus with Intelligence substituted in, used on a Strike after Devise a Stratagem. Leave at 0 if you never substitute it.",
+    speed: "Your land Speed in feet. Nothing here spends it, since there is no board, but conditions that shorten it (encumbered, a rascal's Dirty Trick) take their feet off this number.",
 };
 
 //The form keeps stats flat for simple inputs; the stored model is namespaced (Foundry-aligned:
@@ -62,7 +67,7 @@ const STAT_TOOLTIPS = {
 const toNamespacedStats = (flat) => {
     const { perception = 0, ...skills } = flat.skills ?? {};
     return {
-        attributes: { ac: flat.ac, dc: flat.dc, hp: flat.health, str: flat.str, strHit: flat.strHit, dexHit: flat.dexHit, intHit: flat.intHit ?? 0, resilient: flat.resilient ?? 0 },
+        attributes: { ac: flat.ac, dc: flat.dc, hp: flat.health, str: flat.str, strHit: flat.strHit, dexHit: flat.dexHit, intHit: flat.intHit ?? 0, speed: flat.speed ?? DEFAULT_SPEED, resilient: flat.resilient ?? 0 },
         saves: { fortitude: flat.fortitude, reflex: flat.reflex, will: flat.will },
         perception,
         skills,
@@ -73,7 +78,7 @@ const fromNamespacedStats = (stats) => {
     const s = stats?.saves ?? {};
     return {
         ac: a.ac ?? 0, dc: a.dc ?? 0, str: a.str ?? 0, strHit: a.strHit ?? 0, dexHit: a.dexHit ?? 0, intHit: a.intHit ?? 0,
-        health: a.hp ?? 0, resilient: a.resilient ?? 0,
+        health: a.hp ?? 0, speed: a.speed ?? DEFAULT_SPEED, resilient: a.resilient ?? 0,
         fortitude: s.fortitude ?? 0, reflex: s.reflex ?? 0, will: s.will ?? 0,
         skills: { perception: stats?.perception ?? 0, ...(stats?.skills ?? {}) },
     };
@@ -82,7 +87,7 @@ const fromNamespacedStats = (stats) => {
 //Form's default flat stats - extracted so the unmount auto-save can rebuild the "loaded" snapshot
 //through the exact same merge the form uses, making an unchanged character compare equal.
 const DEFAULT_CHARACTER_STATS = {
-    ac: 0, dc: 0, str: 0, strHit: 0, dexHit: 0, intHit: 0, health: 0, resilient: 0, reflex: 0, fortitude: 0, will: 0,
+    ac: 0, dc: 0, str: 0, strHit: 0, dexHit: 0, intHit: 0, health: 0, speed: DEFAULT_SPEED, resilient: 0, reflex: 0, fortitude: 0, will: 0,
     skills: {
         perception: 0, acrobatics: 0, athletics: 0, arcana: 0, crafting: 0, deception: 0, diplomacy: 0,
         intimidation: 0, medicine: 0, nature: 0, occultism: 0, performance: 0, religion: 0, society: 0,
@@ -639,6 +644,7 @@ function CharacterDesign() {
                                 {renderStatForms("dexHit")}
                                 {renderStatForms("intHit")}
                                 {renderStatForms("dc")}
+                                {renderStatForms("speed")}
                             </CardBody>
                         </Card>
                     </Col>

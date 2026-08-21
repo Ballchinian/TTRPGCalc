@@ -201,6 +201,9 @@ export function parsePathbuilder(payload) {
         dexHit: dexHit ?? 0,
         intHit,
         health,
+        //Pathbuilder stores the ancestry Speed and any bonus separately. Left out entirely when the
+        //export has none, so the sheet's own default stands rather than an immobile 0.
+        ...(Number(attrs.speed) > 0 && { speed: Number(attrs.speed) + (Number(attrs.speedBonus) || 0) }),
         //Resilient rune kept separate from base saves (the resolver folds it in during battle)
         resilient,
         fortitude: statTotal(P.fortitude, m.con, level),
