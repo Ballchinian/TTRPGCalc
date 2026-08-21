@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 
-//Consolidates all confirm-time attack choices into one non-assuming modal, so multiple options that
-//line up at once (versatile damage type + a class strike rider like Precise Strike) don't stack up as
-//separate popups. Each section only renders when it applies; Confirm resolves the turn with all of them.
-//The rider only reaches here when at least two of its options are actually available to the actor
-//(see getEligibleStrikeRider), so every option shown is a real, pickable choice.
+/*
+    Every confirm-time attack choice in one non-assuming modal, so options that line up at once do
+    not stack up as separate popups: the versatile damage type, a class strike rider like Precise
+    Strike, the grip, the range increment, and the movement jousting buys its die with. The last
+    three are the questions a board would answer, which is why they are asked rather than assumed.
+
+    Each section only renders when it applies. The rider only reaches here when at least two of its
+    options are available to the actor (see getEligibleStrikeRider), so every option shown is real.
+*/
+
 //Suffixes for the range increment labels; nothing past the sixth is a legal shot
 const ORDINALS = { 1: "st", 2: "nd", 3: "rd" };
 
