@@ -8,6 +8,7 @@ A web app for building tabletop RPG characters and running fights with them. You
 - Weapon and spell builder with traits, runes, critical specialization, versatile damage, saving throws, healing, and conditions
 - Import straight from Pathbuilder 2e (export code or pasted JSON) or Foundry VTT
 - Turn based battle simulator: two parties, initiative tracking, action economy, and the multiple attack penalty
+- Choices the board would otherwise answer, asked once per Strike: the grip, the range increment, and whether you moved first
 - Three ways to resolve an action: averaged, rolled, or pick the outcome yourself
 - The PF2e rules that actually matter in a fight: resistance, weakness, immunity, the condition hierarchy, basic saves, persistent damage, off-guard, temporary HP
 - Class features and stances: Rage, Panache and Finishers, Sneak Attack, Hunt Prey, and more
