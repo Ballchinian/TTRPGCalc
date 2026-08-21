@@ -327,14 +327,21 @@ function CharacterDesign() {
         if (!characterName || characterName.trim() === "") {
             newErrors.characterName = "Character name is required.";
         }
-        if (characterStorage.length > 0) {
-            const isDuplicate = characterStorage.some(
-                c =>
-                    c &&
-                    c.characterName.toLowerCase() === characterName.trim().toLowerCase() &&
-                    c._id !== characterID
-            );
-            if (isDuplicate) newErrors.duplicate = "A character with this name already exists.";
+        /*
+            Names are unique across the whole roster, so the clash is usually with something built for
+            an old battle and long forgotten. Naming it, and its level, turns "this will not save" into
+            something the user can act on: the block holds the rest of the sheet hostage until the name
+            changes, and a bare "already exists" does not say which one to go and delete.
+        */
+        const duplicate = characterStorage.find(
+            c =>
+                c &&
+                c.characterName?.toLowerCase() === characterName.trim().toLowerCase() &&
+                c._id !== characterID
+        );
+        if (duplicate) {
+            newErrors.duplicate = `You already have a character called "${duplicate.characterName}" (level ${duplicate.level ?? 1}). `
+                + "Names have to be unique, so rename or delete that one before reusing it here.";
         }
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
