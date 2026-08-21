@@ -199,13 +199,21 @@ export const useBattleStore = create(
                 click should not be able to deal damage.
             */
             endTurn: (id) => set(state => {
-                if (!state.settings.autoDecrementConditions) return {};
                 const ending = [...state.parties.heroes, ...state.parties.foes].find(c => c.id === id);
-                //Jumping back up the order and advancing again must not tick the same turn twice
-                if (!ending || ending.turnEndedRound === state.round) return {};
+                if (!ending) return {};
+                /*
+                    The tick is the part that changes numbers, so it is the part the auto-tracking
+                    setting governs, and the part that must not run twice on a turn stepped back to.
+                    Clearing the turn's own conditions is neither: it is the boundary itself, and
+                    selectTarget clears them the same way when the actor is switched by hand.
+                */
+                const tickable = state.settings.autoDecrementConditions && ending.turnEndedRound !== state.round;
 
                 const flatChecks = [];
-                const tick = c => c.id === id ? runTurnEnd(c, state.round, flatChecks) : c;
+                const tick = c => {
+                    const cleared = { ...c, effects: (c.effects || []).filter(e => e.duration?.type !== "currentTurn") };
+                    return (tickable && c.id === id) ? runTurnEnd(cleared, state.round, flatChecks) : cleared;
+                };
                 return {
                     parties: {
                         heroes: state.parties.heroes.map(tick),
@@ -676,6 +684,22 @@ export const useBattleStore = create(
                         get().setCurrentTurn(initiative.turnIndex + 1);
                     }
                 }
+            },
+
+            /*
+                Conditions bought on the promise of doing nothing obvious. Create a Diversion's
+                hidden lasts "until you do anything other than Step, Hide or Sneak", and none of
+                those three is an action this app resolves, so anything it does resolve ends them.
+                Takes the instance ids the actor held before the action rather than reading the flag
+                fresh, so the action that applies one is not also the action that ends it.
+            */
+            takeObviousAction: ({ side, id }, instanceIds) => {
+                if (!instanceIds?.length) return;
+                const spent = new Set(instanceIds);
+                get().updateCharacterInList(side, id, c => {
+                    const effects = (c.effects ?? []).filter(e => !spent.has(e.source?.instanceId));
+                    return effects.length === (c.effects ?? []).length ? c : syncOffGuard({ ...c, effects });
+                });
             },
 
             //Utilities

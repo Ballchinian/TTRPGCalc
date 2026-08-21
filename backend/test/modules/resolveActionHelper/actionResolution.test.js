@@ -71,6 +71,15 @@ test("conditionResolution: adds a new condition with its level", () => {
     assert.equal(eff.value, 2);
 });
 
+test("conditionResolution: the fields an action pins to a condition survive onto the stored effect", () => {
+    const [out] = conditionResolution([charWith()], {
+        type: "addCondition", condition: "hidden", endsOnObviousAction: true, against: "opponent",
+    }, { opponentId: 7 });
+    const eff = out.effects.find(e => e.slug === "hidden");
+    assert.equal(eff.endsOnObviousAction, true, "the frontend reads this back off the stored effect");
+    assert.deepEqual(eff.against, [7]);
+});
+
 test("conditionResolution: reapplying a condition keeps the higher level", () => {
     const start = charWith([{ slug: "frightened", value: 3, duration: { type: "decrement" } }]);
     const [out] = conditionResolution([start], { type: "addCondition", condition: "frightened", adjustBy: 1 });

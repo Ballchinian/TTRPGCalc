@@ -129,7 +129,7 @@ const oneSidedAgainst = (actionInfo, provenance) =>
 
 //Fields an action pins to the condition it applies, kept verbatim so the resolver can read them
 //back off the stored effect later (Feint's off-guard, spent by the attack it was bought for).
-const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike"];
+const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
 const pinnedFields = (actionInfo) =>
     Object.fromEntries(CONDITION_PASSTHROUGH.filter(k => actionInfo[k] != null).map(k => [k, actionInfo[k]]));
 

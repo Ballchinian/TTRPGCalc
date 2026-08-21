@@ -26,7 +26,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         target, action, settings, round, parties,
         updateCharacterInList, setLog, setError,
         canSpendActions, spendActions, getCharByRef, setPendingAction,
-        canAffordCast, spendCast,
+        canAffordCast, spendCast, takeObviousAction,
     } = useBattleStore.getState();
     const { allItems, spellData, featureActions } = useGameDataStore.getState();
 
@@ -149,6 +149,12 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         effects: (t.effects ?? []).map(e => ({ slug: e.slug, value: e.value })),
     }));
     const actorEffectsBefore = (activeActor.effects ?? []).map(e => ({ slug: e.slug, value: e.value }));
+    //Conditions taking any action ends (Create a Diversion's hidden), pinned by instance before this
+    //action can apply one of its own
+    const obviousActionEnds = (activeActor.effects ?? [])
+        .filter(e => e.endsOnObviousAction)
+        .map(e => e.source?.instanceId)
+        .filter(Boolean);
     const currentRound = round ?? 1;
 
     //Resolve with backend
@@ -215,6 +221,9 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                 spentRiders: [...new Set([...(data.updatedActiveActor.spentRiders ?? c.spentRiders ?? []), traitKey])],
             }),
         }));
+
+        //Written after the actor merge, which echoes the effects as they stood before this action
+        takeObviousAction(freshActorRef ?? target.activeActor, obviousActionEnds);
 
         const recapContext = {
             //Identifies the one recap entry this turn produces, so crit spec results attach to their

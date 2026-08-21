@@ -83,6 +83,16 @@ test("Create a Diversion: a working diversion hides the diverter, not the observ
     assert.deepEqual(conditionsOn(featureActions["Create a Diversion"], "failure"), []);
 });
 
+test("Create a Diversion: the hidden faces the diverted creature and ends on the next action", () => {
+    for (const outcome of ["success", "criticalSuccess"]) {
+        const hidden = conditionsOn(featureActions["Create a Diversion"], outcome).find(e => e.condition === "hidden");
+        assert.equal(hidden.against, "opponent", `${outcome} must not hide the actor from the whole room`);
+        assert.equal(hidden.endsOnObviousAction, true);
+        //The outer bound: PF2e ends it at the end of the diverter's turn whatever they do
+        assert.deepEqual(hidden.duration, { type: "currentTurn" });
+    }
+});
+
 test("Bon Mot: the penalty is the condition's value, -2 or -3 on a critical success", () => {
     const bonMot = featureActions["Bon Mot"];
     assert.equal(conditionsOn(bonMot, "success")[0].adjustBy, 2);

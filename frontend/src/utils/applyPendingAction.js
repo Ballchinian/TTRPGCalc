@@ -283,7 +283,7 @@ function computeTheoreticalHP(char, effects) {
 }
 
 //Fields an action pins to the condition it applies, mirroring the resolver's own list
-const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike"];
+const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
 
 //What a one-sided condition is aimed at, and anything the action pinned to it. Mirrors
 //conditionResolution: `against: "opponent"` is filled in with the creature on the other side.
