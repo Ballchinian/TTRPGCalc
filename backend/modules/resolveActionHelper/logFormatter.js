@@ -1,6 +1,16 @@
-import { avgOfDice, diceFormat } from "../../utility/diceUtils.js";
+import { exactAvgOfDice, diceFormat } from "../../utility/diceUtils.js";
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import { OUTCOME_KEYS, OUTCOME_LABELS } from "../../data/outcomeDefs.js";
+
+/*
+    One decimal on an estimate, and none on a whole number: rounded to the nearest integer a ~6 could
+    be anything from 5.5 to 6.4, which is exactly what an averaged mode is asked to tell apart. A bare
+    6 now means 6.0, so the trailing zero is dropped rather than shown.
+*/
+const fmtAvg = (v) => {
+    const rounded = Math.round(v * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+};
 
 //Returns structured parts: text parts are plain strings, condition parts carry description for popover.
 //actorName labels self-targeted conditions (target:"activeActor", e.g. a bravado action granting panache)
@@ -11,8 +21,8 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
         if (e.type === "damage") {
             const mult = e.multiplier && e.multiplier !== 1 ? ` *${e.multiplier}` : "";
             if (diceMode === "avg") {
-                //Use _rawDamage (resistance/weakness-adjusted) when available, fall back to raw avg
-                const val = e._rawDamage ?? Math.round(avgOfDice(e.number, e.avgMultiplier ?? 1));
+                //Use the exact damage (resistance/weakness-adjusted) when available, fall back to raw avg
+                const val = fmtAvg(e._rawDamageExact ?? exactAvgOfDice(e.number, e.avgMultiplier ?? 1));
                 if (e.damageType) {
                     return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [] };
                 }
@@ -40,7 +50,7 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
             return { type: "text", text: `${diceFormat(e.number)}${mult} dmg` };
         }
         if (e.type === "healing") {
-            if (diceMode === "avg") return { type: "text", text: `~${avgOfDice(e.number, e.avgMultiplier)} heal` };
+            if (diceMode === "avg") return { type: "text", text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.avgMultiplier))} heal` };
             const mult = e.multiplier && e.multiplier !== 1 ? ` *${e.multiplier}` : "";
             if (e._diceRolls) {
                 const rollSum = e._diceRolls.reduce((s, r) => s + r, 0);
@@ -87,12 +97,11 @@ const outcomeSummary = (effects) => {
         } else if (e.type === "removeCondition") {
             removes.push(e.condition);
         } else if (e.type === "damage") {
-            const avg = e._rawDamage ?? avgOfDice(e.number, e.multiplier ?? 1);
+            const avg = e._rawDamageExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1);
             const typeLabel = e.damageType ? ` (${e.damageType})` : "";
-            damages.push(`~${Math.round(avg)}${typeLabel} dmg`);
+            damages.push(`~${fmtAvg(avg)}${typeLabel} dmg`);
         } else if (e.type === "healing") {
-            const avg = avgOfDice(e.number, e.multiplier ?? 1);
-            heals.push(`~${avg} heal`);
+            heals.push(`~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1))} heal`);
         }
     });
     const parts = [];
@@ -154,13 +163,13 @@ const outcomeEffectParts = (effects) => {
     if (!effects?.length) return [{ type: "text", text: "-" }];
     const parts = effects.map(e => {
         if (e.type === "damage") {
-            const val = e._rawDamage ?? avgOfDice(e.number, e.multiplier ?? 1);
+            const val = fmtAvg(e._rawDamageExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1));
             if (e.damageType) {
-                return { type: "typedDamage", text: `~${Math.round(val)} (${e.damageType}) dmg`, value: `~${Math.round(val)}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [] };
+                return { type: "typedDamage", text: `~${val} (${e.damageType}) dmg`, value: `~${val}`, damageType: e.damageType, persistent: e.category === "persistent", suffix: " dmg", modifiers: e._damageModifiers ?? [] };
             }
-            return { type: "text", text: `~${Math.round(val)} dmg` };
+            return { type: "text", text: `~${val} dmg` };
         }
-        if (e.type === "healing") return { type: "text", text: `~${avgOfDice(e.number, e.multiplier ?? 1)} heal` };
+        if (e.type === "healing") return { type: "text", text: `~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1))} heal` };
         if (e.type === "addCondition") {
             const suffix = e.adjustBy > 0 ? ` (${e.adjustBy}) applied` : ` applied`;
             return { type: "condition", name: e.condition, suffix, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };

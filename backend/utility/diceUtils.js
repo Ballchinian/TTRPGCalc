@@ -57,18 +57,25 @@ export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }
     return { total, rolls, bonusRolls, modifier, multiplier };
 };
 
-export const avgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
+/*
+    The expectation with no rounding of any kind, for anything that reports an estimate rather than
+    moving HP with it: floored, a 6.9 and a 6.0 both print as 6, which is the difference an averaged
+    mode exists to show. avgOfDice below is this floored, which is what actually reaches a hit point.
+*/
+export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier) || !Number.isFinite(multiplier)) {
-        throw new RangeError(`avgOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier} x${multiplier}`);
+        throw new RangeError(`exactAvgOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier} x${multiplier}`);
     }
-    if (numRolled < 0) throw new RangeError(`avgOfDice: numRolled must be >= 0, got ${numRolled}`);
-    if (diceRolled < 1) throw new RangeError(`avgOfDice: diceRolled must be >= 1, got ${diceRolled}`);
+    if (numRolled < 0) throw new RangeError(`exactAvgOfDice: numRolled must be >= 0, got ${numRolled}`);
+    if (diceRolled < 1) throw new RangeError(`exactAvgOfDice: diceRolled must be >= 1, got ${diceRolled}`);
     //(faces + 1) / 2 = mean of uniform distribution over 1..faces (e.g. d6 avg = 3.5)
     const bonusAvg = bonusDice && Number.isFinite(bonusDice.numRolled) && Number.isFinite(bonusDice.diceRolled)
         ? bonusDice.numRolled * (bonusDice.diceRolled + 1) / 2
         : 0;
-    return Math.max(0, Math.floor((numRolled * (diceRolled + 1) / 2 + bonusAvg + modifier) * multiplier));
+    return Math.max(0, (numRolled * (diceRolled + 1) / 2 + bonusAvg + modifier) * multiplier);
 };
+
+export const avgOfDice = (number, multiplier = 1) => Math.floor(exactAvgOfDice(number, multiplier));
 
 //Avg mode tags the effect with avgMultiplier; luck/choose modes use a plain multiplier. Centralises
 //the "are we averaging?" decision that was previously duplicated inline as `avgMultiplier !== undefined`.

@@ -3,7 +3,7 @@ import { logFormatter } from "./logFormatter.js";
 import { collectStats } from "./statsCollector.js";
 import { damageResolution, healingResolution, conditionResolution, applyDamageModifiers, getDamageModInfo } from "./actionResolution.js";
 import { formatAction } from "./formatAction.js";
-import { sumOfDiceDetailed, avgOfDice, sumOfDice } from "../../utility/diceUtils.js";
+import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.js";
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";
 import { buildConditionSource } from "../../utility/conditionSource.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
@@ -88,6 +88,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         const avgMult = effect.avgMultiplier !== undefined ? effect.avgMultiplier : (effect.multiplier ?? 1);
                         const rawAvg = avgOfDice(effect.number, avgMult);
                         effect._rawDamage = applyDamageModifiers(rawAvg, effect.damageType, affectedChar, effect.category);
+                        //What the log reports. _rawDamage is what a hit point loses, so it stays whole
+                        effect._rawDamageExact = applyDamageModifiers(exactAvgOfDice(effect.number, avgMult), effect.damageType, affectedChar, effect.category);
                         effect._damageModifiers = getDamageModInfo(rawAvg, effect.damageType, affectedChar, effect.category);
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
                         effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, effect._rawDamage);
@@ -113,6 +115,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         //Avg/choose: always deterministic.
                         const avgMult = effect.avgMultiplier !== undefined ? effect.avgMultiplier : (effect.multiplier ?? 1);
                         effect._rawHealing = avgOfDice(effect.number, avgMult);
+                        effect._rawHealingExact = exactAvgOfDice(effect.number, avgMult);
                         affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, currentHealth: Math.min(maxHealth, Math.max(0, affectedChar.stats.currentHealth + effect._rawHealing)) } };
                     }
                     updatedChars[target.id] = affectedChar;
@@ -171,7 +174,12 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                                 if (eff.type !== "damage") return eff;
                                 const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
                                 const raw = avgOfDice(eff.number, mult);
-                                return { ...eff, _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar, eff.category), _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar, eff.category) };
+                                return {
+                                    ...eff,
+                                    _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar, eff.category),
+                                    _rawDamageExact: applyDamageModifiers(exactAvgOfDice(eff.number, mult), eff.damageType, affectedChar, eff.category),
+                                    _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar, eff.category),
+                                };
                             })
                         }
                     ])
