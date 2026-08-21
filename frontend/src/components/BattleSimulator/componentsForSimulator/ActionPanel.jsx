@@ -7,6 +7,7 @@ import SearchbarToggle from "../../utility/searchbarToggle";
 import { CRIT_SPEC_DEFS } from "../../../data/critSpecDefs";
 import { getEligibleStrikeRider, getFeatureActions } from "../../../data/classFeatures";
 import { getGatingFlatChecks, getTargetFlatChecks } from "../../../utils/traitFlatChecks";
+import { RANGED_GROUPS } from "../../../data/weaponGroups";
 import { useHotkey } from "../../../hooks/useHotkey";
 import { castableRanks, cantripRankFor, isCantrip, rankLabel } from "../../../data/spellRanks";
 import { castCost, remainingFor, costLabel } from "../../../utils/resources";
@@ -156,6 +157,7 @@ function ActionPanel() {
     //  - rider: a class strike rider (e.g. Swashbuckler Precise Strike) when the actor + weapon qualify
     //  - jousting: say whether this Strike followed 10 feet of movement, which no board can answer here
     //  - grip: which hand(s) this Strike is made with, for two-hand and fatal-aim
+    //  - range: which range increment the shot is taken at, for anything ranged or thrown
     const eligibleRider = useMemo(
         () => (selectedWeaponObj ? getEligibleStrikeRider(activeActorLive, selectedWeaponObj) : null),
         [activeActorLive, selectedWeaponObj]
@@ -192,7 +194,18 @@ function ActionPanel() {
         };
     }, [selectedWeaponObj]);
 
-    const doResolve = useCallback(async ({ damageType = null, riderOption = null, moved = false, grip: chosenGrip = null } = {}) => {
+    /*
+        Range increments cost -2 each past the first. No distance is known here, so the shot's
+        increment is asked for; a melee weapon with no thrown trait is never out of range.
+    */
+    const range = useMemo(() => {
+        if (!selectedWeaponObj) return null;
+        const traitNames = (selectedWeaponObj.traits ?? []).map(t => t.name);
+        const shoots = traitNames.includes("ranged") || traitNames.includes("thrown") || RANGED_GROUPS.has(selectedWeaponObj.group);
+        return shoots ? { increments: [1, 2, 3, 4, 5, 6] } : null;
+    }, [selectedWeaponObj]);
+
+    const doResolve = useCallback(async ({ damageType = null, riderOption = null, moved = false, grip: chosenGrip = null, rangeIncrement = null } = {}) => {
         resetTargetMode();
         setResolving(true);
         try {
@@ -201,6 +214,7 @@ function ActionPanel() {
                 strikeRider: riderOption ? { optionId: riderOption.id } : null,
                 movedBeforeStrike: moved,
                 grip: chosenGrip,
+                rangeIncrement,
                 //Options like the Finisher spend a resource (e.g. panache). Spending is deferred to commit
                 //(handled in applyPendingAction) so it's never wasted if a choose-mode outcome pick is cancelled.
                 consume: riderOption?.consumesCondition ? { slug: riderOption.consumesCondition } : null,
@@ -240,9 +254,9 @@ function ActionPanel() {
 
     //After any pre-action flat check passes, fall through to the attack-options choices or resolve
     const proceedToResolve = useCallback(() => {
-        if (versatile || eligibleRider || jousting || grip) { setPendingOptions({ versatile, rider: eligibleRider, jousting, grip }); return; }
+        if (versatile || eligibleRider || jousting || grip || range) { setPendingOptions({ versatile, rider: eligibleRider, jousting, grip, range }); return; }
         doResolve();
-    }, [versatile, eligibleRider, jousting, grip, doResolve]);
+    }, [versatile, eligibleRider, jousting, grip, range, doResolve]);
 
     //A target the attack never reached is dropped; with none left there is nothing to resolve
     const proceedPastVisibility = useCallback((missedIds) => {
@@ -447,6 +461,7 @@ function ActionPanel() {
                         rider={pendingOptions.rider}
                         jousting={pendingOptions.jousting}
                         grip={pendingOptions.grip}
+                        range={pendingOptions.range}
                         onConfirm={(choices) => { setPendingOptions(null); doResolve(choices); }}
                         onCancel={() => setPendingOptions(null)}
                     />

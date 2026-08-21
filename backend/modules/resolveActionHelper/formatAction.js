@@ -23,6 +23,10 @@ const MODIFIER_TO_DC_OFFSET = 10;
 //Maximum number of MAP attack slots tracked (0, 1, 2)
 const MAX_MAP_ATTACKS = 2;
 
+//PF2e: -2 per range increment past the first, and no shot reaches past the sixth
+export const MAX_RANGE_INCREMENTS = 6;
+const RANGE_INCREMENT_PENALTY = 2;
+
 //Faces on a standard die roll
 const D20_FACES = 20;
 
@@ -384,31 +388,31 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 elementalDamage,
             );
             let targetValueList = buildTargetList(check, reverseOutcome, finesse, ranged);
+            /*
+                A penalty on the attack roll, named so it shows in the breakdown. reverseOutcome=true
+                with the attack trait puts the actor's stat on the DC side instead, so the same
+                penalty has to come off the DC there.
+            */
+            const penaliseRoll = (list, source, penalty) => list.map(t => (reverseOutcome
+                ? { ...t, targetDC: { ...t.targetDC, breakdown: [...t.targetDC.breakdown, { source, valueChange: -penalty }], value: t.targetDC.value - penalty } }
+                : { ...t, rollModifier: { ...t.rollModifier, breakdown: [...t.rollModifier.breakdown, { source, valueChange: -penalty }], value: t.rollModifier.value - penalty } }
+            ));
+
+            /*
+                Range increments: a ranged or thrown Strike is unpenalised inside the first increment
+                and takes -2 for each one past it, out to the sixth. Nothing knows how far apart two
+                creatures are, so the increment is the attacker's answer at confirm time.
+            */
+            const increment = Math.max(1, Math.min(MAX_RANGE_INCREMENTS, Math.trunc(module.rangeIncrement ?? 1)));
+            if ((ranged || thrown) && increment > 1) {
+                targetValueList = penaliseRoll(targetValueList, `Range (increment ${increment})`, RANGE_INCREMENT_PENALTY * (increment - 1));
+            }
+
             let newMapAttacks = null;
             if (countsAsAttack) {
                 const mapIndex = activeActor.mapAttacks ?? 0;
                 if (mapIndex > 0) {
-                    const penalty = mapIndex * mapPenalty;
-                    if (reverseOutcome) {
-                        //reverseOutcome=true with attack trait: actor's stat is the DC, so reduce it
-                        targetValueList = targetValueList.map(t => ({
-                            ...t,
-                            targetDC: {
-                                ...t.targetDC,
-                                breakdown: [...t.targetDC.breakdown, { source: "MAP", valueChange: -penalty }],
-                                value: t.targetDC.value - penalty,
-                            }
-                        }));
-                    } else {
-                        targetValueList = targetValueList.map(t => ({
-                            ...t,
-                            rollModifier: {
-                                ...t.rollModifier,
-                                breakdown: [...t.rollModifier.breakdown, { source: "MAP", valueChange: -penalty }],
-                                value: t.rollModifier.value - penalty,
-                            }
-                        }));
-                    }
+                    targetValueList = penaliseRoll(targetValueList, "MAP", mapIndex * mapPenalty);
                 }
                 //A rider can charge more than one attack: Vicious Swing counts as two for MAP
                 const mapCost = Math.max(1, Math.trunc(module.mapCost ?? 1));

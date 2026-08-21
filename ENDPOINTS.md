@@ -288,6 +288,7 @@ Resolve a single action against one or more targets.
 * Optional critical-specialization group, strike rider, and versatile damage type
 * Optional `movedBeforeStrike`, the attacker's answer to whether the Strike followed 10 feet of movement (jousting)
 * Optional `grip` (`one` or `two`), the hands the Strike is made with (two-hand and fatal-aim)
+* Optional `rangeIncrement` (1 to 6), which increment a ranged or thrown Strike is taken at
 * Optional cast rank for a spell, which is clamped to the spell's own rank and to 10th
 
 ### Returns

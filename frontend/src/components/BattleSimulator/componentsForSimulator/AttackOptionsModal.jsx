@@ -6,7 +6,10 @@ import { Modal, Button, Form } from "react-bootstrap";
 //separate popups. Each section only renders when it applies; Confirm resolves the turn with all of them.
 //The rider only reaches here when at least two of its options are actually available to the actor
 //(see getEligibleStrikeRider), so every option shown is a real, pickable choice.
-function AttackOptionsModal({ versatile, rider, jousting, grip, onConfirm, onCancel }) {
+//Suffixes for the range increment labels; nothing past the sixth is a legal shot
+const ORDINALS = { 1: "st", 2: "nd", 3: "rd" };
+
+function AttackOptionsModal({ versatile, rider, jousting, grip, range, onConfirm, onCancel }) {
     const options = rider?.options ?? [];
     //An option spent this turn (one flourish action per turn) is shown with its reason, never preselected
     const pickable = options.filter(o => !o.spentReason);
@@ -18,13 +21,16 @@ function AttackOptionsModal({ versatile, rider, jousting, grip, onConfirm, onCan
     const [moved, setMoved] = useState(false);
     //Seeded from the weapon for anything built before the grip was asked for per Strike
     const [gripChoice, setGripChoice] = useState(grip?.default ?? "one");
-    if (!versatile && !rider && !jousting && !grip) return null;
+    //Inside the first increment, which is the only one that costs nothing
+    const [increment, setIncrement] = useState(1);
+    if (!versatile && !rider && !jousting && !grip && !range) return null;
 
     const confirm = () => onConfirm({
         damageType: versatile ? damageType : null,
         riderOption: pickable.find(o => o.id === riderOptionId) ?? null,
         moved: jousting ? moved : false,
         grip: grip ? gripChoice : null,
+        rangeIncrement: range ? increment : null,
     });
 
     return (
@@ -61,6 +67,18 @@ function AttackOptionsModal({ versatile, rider, jousting, grip, onConfirm, onCan
                                 </Button>
                             ))}
                         </div>
+                    </Form.Group>
+                )}
+                {range && (
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Range increment</Form.Label>
+                        <Form.Select value={increment} onChange={e => setIncrement(Number(e.target.value))}>
+                            {range.increments.map(n => (
+                                <option key={n} value={n}>
+                                    {n === 1 ? "1st (no penalty)" : `${n}${ORDINALS[n] ?? "th"} (-${2 * (n - 1)} to hit)`}
+                                </option>
+                            ))}
+                        </Form.Select>
                     </Form.Group>
                 )}
                 {jousting && (

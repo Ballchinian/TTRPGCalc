@@ -167,6 +167,28 @@ test("formatAction: a ranged weapon always uses Dexterity, even when Strength is
     assert.equal(first("avg", actor(), [target()], bow).rollModifier.value, 9);
 });
 
+test("formatAction: a shot past the first range increment takes -2 for each one", () => {
+    const bow = (rangeIncrement) => weapon({ name: "Longbow", group: "bow", traits: [{ name: "attack" }, { name: "ranged" }], rangeIncrement });
+    //Dexterity 9 inside the first increment, then -2 per increment beyond it
+    assert.equal(first("avg", actor(), [target()], bow(1)).rollModifier.value, 9);
+    assert.equal(first("avg", actor(), [target()], bow(2)).rollModifier.value, 7);
+    assert.equal(first("avg", actor(), [target()], bow(6)).rollModifier.value, -1);
+    //Nothing chosen is the same as being inside the first increment
+    assert.equal(first("avg", actor(), [target()], bow(undefined)).rollModifier.value, 9);
+});
+
+test("formatAction: the range penalty names the increment it came from", () => {
+    const bow = weapon({ name: "Longbow", group: "bow", traits: [{ name: "attack" }, { name: "ranged" }], rangeIncrement: 3 });
+    const entry = first("avg", actor(), [target()], bow);
+    assert.deepEqual(entry.rollModifier.breakdown.at(-1), { source: "Range (increment 3)", valueChange: -4 });
+});
+
+test("formatAction: a melee weapon has no range increment to be penalised for", () => {
+    //The prompt never offers one, but a body that carries one anyway must not move a sword's numbers
+    const sword = weapon({ rangeIncrement: 4 });
+    assert.equal(first("avg", actor(), [target()], sword).rollModifier.value, 14);
+});
+
 test("formatAction: a weapon in a ranged group is ranged whether or not it carries the trait", () => {
     //The class-feature filters read the group, so a hand-built bow with no trait has to agree with them
     const bow = weapon({ name: "Shortbow", group: "bow" });

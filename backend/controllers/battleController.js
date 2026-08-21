@@ -7,6 +7,7 @@ import { featureActions } from "../modules/classFeatures/featureActions/featureA
 import { actorHasFeatureAction } from "../data/classFeatures.js";
 import { applyVersatileDamageType } from "../modules/actions/versatileDamage.js";
 import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../modules/actions/traitModules/traitModules.js";
+import { MAX_RANGE_INCREMENTS } from "../modules/resolveActionHelper/formatAction.js";
 
 const BONUS_MAX = 200;
 
@@ -28,7 +29,7 @@ function sanitizeBonuses(raw) {
 
 export const resolveAction = async (req, res) => {
     try {
-        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, movedBeforeStrike, grip, round, castRank } = req.body;
+        const { activeActor, targetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, critSpecGroup, strikeRider, versatileDamageType, movedBeforeStrike, grip, rangeIncrement, round, castRank } = req.body;
 
         if (!activeActor || !action || !Array.isArray(targetCharacters)) {
             return res.status(400).json({ message: "Missing required fields: activeActor, action, targetCharacters" });
@@ -97,7 +98,11 @@ export const resolveAction = async (req, res) => {
             const withMovement = movedBeforeStrike === true ? { ...withVersatile, movedBeforeStrike: true } : withVersatile;
             //Grip this Strike is made with; an unrecognised value is left off so the weapon's own falls through
             const withGrip = grip === GRIP_ONE_HAND || grip === GRIP_TWO_HANDS ? { ...withMovement, grip } : withMovement;
-            const withRider = injectStrikeRider(withGrip, activeActor, strikeRider);
+            //Range increment the shot is taken at; formatAction clamps it, this only keeps a non-number out
+            const withRange = Number.isFinite(rangeIncrement)
+                ? { ...withGrip, rangeIncrement: Math.max(1, Math.min(MAX_RANGE_INCREMENTS, Math.trunc(rangeIncrement))) }
+                : withGrip;
+            const withRider = injectStrikeRider(withRange, activeActor, strikeRider);
             //Always-on Strike augments from the actor's conditions + feature autoRiders (Rage, Sneak Attack, ...)
             const withAugments = injectStrikeAugments(withRider, activeActor, targetCharacters);
             const finalActionData = injectGrants(withAugments, dbAction.name, activeActor);
