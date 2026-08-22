@@ -1,0 +1,622 @@
+# Plan mode: the design
+
+planMode.md says what gets built and in what order. This says what the code is: the modules, the
+signatures, the shapes that cross the wire, and the decisions that stop being cheap the moment
+something imports them.
+
+Written for phases 0 to 3 only. Phase 0 is allowed to kill everything after it, so designing phase 5
+now is work with a coin flip on it. What is designed here beyond phase 3 is the handful of shapes that
+phases 4 and up have to be able to arrive at, because getting those wrong is what makes a refactor a
+rewrite.
+
+Section 1 is the part to read first: three things in the code contradict the plan, and one of them
+moves work from phase 5 back into phase 3. Section 9 is what phase 0 measured once it was built, which
+corrected one of the decisions below and found a missing rule that changes an answer by a factor of
+six.
+
+---
+
+## 1. What the code says that the plan does not
+
+### 1.1 The turn machinery is not only battleStore, and the extra part is the risky part
+
+planMode section 1 sizes the move at `battleStore.js`, 866 lines. The resolver does not finish an
+action, though: it returns a candidate result, and the frontend decides what actually lands.
+
+| File | Lines | What it owns that a headless run needs |
+| --- | --- | --- |
+| `frontend/src/store/battleStore.js` | 866 | action economy, MAP, endTurn, endRound, persistent damage and its recovery check, the step-downs, off-guard sync, initiative, the expiry clocks in `selectTarget` |
+| `frontend/src/utils/applyPendingAction.js` | 394 | duration hydration, condition hierarchy, off-guard sourcing, temp HP pools, overkill, rider spending, deferred resource consume |
+| `frontend/src/components/utility/manageOffGuard.js` | 46 | the off-guard source ledger and its provenance |
+| `frontend/src/utils/critSpecPrompts.js` | 127 | crit spec saves and the axe's adjacent damage, rolled client side |
+| `frontend/src/utils/traitFlatChecks.js` | 66 | the pre-action flat checks |
+| `frontend/src/data/classFeatures.js` | 245 | rider eligibility, once-per-turn traits |
+| `frontend/src/data/conditionHierarchy.js` | 16 | restrained covers grabbed, blinded covers dazzled |
+
+Call it 1800 lines rather than 866. Phase 3 is therefore the largest phase by a factor of two, and
+that is the phase planMode already names as the one with regression risk and no user-visible value.
+
+The sharp version of the correction is narrower than the table, and it is about pins.
+
+**In luck and avg mode the backend already applied everything**, and `applyPendingAction`'s auto branch
+only hydrates turn-relative durations (`endOfNextTurn`, `startOfNextTurn`, `sustained`,
+`startOfTargetTurn` need an actor id and a round the backend has not got), syncs off-guard sources, and
+builds the recap. That is roughly a hundred lines to port and it is mechanical.
+
+**In choose mode the frontend applies the effects itself**, through `applyEffectsToChar`, and that
+function is where the condition hierarchy, the reapplication rules, the temp HP pool and the off-guard
+ledger live. A pinned line is choose mode. So the loop cannot pin anything until that path exists
+server-side, and planMode has pins in phase 5 with the engine move in phase 3.
+
+*Consequence:* `commit.js` is a phase 3 file, not a phase 5 one, and it ports both branches. Doing the
+auto branch alone leaves phase 5 unable to build its own premises block.
+
+### 1.2 There is a second undeclared parity hazard, and it is in the same function
+
+`CONDITION_COVERS` is defined twice: `backend/modules/resolveActionHelper/actionResolution.js:96` and
+`frontend/src/data/conditionHierarchy.js:3`. Both implement `isCoveredByHigher` and `supersededBy`
+against it. Neither file says the other exists, unlike the two `classFeatures.js` copies, which at
+least warn.
+
+Today the two agree. They agree because they are three lines of data each, not because anything checks.
+This is exactly the drift class toDo section 7 raises about the editor, arriving through a file nobody
+listed. Collapsing it is free during phase 3 (`commit.js` imports the backend copy, the frontend copy
+is deleted along with `applyEffectsToChar`), so the design's answer is to collapse it rather than to
+test it.
+
+### 1.3 The resolve endpoint refetches from Mongo on every call
+
+`battleController.resolveAction` does `Action.findOne({ _id, playerID: req.userID })` per resolve, on
+purpose, so a client cannot inject an arbitrary action payload into the resolver. Twenty thousand
+resolves cannot each do that.
+
+So the loop needs a **catalog**: one fetch of the requester's characters and actions per run request,
+resolved into an in-memory map, and a resolver call that takes the already-fetched document. The same
+validation property is kept, and kept in the same place, because the catalog is built from the
+database with the same owner scope. It is one function extracted out of the controller:
+
+```js
+//backend/modules/encounter/catalog.js
+export async function buildCatalog(userID, characterIds) { ... }
+//→ { charactersById, actionsByName: { weapon: Map, spell: Map }, actionsById, globalActions, featureActions, effectDefs }
+```
+
+Two things fall out of it that are not obvious. `express.json({ limit: "50kb" })` is the app-wide body
+limit (`server.js:66`), and a scenario carrying two full character payloads plus foes will run at it,
+so the run request sends ids rather than characters. And the catalog is what makes a plan portable
+between slot occupants, which is decision D2 below.
+
+---
+
+## 2. Module layout
+
+```
+backend/modules/encounter/
+    rng.js          //named streams, addressed rather than sequential
+    ids.js          //derived instance ids, replacing Date.now + Math.random
+    catalog.js      //one database read per run request (1.3)
+    combatant.js    //the stored battle character, normalised, and back again
+    legality.js     //may this be authored, may this be taken: one answer to both
+    questions.js    //the confirm-time choice registry
+    commit.js       //what a resolved action does to the state (1.1)
+    turn.js         //startTurn, endTurn, endRound, the expiry clocks
+    outcome.js      //isOut, isOver, the round cap, the out rule
+    engine.js       //create, rollInitiative, takeAction: the public face
+    plan/
+        select.js       //the priority list read
+        clauses.js      //the when tests
+        targeting.js    //the targeting rules
+    run.js          //N runs of a scenario, in process
+    aggregate.js    //distributions, the line table, the premises block
+```
+
+Endpoints, all under the existing `tokenVerification`:
+
+| Route | Phase | Body | Returns |
+| --- | --- | --- | --- |
+| `POST /api/battles` | exists | as today, plus optional `answers` (D5) | as today |
+| `POST /api/battles/end-turn` | 3 | `{ combatants, round, actorId, settings }` | `{ combatants, flatChecks }` |
+| `POST /api/battles/end-round` | 3 | `{ combatants, round, settings }` | `{ combatants, round, flatChecks }` |
+| `POST /api/plans/options` | 2 | `{ characterId, state }` | what a line may legally carry |
+| `POST /api/plans/run` | 5 | `{ scenarioId }` or `{ scenario }` | aggregate, premises, line table |
+
+`end-turn` and `end-round` are stateless in exactly the way `POST /api/battles` already is: they take
+the combatants, return the combatants, and hold nothing between calls. That is what keeps the live
+simulator working unchanged in shape while the rules move behind the wire.
+
+---
+
+## 3. The seven decisions that have to be settled before anything imports them
+
+### D1. The engine's combatant is the store's battle character
+
+Not a new normalised shape. The engine reads and returns exactly what `createBattleCharacter` produces
+and what `battleData_v2` persists and what `battleSnapshot` saves:
+
+```js
+{ id, sourceID, side, name, level, classOption, critSpec,
+  stats: { currentHealth, maxHealth, tempHP, ac, perception, fortitude, ... },
+  effects: [ { slug, value, duration, source, against?, damageType? } ],
+  offGuardSources: [], resistances: [], weaknesses: [], immunities: [], resources,
+  actionsRemaining: [bool], mapAttacks, spentRiders: [], turnEndedRound }
+```
+
+Everything else is a temptation to be refused. A cleaner engine shape means a translation layer on
+every endpoint, a second shape in the saved-battle blob, and a migration for battles saved before it.
+The store's shape is already the wire shape today, and phase 3 is a move, so it stays the wire shape.
+`combatant.js` holds the small amount of derivation the engine wants on top (`isOut`, `actionsLeft`,
+`hasCondition`, `conditionValue`) as functions over that object rather than fields on it.
+
+The one addition is a plan-mode-only field: `lineState: { firedThisTurn: [], firedThisEncounter: [] }`
+for the `once` flag, absent in live play.
+
+### D2. A line addresses an action by name and type, never by database id
+
+```js
+action: { name: "Rapier", type: "weapon" }        //not { _id: "6f2c..." }
+```
+
+Three reasons, and the first is the whole point of the feature. A scenario is addressed by slot, so
+"the melee striker" is a swashbuckler in one arm and a fighter in the other, and a plan referencing an
+`_id` belongs to one character's inventory and cannot be handed over. Second, a default plan shipped
+with the app cannot name a document that does not exist on the user's account yet. Third, the catalog
+already indexes by name because that is how `useResolveTurn` looks weapons up today
+(`allItems.weapons?.find(w => w.name === action.selected)`).
+
+The cost is that a name can miss. That is not a new failure: it is the same "could not find action
+data" the live path already handles, and under a plan it is a legality failure with a reason, which is
+what the line table exists to report.
+
+### D3. The rng address is the slot and the round, not the creature
+
+planMode says streams addressed by `hash(seed, runIndex, actorId, purpose)`. Two changes, and phase 0
+measured the second one rather than arguing it (section 9):
+
+```js
+rng.for(slotId, purpose)   //where rng was built for this round
+//address = hash(seed, runIndex, round, slotId, purpose), counter within
+```
+
+**The slot, not the actor.** A class comparison puts a swashbuckler and a fighter in the same slot, and
+they have different creature ids, so an actor-addressed stream hands the two arms entirely different
+dice and the pairing that the whole comparison rests on never happens. Phase 0 ran it both ways: an
+actor-addressed comparison cancelled 11% of the noise, and the same comparison addressed by slot
+cancelled 32%.
+
+The reason is the same reason the streams are split at all. A per-actor-per-purpose counter that runs
+the length of a fight still misaligns from the first divergence onward: if arm A's round 2 Strike
+misses where arm B's hits, and the miss costs one damage draw, every damage draw after it is offset.
+Rebuilding the streams each round bounds the damage of a divergence to the round it happened in, and
+rounds are exactly the unit an ablation is trying to compare. It costs one hash per actor per purpose
+per round, which is nothing.
+
+The engine holds `state.rng`, rebuilt in `endRound`. Nothing outside `engine.js` constructs one.
+
+Combatants therefore carry a `slotId`, which D1 did not have on them. In live play it is the creature's
+own id, so nothing changes; in a scenario it is what the slot was called.
+
+### D4. The purpose taxonomy is defined by what an ablation removes
+
+This is the part that decides whether pairing works, and it is a naming decision rather than an
+algorithm. If Demoralize's intimidation check draws from the same stream as a Strike's attack roll,
+then removing the Demoralize shifts every attack roll after it and the pairing is gone before it
+starts.
+
+```js
+"attack"     //a Strike's d20, and only a Strike's
+"skill"      //a skill action's d20: Demoralize, Tumble Through, Feint, Bon Mot
+"spellAttack"
+"save"       //drawn on the SAVING creature's stream, not the caster's
+"damage"
+"flatCheck"  //visibility, grabbed manipulate, and anything else gated
+"recovery"   //persistent damage
+"critSpec"
+"initiative"
+"targetPick"
+"assumption" //flanking, movement, reach, drawn once per turn (planMode section 4)
+```
+
+A save being addressed to the defender rather than the attacker is the same argument one level down: if
+two arms cast different numbers of spells at a creature, that creature's saves should still line up.
+
+### D5. Answers ride as a bag, and the named parameters become an adapter
+
+`battleController` destructures seven named fields off the request body today. The registry replaces
+them with `answers: { [questionId]: value }`, and the named fields stay accepted for one release so the
+live path is not rewritten in the same commit as the registry.
+
+```js
+//backend/modules/encounter/questions.js
+{ id: "grip",
+  label: "Hands",
+  appliesTo: (action, actor, state) => action.type === "weapon" && hasGripChoice(action),
+  options:   (action, actor, state) => [ { id: "one", label: "One hand" }, ... ],
+  default:   (action, actor, state) => action.storedGrip ?? "one",
+  ride:      (payload, value) => ({ ...payload, grip: value }) }
+```
+
+Two kinds of thing were being lumped together, and separating them is what makes the registry finite:
+
+- **Choices** go in the registry: `strikeRider`, `versatileDamageType`, `grip`, `rangeIncrement`,
+  `movedBeforeStrike`, `castRank`, `critSpecGroup`. Seven, matching toDo's count. `critSpecGroup` is a
+  derived one with no control, because it comes off the actor's own toggle and the weapon's group.
+- **Rolls** do not: the target visibility flat check and the grabbed manipulate check are dice, not
+  decisions. Live they are modals showing a roll a person clicks through, which is theatre over an
+  outcome nobody chose. In the loop they are `rng.for(id, "flatCheck")`. So they move into
+  `engine.takeAction` as pre-action rolls, and no line ever answers them.
+
+The shape test asserts that every parameter the controller reads is a registered choice. Rolls are
+excluded by being absent from the request body at all, which is the property that makes the test
+possible to write.
+
+### D6. The run request sends ids, and the server holds the caps
+
+```js
+POST /api/plans/run
+{ scenarioId }                      //saved
+{ scenario: { ...slots by characterId... } }   //an unsaved draft, still ids not payloads
+```
+
+Caps enforced server-side and reported back rather than clamped silently: `runs <= 2000`,
+`roundCap <= 20`, twelve combatants, and a wall-clock budget. On the budget being hit, return the runs
+that finished and say how many, because runs are independent and 640 of them is a smaller sample rather
+than a wrong one. A dedicated rate limiter goes on the route, in the pattern `authRoutes` already uses:
+a thousand-run request is the cheapest denial of service in the app.
+
+### D7. Scenarios get their own collection
+
+`planScenarioModel.js`, shaped like `savedBattleModel`: `ownerID`, `name`, `notes`, `data` as Mixed,
+`schemaVersion` mirrored out of the blob. Not embedded in a saved battle, because a scenario outlives
+the battle that drafted it and is compared against other scenarios, and because `savedBattle.data` is
+already the largest thing this app writes.
+
+Shipped default plans and creature presets are code, not documents. They are versioned with the app and
+named in the readout, per planMode section 9.
+
+---
+
+## 4. rng.js, in full
+
+Everything downstream depends on this and it is forty lines, so it is worth being concrete rather than
+describing it.
+
+```js
+//backend/modules/encounter/rng.js
+
+/*
+    Streams are addressed, not sequential: a draw is identified by who is rolling, what for, and in
+    which round, so two runs of nearly the same plan keep the same dice where they overlap. One global
+    sequence cannot do that, because the first divergence offsets every draw after it.
+*/
+
+function cyrb128(str) { /* four 32 bit words from the address string */ }
+function sfc32(a, b, c, d) { /* small-state generator, returns a float in [0, 1) */ }
+
+export function roundStreams(seed, runIndex, round) {
+    const made = new Map();
+    return {
+        for(actorId, purpose) {
+            const key = `${actorId}|${purpose}`;
+            let stream = made.get(key);
+            if (!stream) {
+                const [a, b, c, d] = cyrb128(`${seed}|${runIndex}|${round}|${key}`);
+                const next = sfc32(a, b, c, d);
+                stream = {
+                    next,
+                    int: (faces) => Math.floor(next() * faces) + 1,
+                    d20: () => Math.floor(next() * 20) + 1,
+                };
+                made.set(key, stream);
+            }
+            return stream;
+        },
+    };
+}
+```
+
+**Threading it.** Every consumer takes an rng argument that defaults to `Math.random`, so live play
+changes in no way and phase 1 ships with no user-visible difference:
+
+```js
+sumOfDice(number, multiplier = 1, rng = Math.random)
+sumOfDiceDetailed(number, multiplier = 1, rng = Math.random)
+formatAction(diceMode, actor, targets, action, options = {})   //options.rng, options.newId
+resolveActionHelper(..., options)                              //options.rng, options.newId
+```
+
+`formatAction` is the one place that needs to know whose stream it is drawing from, and it already
+holds the answer: `reverseOutcome` is true when the roller is the target.
+
+```js
+const stream = reverseOutcome
+    ? options.rng.for(id, "save")
+    : options.rng.for(activeActor.id, purposeOf(effectiveMod));
+const diceRolls = Array.from({ length: rollCount(rollAdjust) }, () => stream.d20());
+```
+
+Damage draws go through `diceUtils`, which does not know who is rolling, so `resolveActionHelper` binds
+one damage stream per resolve and passes the bound function down:
+
+```js
+const damageRng = options.rng ? options.rng.for(actor.id, "damage").next : Math.random;
+```
+
+**Ids.** `options.newId` follows the same shape. `buildConditionSource` takes an optional id factory,
+defaulting to today's `Date.now()` plus `Math.random`; the engine passes one derived from
+`(runIndex, round, actorId, actionIndex, slug)`. Ids change no outcome and are exactly what an ablation
+has to name to say which Demoralize it removed.
+
+**The phase 1 test** is one assertion and it is the point of the phase: the same seed run twice
+produces byte-identical output, and two seeds do not.
+
+---
+
+## 5. legality.js, and the parity problem it inherits
+
+### What moves
+
+| From | Function | Note |
+| --- | --- | --- |
+| `frontend/src/data/classFeatures.js` | `getEligibleStrikeRider`, `traitSpendKey`, `spentReasonFor` | backend stops at `getStrikeRider`, `weaponMatchesFilter`, `getAutoRiders` |
+| `frontend/src/store/battleStore.js` | `canSpendActions`, `canAffordCast` | store methods today |
+| `frontend/src/utils/resources.js` | `castCost`, `canAfford`, `spendResource`, `costLabel` | no backend copy exists |
+| `frontend/src/utils/traitFlatChecks.js` | `getGatingFlatChecks`, `getTargetFlatChecks` | rolls, not choices (D5), but the *gate* is legality |
+| `frontend/src/hooks/useResolveTurn.js` | the action cost resolution | rider cost overrides weapon cost, reaction is zero |
+
+### One entry point, two callers
+
+```js
+legalityOf(state, actor, line) → { ok: true, cost, resolved } | { ok: false, code, reason }
+//codes: noAction | notEnoughActions | missingResource | riderUnavailable | traitSpent
+//     | noSuchAction | noLegalTarget | outOfFight
+```
+
+`select()` calls it to decide whether a line fires. `POST /api/plans/options` calls it per candidate to
+decide whether the editor greys a row and what it says on it. One function answers "may this be
+authored" and "may this be taken", which is section 7's requirement enforced by construction. The
+codes are also the `passedOver` buckets in the line table, so the readout's vocabulary and the engine's
+are the same list.
+
+### The parity problem, and a cheaper answer than a parity test
+
+The frontend still needs rider eligibility at confirm time, to build the Attack Options modal. Asking
+the server for it is a round trip on every Strike, which is a real latency cost for a UI question. So
+two copies survive, and planMode's answer is to extend `classFeatures.test.js` past labels into the
+eligibility rules.
+
+Worth noticing what is actually duplicated. The two `classFeatures.js` files are a **data table** of
+roughly 240 lines plus a **predicate** of roughly 40. The data is what drifts, because it is what gets
+edited whenever a class is added. The predicate has not changed in the history.
+
+So serve the data instead of copying it: `GET /api/actions/classFeatures`, alongside the
+`globalActions`, `featureActions`, `traitModules` and `effects` this app already serves the same way.
+The frontend's `CLASS_FEATURES` literal is deleted, `gameDataStore` holds the served copy, and only the
+predicate is written twice. The drift surface goes from 240 lines to 40, and the 40 are the lines a
+test can cover exhaustively with a case matrix:
+
+```js
+//run in both suites against the same fixture list
+[ { actor: swashWithPanache,   weapon: rapier,    expect: ["preciseStrike", "normal", "finisher"] },
+  { actor: swashNoPanache,     weapon: rapier,    expect: null },
+  { actor: fighterFlourishSpent, weapon: longsword, expect: ["normal", "powerAttack:spent"] }, ... ]
+```
+
+The backend copy is already the superset (it carries `damage` on each option), so serving it costs one
+route and no shape work.
+
+---
+
+## 6. commit.js
+
+The file section 1.1 argues into phase 3. It is the applyPendingAction rules with the store taken out
+of them, which is most of what makes it tractable: `applyEffectsToChar` reads
+`useGameDataStore.getState().offGuardActions` and writes through `updateCharacterInList`, and both
+become arguments.
+
+```js
+commitResolved(state, { actor, targets, resolved, context })   //the auto path: luck and avg
+commitChosen(state, { actor, target, effects, outcomeKey, context })  //the choose path: a pinned line
+```
+
+What it owns, in the order it runs:
+
+1. duration hydration, which is the actor id and round the resolver has not got
+2. the condition hierarchy and the reapplication rules, imported from `actionResolution.js` rather
+   than reimplemented (1.2)
+3. the off-guard source ledger, ported from `manageOffGuard`
+4. temp HP absorption, already in `backend/utility/hpPools.js`
+5. rider spending on a hit, and the deferred resource consume a Finisher owes
+6. the run record: line firings, condition landings, damage by actor
+
+Point 6 is the only new behaviour in the file. Everything else is a move, which is what makes the
+existing frontend tests the right guard: `endRound.test.js`, `endTurn.test.js`,
+`takeObviousAction.test.js` and `selectTarget.test.js` move to `backend/test/modules/encounter/` and
+are repointed before the code moves, per planMode phase 3.
+
+The recap is not ported. The recap is a reading of one fight for a person, the run record is a count
+across a thousand, and they are different objects. `buildRecapEntry` stays in the frontend and the live
+path keeps calling it with what the endpoint returns.
+
+---
+
+## 7. turn.js and outcome.js
+
+`turn.js` is `runTurnEnd` and `endRound` out of the store, unchanged in behaviour, plus the expiry
+clocks that currently live in `selectTarget` (the `endOfNextTurn` / `startOfNextTurn` / `sustained` /
+`startOfTargetTurn` scan). Those are in the store's selection handler because live they surface as a
+notification a person dismisses; headless they are just expiry, so the engine applies them and the
+endpoint returns them as a list for the live UI to show.
+
+```js
+startTurn(state, actorId)   //draws this turn's assumptions (planMode section 4), clears currentTurn conditions
+endTurn(state, actorId)     //persistent damage, recovery check, step-downs, the turnEndedRound stamp
+endRound(state)             //duration ticks, action refresh, the sweep for anyone the order skipped,
+                            //and the rng rebuild (D3)
+```
+
+`outcome.js` is the piece nothing has today:
+
+```js
+isOut(combatant, outRule)   //"zeroHP": currentHealth <= 0. "dying": the dying value and its recovery checks
+isOver(state)               //one side entirely out
+```
+
+Out-at-zero arrives in live play as a setting, defaulting to off so nothing about a played fight
+changes. In a run it defaults to on, because the alternative is a thousand fights where the dead keep
+swinging.
+
+---
+
+## 8. Phase 0, specified
+
+A throwaway probe. It answers four questions and then it is deleted, and the point of writing it down
+in this much detail is that a probe that grows an editor has stopped being a probe. **Built. What it
+reported is section 9.**
+
+```
+backend/scripts/planProbe/
+    probe.js       //node scripts/planProbe/probe.js --runs 1000 --seed 7
+    fixtures.js    //two level 4 heroes and one moderate level 4 foe, as plain objects
+    crudeLoop.js   //the turn loop, deliberately approximate
+    report.js      //the readouts
+    verify.js      //the smoke test: every piece the conclusions depend on, shown firing
+    bench.js       //20,000 resolves, timed away from the loop's own overhead
+```
+
+`verify.js` was not in the original list and is the file that earned its place. The probe's numbers are
+only worth reading if the real machinery is firing underneath them, and a strike rider that silently
+resolves to no damage looks exactly like a class that is worse than the other one.
+
+It imports `resolveActionHelper`, `diceUtils` and `classFeatures` directly. It imports nothing from
+`modules/encounter/`, which does not exist yet, and it touches no store, no endpoint and no database.
+
+**What has to be real**, because the questions depend on it:
+
+- `resolveActionHelper` itself, in `luck` mode, with `lite: true`
+- MAP, and the three-action turn
+- panache granted by Tumble Through and Demoralize and consumed by a Finisher
+- frightened's step-down at the end of the frightened creature's turn
+- out of the fight at zero hit points, and a ten round cap reported separately
+- seeded dice, threaded the phase 1 way, because the timing number is worthless otherwise
+
+**What is allowed to be crude**, because approximation does not change the answers being asked for:
+
+- fixed initiative order, no roll
+- no persistent damage, no flat checks, no reactions
+- flanking as a flat two-point AC modifier drawn once per turn, not an off-guard condition with sources
+- conditions taken straight off the resolver's returned characters, with no hierarchy pass
+- plans hardcoded as arrays in the real Line shape, which gives that shape its first test for free
+
+**The four questions, and the number that answers each:**
+
+| Question | Readout | What it decides |
+| --- | --- | --- |
+| Does fear move the needle | paired difference in rounds to kill and in hero damage taken, base plan against the plan with the Demoralize line removed, same seed | whether the flagship question has an answer worth printing |
+| Is the distribution worth recovering | histogram of rounds and of damage taken | if it is one tight hump, avg mode already answers it and the loop is slower at the same thing |
+| Does the swashbuckler and fighter gap survive its own error bars | paired gap, and whether the sign holds at flanking 0, 50 and 100 percent | whether comparison is a feature or a coin flip with a confidence interval on it |
+| What does the loop cost | wall clock for 20,000 `lite` resolves | under two seconds, `POST /api/plans/run` is synchronous; over ten, it is a job with polling |
+
+**Kill criteria, written before the numbers arrive**, per planMode 13.5:
+
+- If the paired fear gap is under 0.2 rounds with an interval spanning zero at 1000 runs, the fear
+  question is not answerable by this method and the mode loses its flagship claim.
+- If the rounds distribution is unimodal with an interquartile range under one round, the distribution
+  is not worth a thousand runs.
+- If the class gap flips sign across the flanking sweep, planMode 13.2 has happened, and the honest
+  readout is "it depends where you stand" rather than a comparison.
+
+Any one of those firing does not stop phases 1 to 3, which planMode 13.5 correctly argues are worth
+doing on their own terms. It stops phases 4 and up.
+
+---
+
+## 9. What phase 0 reported
+
+Built and run. `backend/scripts/planProbe/`, five files, roughly 700 lines, deleted at the end of the
+phase. `node scripts/planProbe/probe.js --runs 1000 --seed 7` from `backend/`, plus `verify.js` for the
+smoke test and `bench.js` for the timing. Same seed twice is byte identical output, which is the
+property phase 1 has to keep.
+
+### The four questions
+
+**Fear is real and much smaller than folklore.** One Demoralize, fighter against a moderate level 4
+creature, paired at 1000 runs: it makes the fight **0.11 rounds longer** [0.07, 0.15], and does nothing
+measurable to damage taken (-0.10, spanning zero). The action it costs is worth more than the -1 it
+buys, because frightened 1 lasts one enemy turn. Holds at a second seed (+0.08 [0.04, 0.12]).
+
+That is a real answer and it is the kind nobody gets from a forum. It is also small enough that 1000
+runs is the floor rather than a comfortable default, and small enough that the readout must never round
+it into a headline.
+
+**The distribution is worth recovering.** Rounds run 1 to 9 with the mode at 3 and an interquartile
+range of 2, so the mean is hiding real spread. Damage taken is worse than spread, it is censored: it
+piles up at exactly the hero's maximum hit points, because a dead hero stops taking damage. That is a
+finding about the metric, not the fight. **Damage taken cannot be a headline number on its own**; it
+has to be reported beside the win frequency or it reads as though the party in 31% of fights that died
+merely had a bad day.
+
+**The class gap does not flip, and it does not close.** Swashbuckler against fighter, same slot, same
+foe, same seed: the swashbuckler deals 11.8 less damage [10.8, 12.8] at no flanking and 8.8 less
+[7.9, 9.7] at full flanking, winning 326 of 1000 against 702, up to 515 against 846. Flanking helps the
+swashbuckler more than the fighter, as precision damage should, but never enough to cross over.
+
+Read it as a demonstration of planMode 13.6 rather than as a fact about the classes. It is two plans I
+wrote and two builds I chose, and the shipped defaults exist precisely so this claim can be made
+against something other than my own authoring.
+
+**The loop is affordable and synchronous.** 20,000 lite resolves is **2.2 seconds** (8,895 a second);
+the same call with the log and stats on is 3.1 seconds. So `POST /api/plans/run` is a synchronous
+request at the 1000 run default with room to spare, and the job queue is only needed if the cap goes
+much past 2000. Note the second number: `lite` is 1.4x, not the order of magnitude its comment implies.
+Worth keeping, not worth designing around.
+
+**No kill criterion fired.** Phases 1 to 3 proceed.
+
+### What phase 0 changed about the design
+
+| Finding | Change |
+| --- | --- |
+| Actor-addressed streams hand two arms of a class comparison different dice: 11% of noise cancelled, against 32% addressed by slot | D3, rewritten |
+| Pairing is worth much more to an ablation (68% cancelled) than to a class comparison (26 to 32%) | Section 8's "almost nothing left in it" is true of ablations only, and the comparison readout must not promise the tighter interval |
+| A `once` line reads in the line table as never passed over, so a plan looks like it was never offered the action it deliberately held back | The line table needs a third column, `already spent`, beside illegal and guard failed |
+| A finisher plan cannot be written: nothing in the clause list tests the action economy, and spending panache on the first action of a turn throws the other two away | Add `actionsLeftAtMost` to the clause list |
+| The finisher trait ends the turn, and no field on the Line or the action can say so | The action registry declares it; the plan does not, because it is a rule and not a choice |
+| Damage taken is censored at the creature's maximum hit points | It is reported beside the win frequency, never alone |
+
+### The finding that is not about plan mode
+
+**Demoralize's temporary immunity is not implemented.** `modules/actions/demoralize.js` carries "the
+target is temporarily immune to your attempts to Demoralize it for 10 minutes" in its description and
+nowhere else. A plan is therefore free to Demoralize every round, which no player can do, and the probe
+ran the fear question both ways: **0.11 rounds with the immunity, 0.62 without**, the same sign and 5.6x
+apart (7.9x at the second seed).
+
+Three things follow.
+
+- The rule belongs in section 2 of toDo.md, as a missing PF2e mechanic, and it is worth more than most
+  of the ones there because it is load bearing for a question the app is being built to answer.
+- Until it exists, `once: "perEncounter"` is the only way to write a plan a player could actually
+  execute. The flag planMode 13.3 conceded reluctantly, for "the handful of lines state cannot gate",
+  turns out to be the only way to express a rule the engine does not hold. It earns its place.
+- It generalises past Demoralize, and that is the uncomfortable part. Every rule the engine does not
+  model is a rule a plan is free to exploit, and the loop will find the exploit because a priority list
+  is a very small optimiser. A live simulator with a person at the wheel does not have this problem,
+  because the person knows the rule. **The premises block has to name the rules that are not modelled,
+  not only the assumptions that were declared**, and the list starts at reactions and temporary
+  immunity.
+
+---
+
+## 10. Decisions I have assumed, and would rather you confirmed
+
+1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
+   exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
+   server-held session with the client as a view, which is a much larger change and buys the loop
+   nothing. Assumed: stateless.
+2. **Phase 0 is committed and then deleted in its own commit**, so its numbers survive in the history
+   even though the code does not. Assumed: yes.
+3. **`options.lite`'s comment gets repointed at plan mode** during phase 1, since it names a Rotation
+   Lab that does not exist and points at exactly this feature. One line, and toDo asks for it.
+4. **`GET /api/actions/classFeatures`** (section 5) is a change to the live frontend's data loading, not
+   only to the plan editor. It is small and it halves a known drift surface, but it lands in phase 2
+   rather than being deferred.
