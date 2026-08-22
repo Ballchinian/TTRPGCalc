@@ -216,64 +216,174 @@ or missing, ordered by how much it moves the numbers the app exists to report.
       turn-level hooks ever exist.
 
 - Cant rename character to Loki? Is this because there is a character already named it in a test battle? Either way it causes the entire character not be able to be saved.
-- I tried to set acrobatics but it made all the skill boxes disapear
-- I want to make the estimations to the user appear up to 1 bullet point as well. Currently ~ 6 could mean 6.9
-- When clicking the action buttons: it should remove the latest green action point if you click a green/unused action point. If you click a grey action point then it would add the earliest possible action point. This is so an action point isnt in the middle or to the right of grey squares.
-- When I use vicious swing, it uses one action, not two like it should. It also lets me use it on one action remaining
-- ![alt text](image.png) when looking at the combat log, its very difficult to tell where the rolls are coming from, its nice to know its bludgening but what dice were used to calculate the average would be nice to add as well.
+      (Not reproduced. The name check is roster-wide and blocks the whole save on a clash, so almost
+      certainly another saved character holds the name. The error now says which one and its level;
+      if it fires with no such character on the list, that is a real bug and worth reporting again.)
+- [x] I tried to set acrobatics but it made all the skill boxes disapear
+- [x] I want to make the estimations to the user appear up to 1 bullet point as well. Currently ~ 6 could mean 6.9
+      (done for the combat log. The recap's `~N exp dmg` figures are still whole numbers: they are summed
+      and charted downstream, so a decimal there is a separate change.)
+- [x] When clicking the action buttons: it should remove the latest green action point if you click a green/unused action point. If you click a grey action point then it would add the earliest possible action point. This is so an action point isnt in the middle or to the right of grey squares.
+- [x] When I use vicious swing, it uses one action, not two like it should. It also lets me use it on one action remaining
+- [x] ![alt text](image.png) when looking at the combat log, its very difficult to tell where the rolls are coming from, its nice to know its bludgening but what dice were used to calculate the average would be nice to add as well.
+
+- [x] Add profencencies - right now someone has to manually fill in STR Hit, I personally want to introduce a smart character builder, it will use profecencys such as expert, master, legendary, trained etc... That will determine your to hit. This will also make dex/int hit obsolute and we should replace it with Dex/int Mod. At this point it would make sense to get al the Stats of the character (str,dex,con,int,wis,cha) to decide things) This should also leak into the skills such as athletics, you can choose which each one are trained at. Your characeters int will tell you how many you're allwoeed but it will let you break that rule as this is a test simulator. With this you dont need to put a number as it will be calculated automaticly (put a way to manually edit it as a failsafe).
+
+Everything else that uses profencies should use it and simply the calculations the user has to do and just the raw stats will be needed. I want it to be similar to pathbuilder2e.
+
+      (Done. The sheet takes six ability modifiers and a rank per stat, and works out the two attack
+      bonuses, the Intelligence one, AC, the Spell or Class DC, all three saves, Perception and every
+      skill: level + rank bonus + ability, or the ability alone while untrained, which is the rank
+      that does not add your level. AC caps Dexterity at the worn armour's limit and adds its item
+      bonus, the DC names which ability builds it, and one weapon rank covers all three attack
+      bonuses, since the sheet keeps a single melee and ranged number rather than one per weapon
+      category. The totals are written into the same fields the engine has always read, so nothing
+      downstream knows a builder exists.
+      Any stat can be pinned and typed instead, per stat, and the value it had is put back if it is
+      pinned again after being handed over, so the toggle cannot lose a number. A character saved
+      before this owns nothing until a stat is handed over, so no saved sheet's numbers move.
+      Both importers fill the ranks in, and a stat becomes the builder's only where a rank reproduces
+      the number the export shipped: a Foundry actor's item bonuses and a Pathbuilder weapon carrying
+      more than its rank stay as they were rather than being rebuilt into something smaller. An
+      export with no weapon at all now gets its attack bonus from the rank instead of a 0.
+      The skills page reports how many skills PF2e would let you train (class + background + INT +
+      one per skill increase) and takes any number of them, as asked.
+      Not modelled: HP, which no proficiency builds, so it is still typed in; a simple/martial/
+      advanced split, which has nowhere to land while the sheet keeps one bonus per side; and
+      ability scores, since everything here compares modifiers and str always was one.)
 
 ---
 
 # Left undone by the audit pass
 
-Everything above is now applied. What follows is what that pass deliberately did not model,
+Everything above (not included the - messages) is now applied. What follows is what that pass deliberately did not model,
 recorded so the next one starts from a true picture. Nothing here is broken: each is a rule the
 engine declines to apply, a value nothing fills in, or a reading worth a second opinion.
 
 ## 4. Rules the engine still declines to apply
 
-- [ ] **Flourish is unlimited.** Vicious Swing charges its two attacks against the MAP now
+- [x] **Flourish is unlimited.** Vicious Swing charges its two attacks against the MAP now
       (backend/data/classFeatures.js, the fighter strikeRider) but nothing stops a turn taking two
       flourish actions. A once-per-turn gate would need the same per-turn ledger `spentRiders`
       already keeps on the actor, keyed by trait rather than by rider id.
-- [ ] **Arcane Cascade always deals force.** backend/modules/effects/arcaneCascade.js defaults to
+      This should be gapped and a messaging telling the user why they cant use it again to avoid confusion
+- [x] **Arcane Cascade always deals force.** backend/modules/effects/arcaneCascade.js defaults to
       force, which is the stance with no spell behind it. PF2e swaps the type for the damage type of
       the caster's most recent spell, and no spell history is kept. A `cascadeDamageType` config
       field on the magus would cover it without one.
-- [ ] **The grip is stored, not chosen.** `two-hand` reads a Wielded field off the weapon
+      (Done. The magus names the type on the sheet, from the damage list the backend already serves;
+      force remains the default. Force was missing from that list entirely, so it is added, which
+      also makes a resistance to it something a creature can be given. An unrecognised word falls
+      back to force rather than reaching the log. The stance still cannot follow a spell it was not
+      told about: cast a different type and the sheet has to be changed to match.)
+- [x] **The grip is stored, not chosen.** `two-hand` reads a Wielded field off the weapon
       (backend/modules/actions/traitModules/traitModules.js), so a bastard sword needs two entries to
       be swung both ways. PF2e picks the grip per Strike, which is what the versatile damage-type
       prompt already does at confirm time. `fatal-aim` is inert for the same reason: it is fatal only
       in two hands, and charging a one-handed shot for it would be worse than leaving it alone.
-- [ ] **jousting is still stored and inert.** Same shape deadly and fatal had before this pass: the
+      (Done. The Wielded field is gone from the weapon editor and the grip is a One hand / Two hands
+      choice in the Attack Options modal, riding the request as `grip`. `fatal-aim` is fatal only
+      when that choice is Two hands, so it stops being inert. Weapons saved with the old field keep
+      it: it seeds the prompt and stands as the fallback when no grip is chosen, so nobody's numbers
+      move under them and the duplicate entries people built become unnecessary rather than wrong.
+      Not modelled: what the other hand was doing. A two-handed grip in PF2e also puts a shield down
+      and frees no hand to Grapple, and neither of those exists here, so the choice only moves dice.)
+- [x] **jousting is still stored and inert.** Same shape deadly and fatal had before this pass: the
       die is collected and shown, and resolves to nothing.
-- [ ] **Nothing has a position.** Forced movement is narrative in every action that deals it
+      (Done. The die is added to a hit and doubles on a critical, gated on the 10 feet of movement
+      the trait buys it with. Nothing has a position, so that movement is a checkbox in the Attack
+      Options modal, off by default, alongside the versatile and rider choices. Mounted is not
+      checked: nothing knows what a mount is, so the checkbox is the whole gate. This is the
+      per-Strike prompt the grip and the range increment then reused.)
+- [x] **Nothing has a position.** Forced movement is narrative in every action that deals it
       (Reposition, Shove, Tumble Through, and the club, polearm and shield crit specs), the Rascal's
       -10 circumstance penalty to Speed has no Speed to apply to, and no weapon has a range. Any of
       these needs a board first.
-- [ ] **hidden still does not make anyone off-guard.** The one-sided model a Feint uses (`against` on
+
+      (Settled without one, because a board is the wrong shape for this app: position decides which
+      actions are legal and whether you are in range, not what a Strike does once made, and it would
+      cost a grid plus movement plus reach plus ranges plus cover plus placement UI plus positions in
+      saved battles, each its own pass. It would also compete with the VTT or table this calculator
+      is meant to sit beside. What the board was actually wanted for is done instead:
+        - Range increments are a per-Strike prompt: -2 for each increment past the first, out to the
+          sixth, on anything ranged or thrown. No distance is known, so the shot's increment is the
+          attacker's answer, the same way the grip and the jousting movement are.
+        - Speed is a real stat on the sheet, so encumbered takes its 10 feet off it and the Rascal's
+          Dirty Trick now applies its own -10 circumstance penalty as a `dirty-trick` effect. Both
+          land on the number rather than shortening a move, since nothing spends Speed.
+        - Forced movement stays narrative. Shove, Reposition, Tumble Through and the club, polearm
+          and shield crit specs already say what happened, and that is the whole of what a board
+          would add to them.
+      Still absent, and deliberately: reach, a weapon's actual range in feet, and anything that has
+      to know how far apart two creatures are.)
+- [x] **hidden still does not make anyone off-guard.** The one-sided model a Feint uses (`against` on
       the stored condition, read in statResolution) is what backend/modules/effects/hidden.js was
       waiting for, but nothing knows who the observers are, so the off-guard half stays a manual tick.
-- [ ] **Three conditions have to be taken off by hand.** `devised` outlives the Strike it buys,
-      Create a Diversion's `hidden` outlives the first obvious action, and Bon Mot's penalty has no
-      Retort to end it and no encounter clock to run out on. The first is the closest: `devised` could
-      carry `consumedByStrike`, which backend/modules/effects/innerUpheaval.js already uses to retire
-      both halves of a condition on the Strike that spends it.
-- [ ] **End of round still stands in for end of turn.** Persistent damage, its recovery flat check
+      (Done. Who can see you is an "Unseen by" list on the condition itself, ticked per creature when
+      hidden, undetected or concealed is applied. Naming nobody means nobody can see you, which is
+      what ticking the condition on its own has always meant, so the default reading is unchanged.
+      The list narrows both halves: only the named creatures roll the DC 11 flat check, and only they
+      are off-guard to you. The off-guard belongs to the pair rather than to either creature, so it
+      is derived for the roll and stripped again before anything is stored: nothing settles on the
+      target's card, and a real off-guard applied by the same action still lands.)
+- [x] **Two conditions have to be taken off by hand.** Create a Diversion's `hidden` outlives the
+      first obvious action, and Bon Mot's penalty has no Retort to end it and no encounter clock to
+      run out on. Neither has a single event to hang on the way a Strike is: `hidden` waits on "the
+      next obvious action", which is every action bar a few, and Bon Mot waits on a minute passing.
+      The `hidden` one is now worth more than it was: it carries the off-guard it grants, so leaving
+      it on overstates the next few rolls rather than only the flat check.
+      (Done, both. The diversion's hidden now has PF2e's two ends rather than neither: the outer one
+      is `currentTurn`, cleared when the diverter's turn ends, and the inner one is a new
+      `endsOnObviousAction` field the action pins to the condition. "Anything other than Step, Hide
+      or Sneak" needed no allow-list in the end, because none of those three is an action this app
+      resolves: every action it can resolve is the obvious one. resolveTurn reads the flagged
+      instance ids off the actor before the action goes to the server and drops exactly those
+      afterwards, so the diversion does not end the hidden it just applied. The same pass gave that
+      hidden `against: "opponent"`, so it faces the creature that was diverted rather than the whole
+      room, and made `endTurn` clear `currentTurn` conditions at all, which nothing on the initiative
+      path was doing.
+      Bon Mot's minute is ten six-second rounds, which the `rounds` duration already counts, so the
+      penalty now runs out on its own. Retort is a new global action beside Escape and Stand, since
+      anyone can be quipped at: a single action, Diplomacy against the quipper's Will DC, aimed at
+      the quipper because that is whose DC it reads, removing the penalty from the retorter on a
+      success. Only the success degrees do anything, PF2e naming no cost for a failed retort.
+      Not modelled: the retort's once-per-Bon-Mot limit, and a second diversion in the same turn
+      refreshes the first hidden rather than replacing it, so it leaves with the action instead.
+      One ordering edge: resolveTurn spends the actions before the action's own effects land, so a
+      diversion taken with the last action of a turn auto-advances past the turn end that should
+      have cleared its hidden, and it survives to the next boundary. Only reachable with action
+      costs switched on, and only for a diversion that PF2e makes pointless anyway.)
+      (`devised` is done: it carries `consumedByStrike` now, so the dice, the Intelligence
+      substitution and the pre-rolled d20 all leave with the Strike that used them, hit or miss, and
+      a Strike the weapon filter rejects spends nothing. Its duration is `currentTurn` rather than
+      manual, because PF2e gives the stratagem to a Strike "later this round".)
+- [x] **End of round still stands in for end of turn.** Persistent damage, its recovery flat check
       and the frightened decrement all run once for everyone in `endRound`
       (frontend/src/store/battleStore.js). Both conditions now say so in their descriptions, which is
       all the last pass set out to do. `selectTarget` already runs at the start of a creature's turn
       and expires durations there, so the hook exists: what is missing is carrying damage through it,
       and deciding how the recap attributes a tick that no longer belongs to a round.
+      (Done. "Next turn" ends the turn of the combatant it is leaving: `endTurn` runs the persistent
+      damage, its recovery flat check and the step-down of frightened and clumsy on that one
+      creature, and stamps it with the round. `endRound` keeps the same work but skips anyone
+      carrying this round's stamp, so it now only sweeps up creatures the order never reached: a
+      fight run with no initiative rolled, a turn clicked straight past, or a creature added after
+      the roll. Both conditions' descriptions, the guide, the settings copy and the readme say so.
+      Stepping back up the order and advancing again does not tick the same turn twice, and a turn
+      advance that will cost someone health is now snapshotted for the rewind panel.
+      The recap question answered itself: persistent ticks were never written to the recap, only to
+      the flat-check notification, so nothing needed reattributing. Not moved: actions still come
+      back for everyone at the round end rather than at the start of each creature's turn, and
+      switching the active actor by hand does not end a turn, because a card click should not be
+      able to deal damage.)
 
-## 5. Values nothing fills in
-
-- [ ] **INT Hit is only ever typed in.** The new attributes field the Devise a Stratagem substitution
+## 5. Values nothing fills in 
+- [x] **INT Hit is only ever typed in.** The new attributes field the Devise a Stratagem substitution
       reads is derived by neither importer (frontend/src/utils/pathbuilderImport.js,
       frontend/src/utils/foundryImport.js), both of which work strHit and dexHit out from level and
       proficiency. An imported investigator sits at 0, and 0 never beats the stat it would replace, so
       the substitution silently never fires until someone notices the field.
-- [ ] **The precision immunity name lives on one side.** frontend/src/data/damageCategories.js adds
+- [x] **The precision immunity name lives on one side.** frontend/src/data/damageCategories.js adds
       Precision to the immunity picker, while the resolver matches the word in
       `applyDamageModifiers`. Every other damage name reaches the frontend from
       backend/data/damageTypes.js through /actions/damageTypes, so this one can drift.

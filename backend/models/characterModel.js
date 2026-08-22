@@ -21,6 +21,60 @@ const spellSlotSchema = new mongoose.Schema(
     { _id: false }
 );
 
+const PROFICIENCY_RANKS = ["untrained", "trained", "expert", "master", "legendary"];
+const rankConstant = { type: String, enum: PROFICIENCY_RANKS, default: "untrained" };
+
+/*
+    What the character builder was told, as opposed to what it worked out. The totals it produces
+    are written into stats above, where the engine reads them, so this block is only ever read by
+    the sheet: it is what lets a level or an ability change rebuild the numbers instead of leaving
+    them to be retyped. derivedStats names the stats the builder owns; anything absent from it is
+    typed in by hand and never overwritten, which is also how every sheet saved before the builder
+    existed keeps its numbers.
+*/
+const builderSchema = new mongoose.Schema(
+    {
+        proficiencies: {
+            //One rank covers every weapon: the sheet stores one melee and one ranged attack bonus,
+            //so there is nowhere for a simple/martial/advanced split to land.
+            attack: rankConstant,
+            ac: rankConstant,
+            dc: rankConstant,
+            perception: rankConstant,
+            fortitude: rankConstant,
+            reflex: rankConstant,
+            will: rankConstant,
+            acrobatics: rankConstant,
+            arcana: rankConstant,
+            athletics: rankConstant,
+            crafting: rankConstant,
+            deception: rankConstant,
+            diplomacy: rankConstant,
+            intimidation: rankConstant,
+            medicine: rankConstant,
+            nature: rankConstant,
+            occultism: rankConstant,
+            performance: rankConstant,
+            religion: rankConstant,
+            society: rankConstant,
+            stealth: rankConstant,
+            survival: rankConstant,
+            thievery: rankConstant,
+        },
+        //Which ability the Spell or Class DC is built from: a caster's casting ability, a martial's
+        //key ability. There is no right default, so the sheet always shows the choice.
+        dcAbility: { type: String, enum: ["str", "dex", "con", "int", "wis", "cha"], default: "cha" },
+        //Worn armour, as the two numbers AC needs from it. A dexCap of 10 is no cap: no character
+        //has a Dexterity modifier that high, and unarmoured has no cap to apply.
+        armour: {
+            bonus: { type: Number, min: 0, max: 20, default: 0 },
+            dexCap: { type: Number, min: 0, max: 10, default: 10 },
+        },
+        derivedStats: { type: [String], default: [] },
+    },
+    { _id: false }
+);
+
 //Optional class ability (e.g. Swashbuckler). Generic shape so any entry in data/classFeatures.js
 //fits: which feature, the chosen style, and a free-form config map (e.g. preciseStrike, finisherDice).
 const classOptionSchema = new mongoose.Schema(
@@ -47,14 +101,25 @@ const characterSchema = new mongoose.Schema({
     */
     level: { type: Number, min: -1, max: 25, default: 1 },
     //Namespaced (Foundry-aligned): attributes / saves / perception / skills.
-    //attributes also holds the calculator-specific attack mods (str, strHit, dexHit), which
-    //Foundry derives per-weapon. hp is the base max HP that seeds the battle store's current/maxHealth.
+    //attributes also holds the six ability modifiers and the calculator-specific attack mods
+    //(strHit, dexHit, intHit), which Foundry derives per-weapon. hp is the base max HP that seeds
+    //the battle store's current/maxHealth. Most of these are what `builder` below works out.
     stats: {
         attributes: {
             ac: statConstant,
             dc: statConstant,
             hp: { type: Number, min: 0, max: 99999, default: 0 },
+            /*
+                The six ability modifiers, not scores: everything the app compares works in
+                modifiers, and str has always been one. The builder reads them to work out the
+                stats below; str is additionally what a melee Strike adds to its damage.
+            */
             str: statConstant,
+            dex: statConstant,
+            con: statConstant,
+            int: statConstant,
+            wis: statConstant,
+            cha: statConstant,
             strHit: statConstant,
             dexHit: statConstant,
             //Attack bonus when substituting Intelligence (Devise a Stratagem). 0 for everyone else.
@@ -96,6 +161,7 @@ const characterSchema = new mongoose.Schema({
     weaknesses: { type: [dmgModSchema], default: [] },
     immunities: { type: [String], default: [] },
     classOption: { type: classOptionSchema, default: null },
+    builder: { type: builderSchema, default: null },
     /*
         What a cast spends. Focus points pay for focus spells, spellSlots for everything with a rank,
         and a cantrip costs neither. Both default to nothing, which is what turns the tracking off:

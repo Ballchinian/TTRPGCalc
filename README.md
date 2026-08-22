@@ -4,7 +4,8 @@ A web app for building tabletop RPG characters and running fights with them. You
 
 ## Features
 
-- Character builder: HP, AC, saves, skills, resistances, weaknesses, immunities, a class option, and a portrait you can upload and crop
+- Character builder: enter six ability modifiers and a proficiency rank per stat and it works out the attack bonuses, AC, DC, saves, Perception and every skill; anything it cannot describe can be pinned and typed instead
+- The rest of the sheet: HP, resistances, weaknesses, immunities, a class option, and a portrait you can upload and crop
 - Weapon and spell builder with traits, runes, critical specialization, versatile damage, saving throws, healing, and conditions
 - Import straight from Pathbuilder 2e (export code or pasted JSON) or Foundry VTT
 - Turn based battle simulator: two parties, initiative tracking, action economy, and the multiple attack penalty
@@ -61,6 +62,30 @@ Conditions sit on each combatant with a value (when one applies) and a duration 
 Off-guard is tracked by where it came from. It sticks around as long as anything granting it (prone, grabbed, restrained, and so on) is still active, and clears once the last source is gone.
 
 Persistent damage lands at the end of the affected creature's turn, adjusted for resistance and weakness, followed by a recovery flat check (DC 15 by default). Frightened and clumsy step down a level at the same point. With no initiative order rolled there are no turns to hang either on, so both happen once at the end of the round instead, and the round end also catches anyone the order skipped past. The same damage type doesn't stack, it keeps the higher value.
+
+## Building a character
+
+Every stat with a proficiency behind it is worked out rather than typed. You give the sheet six
+ability modifiers and a rank per stat (untrained, trained, expert, master, legendary) and it applies
+the PF2e formula: level + rank bonus + ability, or the ability alone while untrained, since untrained
+is the one rank that does not add your level. AC adds the worn armour's item bonus and caps Dexterity
+at what that armour allows, and the Spell or Class DC is built from whichever ability you name beside
+it. One weapon rank covers both attack bonuses and the Intelligence one an investigator substitutes
+in, because the sheet keeps a single melee and ranged number rather than one per weapon category.
+
+Any stat can be pinned with the button beside it and typed in instead, for an item bonus, a homebrew
+feat, or a monster that was never built out of ranks. Pinning is per stat, so the rest of the sheet
+carries on building itself, and the value you had is put back if you pin a stat again after handing
+it to the builder. Characters saved before the builder existed keep every number exactly as it was
+typed until you hand a stat over.
+
+The skills page reports how many skills PF2e would let you train, counting your class, your
+background, your Intelligence and one per skill increase. Nothing enforces it: a simulator is where
+you want to try the build the rules would not let you make.
+
+Both importers fill the ranks in. A stat becomes the builder's only where a rank reproduces the
+number the export shipped, so a Foundry actor's item bonuses and a Pathbuilder weapon's extras stay
+exactly as they were rather than being quietly rebuilt into something smaller.
 
 ## Runes and item bonuses
 

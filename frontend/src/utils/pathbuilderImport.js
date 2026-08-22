@@ -5,6 +5,9 @@
 //user reviews every number before saving - nothing is written silently.
 import { RANGED_GROUPS } from "../data/weaponGroups";
 import { CLASS_FEATURES } from "../data/classFeatures";
+import {
+    DERIVED_STAT_NAMES, NO_DEX_CAP, SKILL_ABILITY, deriveStat, emptyProficiencies, rankFromBonus,
+} from "./proficiency";
 
 //Map a Pathbuilder class onto this app's class-feature option (only the modelled classes have one).
 //Style (e.g. a Swashbuckler's Braggart) is detected from build.specials when it's listed there; config
@@ -29,14 +32,6 @@ const mod = (score) => Math.floor(((Number(score) || 10) - 10) / 2);
 const statTotal = (profBonus, abilityMod, level) => {
     const pb = Number(profBonus) || 0;
     return pb > 0 ? level + pb + abilityMod : abilityMod;
-};
-
-//Each skill's key ability, for converting Pathbuilder proficiency ranks into final modifiers
-const SKILL_ABILITY = {
-    acrobatics: "dex", arcana: "int", athletics: "str", crafting: "int",
-    deception: "cha", diplomacy: "cha", intimidation: "cha", medicine: "wis",
-    nature: "wis", occultism: "int", performance: "cha", religion: "wis",
-    society: "int", stealth: "dex", survival: "wis", thievery: "dex",
 };
 
 //Pathbuilder damageType codes -> this app's capitalised DAMAGE_TYPES
@@ -74,6 +69,28 @@ const WEAPON_GROUP_BY_NAME = {
     //dart / sling (ranged)
     dart: "dart", javelin: "dart", sling: "sling", "halfling sling staff": "sling",
 };
+
+/*
+    Pathbuilder's ranks, as the sheet's builder holds them. Weapons come back as one rank because
+    the sheet keeps one melee and one ranged attack bonus, so the best of the three categories a
+    character actually swings is the one that describes them. Armour is read off what they are
+    wearing, since that is the only proficiency AC ever uses.
+*/
+const WEAPON_PROFS = ["simple", "martial", "unarmed", "advanced"];
+const ARMOUR_PROFS = ["unarmored", "light", "medium", "heavy"];
+
+const bestProf = (P, keys) => keys.reduce((best, key) => Math.max(best, Number(P[key]) || 0), 0);
+
+function parseProficiencies(build, wornArmour) {
+    const P = build.proficiencies || {};
+    const proficiencies = emptyProficiencies();
+    proficiencies.attack = rankFromBonus(bestProf(P, WEAPON_PROFS));
+    const wornProf = String(wornArmour?.prof || "").toLowerCase();
+    proficiencies.ac = rankFromBonus(ARMOUR_PROFS.includes(wornProf) ? P[wornProf] : bestProf(P, ARMOUR_PROFS));
+    ["perception", "fortitude", "reflex", "will"].forEach(key => { proficiencies[key] = rankFromBonus(P[key]); });
+    Object.keys(SKILL_ABILITY).forEach(skill => { proficiencies[skill] = rankFromBonus(P[skill]); });
+    return proficiencies;
+}
 
 //Striking rune -> number of weapon damage dice
 const strikingDice = (str) => {
@@ -143,6 +160,7 @@ export function parsePathbuilder(payload) {
     let dc = 0;
     const casters = build.spellCasters || [];
     const caster = casters.find(c => (Number(c?.proficiency) || 0) > 0) || casters[0];
+    const dcAbility = (caster ? caster.ability : build.keyability) || "cha";
     if (caster) {
         dc = 10 + level + (Number(caster.proficiency) || 0) + mod(A[caster.ability] ?? 10);
     } else {
@@ -152,6 +170,24 @@ export function parsePathbuilder(payload) {
 
     //AC and per-weapon attack are final totals straight from Pathbuilder
     const ac = Number(build.acTotal?.acTotal) || 0;
+
+    /*
+        What the sheet's builder needs to rebuild those numbers later. The armour's Dex cap comes
+        back as the capped modifier Pathbuilder already worked out (never more than the real
+        modifier, so capping against it lands on the same number), and its item bonus straight off
+        the same block. An export with no AC breakdown leaves both at nothing, which shows up below
+        as AC not being one of the stats the builder owns.
+    */
+    const wornArmour = (build.armor || []).find(a => a?.worn);
+    const proficiencies = parseProficiencies(build, wornArmour);
+    //The DC's rank follows the DC itself: a caster's spellcasting, or the class DC for everyone else
+    proficiencies.dc = rankFromBonus(caster ? caster.proficiency : P.classDC);
+    const acAbility = build.acTotal?.acAbilityBonus;
+    const armour = {
+        bonus: Number(build.acTotal?.acItemBonus) || 0,
+        dexCap: Number.isFinite(Number(acAbility)) ? Math.max(0, Number(acAbility)) : NO_DEX_CAP,
+    };
+    const buildInput = { level, abilities: m, proficiencies, dcAbility, armour };
 
     const rawWeapons = Array.isArray(build.weapons) ? build.weapons : [];
     let strHit = null, dexHit = null;
@@ -189,14 +225,19 @@ export function parsePathbuilder(payload) {
         comes back out again. Nothing to start from leaves it at 0, as strHit and dexHit do.
     */
     const meleeAbility = Math.max(m.str, m.dex);
-    const intHit = strHit != null ? strHit - meleeAbility + m.int
+    let intHit = strHit != null ? strHit - meleeAbility + m.int
         : dexHit != null ? dexHit - m.dex + m.int
-        : 0;
+        : null;
+
+    //An export with no weapons has no attack total to read, so the ranks answer for it instead
+    if (strHit == null) strHit = deriveStat("strHit", buildInput);
+    if (dexHit == null) dexHit = deriveStat("dexHit", buildInput);
+    if (intHit == null) intHit = deriveStat("intHit", buildInput);
 
     const flatStats = {
         ac,
         dc,
-        str: m.str,
+        ...m,
         strHit: strHit ?? 0,
         dexHit: dexHit ?? 0,
         intHit,
@@ -218,5 +259,21 @@ export function parsePathbuilder(payload) {
         },
     };
 
-    return { characterName: build.name || "Imported Character", level, flatStats, weapons, classOption: parseClassOption(build) };
+    /*
+        Which stats the builder owns. The test is whether it reproduces the number Pathbuilder
+        shipped: everything worked out from a rank does by construction, and the two it cannot
+        always reach (a weapon carrying a bonus beyond its rank, an AC with no breakdown to read)
+        keep Pathbuilder's number as a typed one instead of quietly losing it.
+    */
+    const importedStat = (name) => (name in flatStats.skills ? flatStats.skills[name] : flatStats[name]);
+    const derivedStats = DERIVED_STAT_NAMES.filter(name => deriveStat(name, buildInput) === importedStat(name));
+
+    return {
+        characterName: build.name || "Imported Character",
+        level,
+        flatStats,
+        weapons,
+        classOption: parseClassOption(build),
+        builder: { proficiencies, dcAbility, armour, derivedStats },
+    };
 }

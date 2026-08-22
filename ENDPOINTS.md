@@ -162,6 +162,8 @@ Create a character.
 ### Input
 
 * Name, level, stats, resistances, weaknesses, immunities, class option
+* Optional builder block: proficiency ranks, the DC's ability, the worn armour's bonus and Dex cap,
+  and which stats the builder works out rather than reading as typed
 * Optional spellcasting resources (focus points and spell slots per rank)
 * Optional portrait image URL (must be a Cloudinary URL)
 

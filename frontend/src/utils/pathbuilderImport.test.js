@@ -82,3 +82,62 @@ test("parsePathbuilder: rejects payloads that aren't a Pathbuilder export", () =
     expect(() => parsePathbuilder({})).toThrow(/Pathbuilder export/);
     expect(() => parsePathbuilder(null)).toThrow();
 });
+
+test("parsePathbuilder: hands the sheet's builder Pathbuilder's ranks", () => {
+    const { builder } = parsePathbuilder(sampleBuild);
+    expect(builder.proficiencies.reflex).toBe("master");        //stored as the bonus 6
+    expect(builder.proficiencies.perception).toBe("expert");
+    expect(builder.proficiencies.dc).toBe("master");            //the class DC, with no spellcaster
+    expect(builder.dcAbility).toBe("dex");                      //the class's key ability
+    //Nothing in this export says what they can swing, so no weapon rank comes back
+    expect(builder.proficiencies.attack).toBe("untrained");
+});
+
+test("parsePathbuilder: the builder owns only the stats it reproduces exactly", () => {
+    const { builder } = parsePathbuilder(sampleBuild);
+    //Saves, skills and the DC are worked out from ranks on both sides, so they match by construction
+    expect(builder.derivedStats).toContain("reflex");
+    expect(builder.derivedStats).toContain("acrobatics");
+    expect(builder.derivedStats).toContain("dc");
+    //The rapier's attack total and the final AC are numbers no rank on this sheet reaches, so they
+    //stay as Pathbuilder shipped them rather than being quietly rebuilt into something smaller
+    expect(builder.derivedStats).not.toContain("strHit");
+    expect(builder.derivedStats).not.toContain("ac");
+});
+
+test("parsePathbuilder: reads the AC breakdown when the export carries one", () => {
+    const armoured = {
+        ...sampleBuild,
+        proficiencies: { ...sampleBuild.proficiencies, light: 4 },
+        armor: [{ worn: true, res: "resilient", prof: "light" }],
+        //acProfBonus is Pathbuilder's level + rank in one number; the rank is read off the armour
+        //it is worn with instead, so only the capped ability and the item bonus are taken from here
+        acTotal: { acTotal: 24, acProfBonus: 9, acAbilityBonus: 3, acItemBonus: 2 },
+    };
+    const { builder, flatStats } = parsePathbuilder(armoured);
+    expect(builder.armour).toEqual({ bonus: 2, dexCap: 3 });
+    expect(builder.proficiencies.ac).toBe("expert");
+    //10 + level 5 + expert 4 + capped dex 3 + item 2 is the 24 Pathbuilder shipped, so AC is built
+    expect(flatStats.ac).toBe(24);
+    expect(builder.derivedStats).toContain("ac");
+});
+
+test("parsePathbuilder: builds the attack bonus from ranks when there is no weapon to read one off", () => {
+    const unarmed = {
+        ...sampleBuild,
+        proficiencies: { ...sampleBuild.proficiencies, martial: 4 },
+        weapons: [],
+    };
+    const { flatStats, builder } = parsePathbuilder(unarmed);
+    expect(flatStats.strHit).toBe(11);   //5 + expert 4 + str(+2)
+    expect(flatStats.dexHit).toBe(13);   //5 + expert 4 + dex(+4)
+    expect(builder.derivedStats).toContain("strHit");
+});
+
+test("parsePathbuilder: carries all six ability modifiers, not just Strength", () => {
+    const { flatStats } = parsePathbuilder(sampleBuild);
+    expect(flatStats.str).toBe(2);
+    expect(flatStats.dex).toBe(4);
+    expect(flatStats.con).toBe(1);
+    expect(flatStats.cha).toBe(3);
+});

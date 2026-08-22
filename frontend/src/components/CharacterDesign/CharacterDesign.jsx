@@ -15,6 +15,11 @@ import { useGameDataStore } from '../../store/gameDataStore';
 import { useBattleStore } from '../../store/battleStore';
 import { CLASS_FEATURES, getFeatureConfigFields, featureFocusPoints } from '../../data/classFeatures';
 import parseDmgDie from '../ActionBuilder/utill/parseDmgDie';
+import DerivedStatRow from './DerivedStatRow';
+import {
+    ABILITIES, ABILITY_LABELS, DERIVED_STATS, PROFICIENCY_RANKS, deriveStats,
+    emptyProficiencies, defaultArmour, NO_DEX_CAP,
+} from '../../utils/proficiency';
 
 //The Speed most PF2e ancestries walk at; the sheet starts here rather than at an immobile 0
 const DEFAULT_SPEED = 25;
@@ -33,6 +38,18 @@ const configFieldOptions = (field, lists) => {
     return options.some(o => o === field.default) || !field.default ? options : [field.default, ...options];
 };
 
+/*
+    The builder's own values off a saved sheet. A sheet saved before the builder existed carries
+    none, which reads as "the builder owns nothing": every stat it could work out stays exactly as
+    typed until the user hands one over, so no saved character's numbers move on a visit.
+*/
+const loadBuilder = (stored) => ({
+    proficiencies: { ...emptyProficiencies(), ...(stored?.proficiencies ?? {}) },
+    dcAbility: stored?.dcAbility ?? "cha",
+    armour: { ...defaultArmour(), ...(stored?.armour ?? {}) },
+    derivedStats: (stored?.derivedStats ?? []).filter(name => name in DERIVED_STATS),
+});
+
 //Build the form's class-config from a feature id + stored config (defaults when missing)
 const buildClassConfig = (featureId, stored = {}) => {
     const cfg = {};
@@ -49,25 +66,35 @@ const buildClassConfig = (featureId, stored = {}) => {
 
 //Human-readable overrides for stats whose names don't read well from camelCase
 const STAT_LABELS = {
-    ac: "AC", dc: "Spell DC", health: "Health",
-    str: "STR Mod", strHit: "STR Hit", dexHit: "DEX Hit", intHit: "INT Hit",
+    ac: "AC", dc: "Spell / Class DC", health: "Health",
+    str: "STR Mod", strHit: "Melee attack", dexHit: "Ranged attack", intHit: "INT attack",
     speed: "Speed (ft)",
 };
 
 const STAT_TOOLTIPS = {
-    str: "Your Strength modifier (e.g. enter 3 for +3). Automatically added to melee weapon damage rolls. Does not affect attack rolls, enter your full melee attack bonus in STR Hit.",
-    strHit: "Your total melee attack bonus, compared against the target's AC. Enter the final value already including proficiency, level, and your STR modifier. This simulator does not compute it for you.",
-    dexHit: "Your total ranged attack bonus, compared against the target's AC. Also used for finesse weapons when higher than STR Hit. Enter the final value including all bonuses.",
-    intHit: "Investigators only: your attack bonus with Intelligence substituted in, used on a Strike after Devise a Stratagem. Leave at 0 if you never substitute it.",
+    str: "Your Strength modifier (enter 3 for +3, not the 16 it came from). Melee Strikes add it to their damage, and it builds your melee attack bonus.",
+    strHit: "Your total melee attack bonus, compared against the target's AC. Built from level + attack proficiency + STR; pin it to type a value the build cannot reach.",
+    dexHit: "Your total ranged attack bonus, compared against the target's AC. Also used for finesse weapons when it beats the melee one.",
+    intHit: "Investigators only: the same attack bonus with Intelligence substituted in, used on a Strike after Devise a Stratagem.",
     speed: "Your land Speed in feet. Nothing here spends it, since there is no board, but conditions that shorten it (encumbered, a rascal's Dirty Trick) take their feet off this number.",
+    health: "Your maximum HP. No proficiency builds it, so it is typed in: ancestry HP + (class HP + CON) per level.",
+    ac: "Built from level + armour proficiency + DEX (capped by the armour) + the armour's item bonus.",
+    dc: "Your Spell DC, or your Class DC if you cast nothing. Built from 10 + level + proficiency + the ability beside it.",
 };
+
+const ABILITY_TOOLTIP = "Ability modifiers, not scores: enter 4, not the 18 it came from. The builder works every proficiency-based stat out from these.";
 
 //The form keeps stats flat for simple inputs; the stored model is namespaced (Foundry-aligned:
 //attributes / saves / perception / skills). Map between the two only at the load/save boundary.
 const toNamespacedStats = (flat) => {
     const { perception = 0, ...skills } = flat.skills ?? {};
     return {
-        attributes: { ac: flat.ac, dc: flat.dc, hp: flat.health, str: flat.str, strHit: flat.strHit, dexHit: flat.dexHit, intHit: flat.intHit ?? 0, speed: flat.speed ?? DEFAULT_SPEED, resilient: flat.resilient ?? 0 },
+        attributes: {
+            ac: flat.ac, dc: flat.dc, hp: flat.health,
+            ...Object.fromEntries(ABILITIES.map(a => [a, flat[a] ?? 0])),
+            strHit: flat.strHit, dexHit: flat.dexHit, intHit: flat.intHit ?? 0,
+            speed: flat.speed ?? DEFAULT_SPEED, resilient: flat.resilient ?? 0,
+        },
         saves: { fortitude: flat.fortitude, reflex: flat.reflex, will: flat.will },
         perception,
         skills,
@@ -77,7 +104,8 @@ const fromNamespacedStats = (stats) => {
     const a = stats?.attributes ?? {};
     const s = stats?.saves ?? {};
     return {
-        ac: a.ac ?? 0, dc: a.dc ?? 0, str: a.str ?? 0, strHit: a.strHit ?? 0, dexHit: a.dexHit ?? 0, intHit: a.intHit ?? 0,
+        ac: a.ac ?? 0, dc: a.dc ?? 0, strHit: a.strHit ?? 0, dexHit: a.dexHit ?? 0, intHit: a.intHit ?? 0,
+        ...Object.fromEntries(ABILITIES.map(k => [k, a[k] ?? 0])),
         health: a.hp ?? 0, speed: a.speed ?? DEFAULT_SPEED, resilient: a.resilient ?? 0,
         fortitude: s.fortitude ?? 0, reflex: s.reflex ?? 0, will: s.will ?? 0,
         skills: { perception: stats?.perception ?? 0, ...(stats?.skills ?? {}) },
@@ -87,7 +115,8 @@ const fromNamespacedStats = (stats) => {
 //Form's default flat stats - extracted so the unmount auto-save can rebuild the "loaded" snapshot
 //through the exact same merge the form uses, making an unchanged character compare equal.
 const DEFAULT_CHARACTER_STATS = {
-    ac: 0, dc: 0, str: 0, strHit: 0, dexHit: 0, intHit: 0, health: 0, speed: DEFAULT_SPEED, resilient: 0, reflex: 0, fortitude: 0, will: 0,
+    ac: 0, dc: 0, strHit: 0, dexHit: 0, intHit: 0, health: 0, speed: DEFAULT_SPEED, resilient: 0, reflex: 0, fortitude: 0, will: 0,
+    str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0,
     skills: {
         perception: 0, acrobatics: 0, athletics: 0, arcana: 0, crafting: 0, deception: 0, diplomacy: 0,
         intimidation: 0, medicine: 0, nature: 0, occultism: 0, performance: 0, religion: 0, society: 0,
@@ -128,6 +157,21 @@ function buildCharacterPayload(src) {
         weaknesses: src.weaknesses,
         immunities: src.immunities,
         classOption,
+        //What the builder was told. The totals it worked out are already in stats above; this is
+        //kept so the next edit rebuilds them instead of leaving the numbers to be retyped.
+        builder: {
+            proficiencies: src.proficiencies,
+            dcAbility: src.dcAbility,
+            //Clamped to what the model accepts: a typed armour bonus outside it would fail validation
+            //and take the whole save down with it
+            armour: {
+                bonus: Math.max(0, Math.min(20, Number(src.armour.bonus) || 0)),
+                dexCap: Number.isFinite(Number(src.armour.dexCap))
+                    ? Math.max(0, Math.min(NO_DEX_CAP, Number(src.armour.dexCap)))
+                    : NO_DEX_CAP,
+            },
+            derivedStats: src.derivedStats,
+        },
         resources: src.resources,
     };
 }
@@ -200,6 +244,71 @@ function CharacterDesign() {
     const [imgUrl, setImgUrl] = useState("");
     const [characterStats, setCharacterStats] = useState(DEFAULT_CHARACTER_STATS);
 
+    /*
+        The builder. proficiencies and the two armour numbers are what it is told; derivedStats is
+        which stats it owns, so a sheet that predates it (an empty list) keeps every number exactly
+        as it was typed. A new sheet starts with the builder owning everything, since there is
+        nothing to preserve and typing six modifiers beats typing twenty-five totals.
+    */
+    const [proficiencies, setProficiencies] = useState(emptyProficiencies);
+    const [dcAbility, setDcAbility] = useState("cha");
+    const [armour, setArmour] = useState(defaultArmour);
+    const [derivedStats, setDerivedStats] = useState(() => (isNew ? Object.keys(DERIVED_STATS) : []));
+
+    const isDerived = (stat) => derivedStats.includes(stat);
+    const setRank = (key, rank) => setProficiencies(prev => ({ ...prev, [key]: rank }));
+
+    /*
+        Moving a stat between built and typed. Handing one to the builder puts its typed value aside
+        first and takes it back out when the stat is pinned again, so a sheet that was filled in by
+        hand survives a curious click on the toggle: the alternative is that the build overwrites
+        the number and pinning it again only pins whatever the build just said.
+    */
+    const pinnedValuesRef = useRef({});
+    const setManual = (stat, manual) => {
+        const inSkills = stat in characterStats.skills;
+        if (manual) {
+            const kept = pinnedValuesRef.current[stat];
+            if (kept !== undefined) {
+                setCharacterStats(prev => (inSkills
+                    ? { ...prev, skills: { ...prev.skills, [stat]: kept } }
+                    : { ...prev, [stat]: kept }));
+            }
+        } else {
+            pinnedValuesRef.current[stat] = inSkills ? characterStats.skills[stat] : characterStats[stat];
+        }
+        setDerivedStats(prev => (
+            manual ? prev.filter(s => s !== stat) : (prev.includes(stat) ? prev : [...prev, stat])
+        ));
+    };
+
+    const abilities = Object.fromEntries(ABILITIES.map(a => [a, Number(characterStats[a]) || 0]));
+    const built = deriveStats({ level: Number(level) || 0, abilities, proficiencies, dcAbility, armour });
+
+    /*
+        The build's numbers, laid over the stats it owns. They go into the same fields a typed stat
+        uses, so the payload, the validation and the engine never have to know which is which.
+        Keyed on a serialised copy of what the build is made of rather than on the stats themselves:
+        the effect writes stats, and returning `prev` untouched when nothing moved is what keeps
+        that from looping and what keeps an unedited sheet out of the auto-save.
+    */
+    const buildInputs = JSON.stringify({ level, abilities, proficiencies, dcAbility, armour, derivedStats });
+    useEffect(() => {
+        //A half-typed level would rebuild everything as though the character were level 0
+        if (level === "" || derivedStats.length === 0) return;
+        setCharacterStats(prev => {
+            let changed = false;
+            const next = { ...prev, skills: { ...prev.skills } };
+            derivedStats.forEach(name => {
+                const value = built[name];
+                if (!Number.isFinite(value)) return;
+                const target = name in next.skills ? next.skills : next;
+                if (target[name] !== value) { target[name] = value; changed = true; }
+            });
+            return changed ? next : prev;
+        });
+    }, [buildInputs]); // eslint-disable-line react-hooks/exhaustive-deps
+
     //Auto-save-on-leave plumbing (existing characters only). latestRef mirrors the current editable
     //values each render; loadedSnapshotRef holds the payload of what was loaded so we can skip no-op
     //saves; skipAutoSaveRef suppresses the unmount save after an explicit save or for new characters.
@@ -224,6 +333,11 @@ function CharacterDesign() {
                         setLevel(char.level ?? 1);
                         const flat = fromNamespacedStats(char.stats);
                         setCharacterStats(prev => ({ ...prev, ...flat, skills: { ...prev.skills, ...flat.skills } }));
+                        const build = loadBuilder(char.builder);
+                        setProficiencies(build.proficiencies);
+                        setDcAbility(build.dcAbility);
+                        setArmour(build.armour);
+                        setDerivedStats(build.derivedStats);
                         setImgUrl(char.image);
                         setResistances(char.resistances ?? []);
                         setWeaknesses(char.weaknesses ?? []);
@@ -248,6 +362,7 @@ function CharacterDesign() {
                             classFeature: hasFeature ? char.classOption.feature : "",
                             classStyle: hasFeature ? (char.classOption.style ?? "") : "",
                             classConfig: hasFeature ? buildClassConfig(char.classOption.feature, char.classOption.config ?? {}) : {},
+                            ...build,
                             resources: { focusPoints: char.resources?.focusPoints ?? 0, spellSlots: char.resources?.spellSlots ?? [] },
                         }));
                     }
@@ -268,6 +383,13 @@ function CharacterDesign() {
         setLevel(imported.level ?? 1);
         const flat = imported.flatStats ?? {};
         setCharacterStats(prev => ({ ...prev, ...flat, skills: { ...prev.skills, ...(flat.skills ?? {}) } }));
+        //An importer that reads ranks hands the builder over with them; one that only has totals
+        //(or an older import) leaves it out, and the sheet keeps those totals as typed values.
+        const build = loadBuilder(imported.builder);
+        setProficiencies(build.proficiencies);
+        setDcAbility(build.dcAbility);
+        setArmour(build.armour);
+        setDerivedStats(build.derivedStats);
         if (imported.resistances) setResistances(imported.resistances);
         if (imported.weaknesses) setWeaknesses(imported.weaknesses);
         if (imported.immunities) setImmunities(imported.immunities);
@@ -369,7 +491,8 @@ function CharacterDesign() {
         setErrors({});
         //Build the request body (dmgDie fields -> {numRolled,diceRolled}); shared with the auto-save
         const characterData = buildCharacterPayload({
-            characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, resources,
+            characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig,
+            proficiencies, dcAbility, armour, derivedStats, resources,
         });
         try {
             //Decides to make a character if new, if not then edit it
@@ -473,6 +596,36 @@ function CharacterDesign() {
         }
     }
     
+    /*
+        One built stat. The value shown is the build's while the builder owns it, and the field's own
+        while it does not; the toggle moves the stat between the two. Skills and perception live one
+        level down in the form's stats, which is the only difference between them and the rest.
+    */
+    const renderDerivedStat = (stat, { rankKey = DERIVED_STATS[stat]?.prof, label, tooltip } = {}) => {
+        const inSkills = stat in characterStats.skills;
+        const value = inSkills ? characterStats.skills[stat] : characterStats[stat];
+        return (
+            <DerivedStatRow
+                key={stat}
+                name={stat}
+                label={label ?? STAT_LABELS[stat]}
+                tooltip={tooltip ?? STAT_TOOLTIPS[stat]}
+                dcAbility={dcAbility}
+                rank={rankKey ? proficiencies[rankKey] : undefined}
+                onRank={rankKey ? (r => setRank(rankKey, r)) : undefined}
+                value={value}
+                derived={built[stat]}
+                manual={!isDerived(stat)}
+                showBuild={derivedStats.length > 0}
+                onManual={(manual) => setManual(stat, manual)}
+                onValue={(v) => setCharacterStats(prev => (inSkills
+                    ? { ...prev, skills: { ...prev.skills, [stat]: v } }
+                    : { ...prev, [stat]: v }))}
+                error={errors[stat]}
+            />
+        );
+    };
+
     //For loading html forms
     const renderStatForms = stat => {
         const label = STAT_LABELS[stat] ?? stat.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase());
@@ -497,7 +650,7 @@ function CharacterDesign() {
     };
 
     //Mirror the current editable values for the unmount auto-save (avoids stale-closure reads)
-    latestRef.current = { characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, resources, characterStorage };
+    latestRef.current = { characterName, level, characterStats, imgUrl, resistances, weaknesses, immunities, classFeature, classStyle, classConfig, proficiencies, dcAbility, armour, derivedStats, resources, characterStorage };
 
     return (
         <div className="character-design d-flex flex-column align-items-center" style={{ marginTop: "6vh", width: "100%", paddingTop: "24px", paddingBottom: "24px" }}>
@@ -634,29 +787,97 @@ function CharacterDesign() {
                     <SpellResources resources={resources} setResources={setResources} />
                 </Col>
 
+                {/* Abilities - the six modifiers every built stat is worked out from */}
+                <Col xs="auto">
+                    <Card style={{ width: "200px" }}>
+                        <CardBody>
+                            <OverlayTrigger placement="top" overlay={<Tooltip>{ABILITY_TOOLTIP}</Tooltip>}>
+                                <h3 className="text-center" style={{ cursor: "help" }}>Abilities</h3>
+                            </OverlayTrigger>
+                            <div className="ability-grid">
+                                {ABILITIES.map(ability => (
+                                    <div key={ability}>
+                                        <p>{ABILITY_LABELS[ability]}</p>
+                                        <Form.Control
+                                            type="number"
+                                            size="sm"
+                                            name={ability}
+                                            value={characterStats[ability] ?? 0}
+                                            onChange={handleStatChange}
+                                        />
+                                        {errors[ability] && (<div className="text-danger">{errors[ability]}</div>)}
+                                    </div>
+                                ))}
+                            </div>
+                        </CardBody>
+                    </Card>
+                </Col>
+
                 {/* Stats + Defenses - separate cards in the same wrapping grid */}
                     <Col xs="auto">
-                        <Card style={{ width: "200px" }}>
+                        <Card style={{ width: "250px" }}>
                             <CardBody>
                                 <h3 className="text-center">Stats</h3>
-                                {renderStatForms("str")}
-                                {renderStatForms("strHit")}
-                                {renderStatForms("dexHit")}
-                                {renderStatForms("intHit")}
-                                {renderStatForms("dc")}
+                                {/* One rank covers every weapon: the sheet keeps one melee and one
+                                    ranged attack bonus, so a simple/martial/advanced split has
+                                    nowhere to land. It sits above the three bonuses it builds. */}
+                                <div className="derived-stat">
+                                    <OverlayTrigger placement="top" overlay={<Tooltip>Your proficiency with the weapons you fight with. One rank covers them all: the sheet keeps a single melee and ranged bonus, so there is nowhere for a simple/martial/advanced split to land.</Tooltip>}>
+                                        <p className="derived-stat-label" style={{ cursor: "help" }}>
+                                            <span style={{ borderBottom: "1px dotted currentColor" }}>Weapon proficiency</span>
+                                        </p>
+                                    </OverlayTrigger>
+                                    <Form.Select size="sm" value={proficiencies.attack} onChange={e => setRank("attack", e.target.value)}>
+                                        {PROFICIENCY_RANKS.map(r => (<option key={r.id} value={r.id}>{r.label}</option>))}
+                                    </Form.Select>
+                                </div>
+                                {renderDerivedStat("strHit", { rankKey: null })}
+                                {renderDerivedStat("dexHit", { rankKey: null })}
+                                {renderDerivedStat("intHit", { rankKey: null })}
+                                <div className="derived-stat">
+                                    <p className="derived-stat-label">DC ability</p>
+                                    <Form.Select size="sm" value={dcAbility} onChange={e => setDcAbility(e.target.value)}>
+                                        {ABILITIES.map(a => (<option key={a} value={a}>{ABILITY_LABELS[a]}</option>))}
+                                    </Form.Select>
+                                </div>
+                                {renderDerivedStat("dc")}
                                 {renderStatForms("speed")}
                             </CardBody>
                         </Card>
                     </Col>
                     <Col xs="auto">
-                        <Card style={{ width: "200px" }}>
+                        <Card style={{ width: "250px" }}>
                             <CardBody>
                                 <h3 className="text-center">Defenses</h3>
-                                {renderStatForms("ac")}
+                                {renderDerivedStat("ac")}
+                                {/* What the worn armour hands AC. A Dex cap of None is unarmoured:
+                                    nothing to cap the modifier at. */}
+                                <div className="d-flex gap-2 mb-2">
+                                    <div style={{ flex: 1 }}>
+                                        <p className="derived-stat-label">Armour bonus</p>
+                                        <Form.Control
+                                            type="number"
+                                            size="sm"
+                                            value={armour.bonus}
+                                            onChange={e => setArmour(prev => ({ ...prev, bonus: e.target.value === "" ? 0 : Number(e.target.value) }))}
+                                        />
+                                    </div>
+                                    <div style={{ flex: 1 }}>
+                                        <p className="derived-stat-label">Dex cap</p>
+                                        <Form.Select
+                                            size="sm"
+                                            value={armour.dexCap}
+                                            onChange={e => setArmour(prev => ({ ...prev, dexCap: Number(e.target.value) }))}
+                                        >
+                                            <option value={NO_DEX_CAP}>None</option>
+                                            {[0, 1, 2, 3, 4, 5].map(cap => (<option key={cap} value={cap}>+{cap}</option>))}
+                                        </Form.Select>
+                                    </div>
+                                </div>
                                 {renderStatForms("health")}
-                                {renderStatForms("fortitude")}
-                                {renderStatForms("reflex")}
-                                {renderStatForms("will")}
+                                {renderDerivedStat("fortitude")}
+                                {renderDerivedStat("reflex")}
+                                {renderDerivedStat("will")}
                                 <div>
                                     <p style={{ marginBottom: "4px" }}>Resilient Rune</p>
                                     <Form.Control as="select" name="resilient" value={characterStats.resilient ?? 0} onChange={handleStatChange}>
@@ -694,15 +915,11 @@ function CharacterDesign() {
                 {editingSkills && (
                     <CharacterSkills
                         skills={characterStats.skills}
-                        /*
-                            CharacterSkills sends an updater rather than a value, so the function has to be
-                            called here: storing it as skills leaves Object.entries with nothing to list and
-                            blanks the whole grid on the first keystroke.
-                        */
-                        setSkills={(update) => setCharacterStats((prev) => ({
-                            ...prev,
-                            skills: typeof update === "function" ? update(prev.skills) : update,
-                        }))}
+                        renderStat={renderDerivedStat}
+                        proficiencies={proficiencies}
+                        classFeature={classFeature}
+                        level={level}
+                        intMod={characterStats.int}
                         setEditingSkills={setEditingSkills}
                     />
                 )}

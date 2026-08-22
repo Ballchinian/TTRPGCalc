@@ -5,6 +5,7 @@ import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
 import { parsePathbuilder } from "../../utils/pathbuilderImport";
 import { parseFoundry } from "../../utils/foundryImport";
+import { RANK_IDS } from "../../utils/proficiency";
 
 //Imports a character from a Pathbuilder 2e or Foundry VTT export. Pathbuilder supports a reference
 //code (fetched through the backend proxy, since pathbuilder2e.com sends no CORS headers) or pasting/
@@ -12,7 +13,6 @@ import { parseFoundry } from "../../utils/foundryImport";
 //On success it navigates to the new-character form prefilled via router state - nothing is saved
 //until the user reviews and submits that form. Foundry omits a single attack-bonus total, so
 //strHit/dexHit are derived from level + ability + the weapon proficiency chosen here.
-const PROFICIENCIES = ["untrained", "trained", "expert", "master", "legendary"];
 
 function ImportCharacterModal({ show, onHide }) {
     const navigate = useNavigate();
@@ -125,7 +125,7 @@ function ImportCharacterModal({ show, onHide }) {
                             Weapon proficiency (used to estimate your attack bonus - adjust on the next screen):
                         </Form.Label>
                         <Form.Select value={martialRank} onChange={e => setMartialRank(e.target.value)}>
-                            {PROFICIENCIES.map(p => (
+                            {RANK_IDS.map(p => (
                                 <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                             ))}
                         </Form.Select>

@@ -3,9 +3,12 @@
 //but it computes attack bonuses per-strike rather than storing one number - so strHit/dexHit/intHit are
 //derived from level + ability mod + a weapon proficiency the user picks in the import dialog. The
 //result prefills the editable CharacterDesign form, so the user reviews every number before saving.
+//The ranks behind those totals come across too, so the sheet's builder can take a stat over from
+//the moment its number stops matching what a rank alone would give.
 
-//PF2e proficiency bonus by rank (untrained adds nothing and no level)
-const PROF_BONUS = { untrained: 0, trained: 2, expert: 4, master: 6, legendary: 8 };
+import {
+    DERIVED_STAT_NAMES, SKILL_ABILITY, defaultArmour, deriveStat, emptyProficiencies, rankBonus, rankFromIndex,
+} from "./proficiency";
 
 const cap = (s) => {
     const t = String(s ?? "").trim();
@@ -38,6 +41,16 @@ function skillValue(skills, keys) {
     return 0;
 }
 
+//Foundry stores a proficiency as its rank index (0 untrained to 4 legendary), on the same entry as
+//the total. Nothing to read leaves the rank untrained, which is what an absent proficiency means.
+function skillRank(skills, keys) {
+    for (const k of keys) {
+        const r = skills?.[k]?.rank;
+        if (typeof r === "number") return rankFromIndex(r);
+    }
+    return "untrained";
+}
+
 //Foundry resistances/weaknesses are [{ type, value }]; immunities are [{ type }] (or bare strings)
 const mapDmgList = (list) =>
     (Array.isArray(list) ? list : [])
@@ -54,7 +67,8 @@ export function parseFoundry(payload, options = {}) {
         throw new Error("This doesn't look like a Foundry PF2e actor export (no system.abilities found).");
     }
 
-    const profBonus = PROF_BONUS[options.martialRank] ?? PROF_BONUS.trained;
+    const attackRank = options.martialRank ?? "trained";
+    const profBonus = rankBonus(attackRank);
     const level = Number(system.details?.level?.value) || 1;
     const strMod = abilityMod(system.abilities, "str");
     const dexMod = abilityMod(system.abilities, "dex");
@@ -76,6 +90,11 @@ export function parseFoundry(payload, options = {}) {
         ac: Number(system.attributes?.ac?.value) || 0,
         dc: typeof casterDc === "number" ? casterDc : 0,
         str: strMod,
+        dex: dexMod,
+        con: abilityMod(system.abilities, "con"),
+        int: intMod,
+        wis: abilityMod(system.abilities, "wis"),
+        cha: abilityMod(system.abilities, "cha"),
         strHit: deriveHit(strMod),
         dexHit: deriveHit(dexMod),
         intHit: deriveHit(intMod),
@@ -101,8 +120,32 @@ export function parseFoundry(payload, options = {}) {
     const feature = classItem ? String(classItem.name || "").trim().toLowerCase() : "";
     const classOption = feature ? { feature, config: {} } : null;
 
+    /*
+        The builder, as far as a Foundry export can fill it in. The ranks are all there, but the
+        totals beside them already carry every item bonus and feat the actor has, which no rank can
+        reproduce: so a stat becomes the builder's only where the two agree, and everything else
+        keeps Foundry's number as a typed one. Armour is left empty for that reason too, since the
+        export gives a finished AC rather than the pieces it was made from.
+    */
+    const proficiencies = emptyProficiencies();
+    //Foundry works an attack bonus out per weapon rather than storing one, so the rank behind
+    //strHit/dexHit/intHit is the one picked in the import dialog
+    proficiencies.attack = attackRank;
+    proficiencies.perception = typeof system.perception?.rank === "number"
+        ? rankFromIndex(system.perception.rank)
+        : rankFromIndex(system.attributes?.perception?.rank);
+    ["fortitude", "reflex", "will"].forEach(save => { proficiencies[save] = rankFromIndex(saves[save]?.rank); });
+    Object.keys(SKILL_ABILITY).forEach(skill => { proficiencies[skill] = skillRank(skills, SKILL_KEYS[skill]); });
+
+    const dcAbility = caster?.system?.ability?.value || "cha";
+    const armour = defaultArmour();
+    const buildInput = { level, abilities: flatStats, proficiencies, dcAbility, armour };
+    const importedStat = (name) => (name in flatStats.skills ? flatStats.skills[name] : flatStats[name]);
+    const derivedStats = DERIVED_STAT_NAMES.filter(name => deriveStat(name, buildInput) === importedStat(name));
+
     return {
         characterName: actor.name || "Imported Character",
+        builder: { proficiencies, dcAbility, armour, derivedStats },
         level,
         flatStats,
         weapons: [], //Foundry weapon items carry runes/traits we don't map yet - add the arsenal manually for now
