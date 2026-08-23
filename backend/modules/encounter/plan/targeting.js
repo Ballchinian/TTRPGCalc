@@ -14,6 +14,7 @@
 
 import { isOut } from "../outcome.js";
 import { PURPOSES, slotOf } from "../rng.js";
+import { getAutoRiders } from "../../../data/classFeatures.js";
 
 export const TARGETING_RULES = Object.freeze([
     "self",
@@ -91,12 +92,21 @@ export function resolveTargets(targeting, { state, actor }) {
             return enemies;
 
         /*
-            The ranger's own target, which is a resource rather than a position: hunted prey is a
-            condition the Hunt Prey action applied, so the plan can say "keep hitting the thing I
-            marked" without naming it.
+            The creature this actor's own rider is looking for, which is a resource rather than a
+            position: the ranger's hunted prey is a condition Hunt Prey applied, so a plan can say
+            "keep hitting the one I marked" without naming it.
+
+            The slug comes off the actor's autoRiders rather than being written here. Hardcoding it
+            got the string wrong once already ("hunted prey" for `hunted-prey`), and reading the
+            registry also means any other class whose rider marks a target gets the rule for free.
         */
         case "currentPrey": {
-            const marked = enemies.filter(c => (c.effects ?? []).some(e => e.slug === "hunted prey"));
+            const wanted = getAutoRiders(actor?.classOption)
+                .map(r => r.requiresTargetCondition)
+                .filter(Boolean);
+            const marked = wanted.length
+                ? enemies.filter(c => (c.effects ?? []).some(e => wanted.includes(e.slug)))
+                : [];
             return marked.length ? [marked[0]] : (enemies.length ? [enemies[0]] : []);
         }
 

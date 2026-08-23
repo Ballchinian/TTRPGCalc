@@ -264,10 +264,19 @@ describe("targeting", () => {
         assert.deepEqual(aim({ rule: "namedSlot", slotId: "foe-1" }), ["f1"]);
     });
 
-    test("the ranger's prey is a condition rather than a name", () => {
-        const marked = goblin({ id: "f2", slotId: "foe-2", effects: [{ slug: "hunted prey", value: 1 }] });
+    test("the marked creature is found by the slug the class registry actually uses", () => {
+        //Written as "hunted prey" first, which is not the slug and made this test pass on a bug
+        const ranger = swash({ classOption: { feature: "ranger", config: { precisionDie: { numRolled: 1, diceRolled: 8 } } } });
+        const marked = goblin({ id: "f2", slotId: "foe-2", effects: [{ slug: "hunted-prey", value: 1 }] });
+        const s = stateOf([ranger, weak, marked]);
+        assert.deepEqual(resolveTargets("currentPrey", { state: s, actor: ranger }).map(c => c.id), ["f2"]);
+    });
+
+    test("a class whose rider marks nothing falls back rather than aiming at nobody", () => {
+        const marked = goblin({ id: "f2", slotId: "foe-2", effects: [{ slug: "hunted-prey", value: 1 }] });
         const s = stateOf([actor, weak, marked]);
-        assert.deepEqual(resolveTargets("currentPrey", { state: s, actor }).map(c => c.id), ["f2"]);
+        //The swashbuckler has no target-marking rider, so the mark on f2 means nothing to it
+        assert.deepEqual(resolveTargets("currentPrey", { state: s, actor }).map(c => c.id), ["f1"]);
     });
 
     test("a random pick is reproducible from the run's own stream", () => {
