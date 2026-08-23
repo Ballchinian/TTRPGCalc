@@ -22,6 +22,7 @@
 import { PURPOSES, slotOf } from "./rng.js";
 import { manageOffGuard } from "./commit.js";
 import { spendActions } from "./turn.js";
+import { idFactory, runPrefix } from "./ids.js";
 
 export const ASSUMPTION_KEYS = Object.freeze([
     "flanking", "spendsMoving", "inReach", "rangeIncrement", "aoeCatches",
@@ -37,7 +38,7 @@ const chanceFor = (assumptions, key, slotId) => assumptions?.[key]?.[slotId] ?? 
     at the point they matter: `inReach` when a melee line picks a target, `rangeIncrement` as an answer
     on a ranged Strike, `aoeCatches` when an area action resolves.
 */
-export function drawForTurn({ combatants, actor, assumptions, rng, round }) {
+export function drawForTurn({ combatants, actor, assumptions, rng, round, runIndex = 0 }) {
     const slotId = slotOf(actor);
     const stream = rng ? rng.for(slotId, PURPOSES.ASSUMPTION) : null;
     const draw = () => (stream ? stream.next() : Math.random());
@@ -58,7 +59,9 @@ export function drawForTurn({ combatants, actor, assumptions, rng, round }) {
         anything reading off-guard (a rogue's sneak attack) sees it too.
     */
     if (drawn.flanking) {
-        next = next.map(c => (c.side !== actor.side ? manageOffGuard(c, FLANKING_SOURCE, "add", { round }) : c));
+        //Named from the run, not the clock: the same seed has to produce the same fight down to the ids
+        const newId = idFactory(runPrefix({ runIndex, round, actorId: actor.id, actionIndex: "flank" }));
+        next = next.map(c => (c.side !== actor.side ? manageOffGuard(c, FLANKING_SOURCE, "add", { round, newId }) : c));
     } else {
         next = next.map(c => (c.side !== actor.side ? manageOffGuard(c, FLANKING_SOURCE, "remove") : c));
     }

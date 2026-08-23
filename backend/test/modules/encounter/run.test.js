@@ -123,6 +123,21 @@ describe("the same seed is the same fight", () => {
         const b = run({ scenario: scenarioOf({ seed: 2 }) });
         assert.notDeepEqual(b.damageByActor, a.damageByActor);
     });
+
+    /*
+        Down to the ids, not only down to the numbers. An id off the clock changes no outcome, which is
+        why nothing noticed the flanking off-guard taking one, and it is exactly what a diff between two
+        runs has to name to say which application it is looking at.
+    */
+    test("nothing in a run is named off the clock, including what the board applied", () => {
+        const flanked = () => run({ scenario: scenarioOf({ assumptions: { flanking: { striker: 1 } } }) });
+        const idsOf = (record) => record.finalCombatants
+            .flatMap(c => (c.effects ?? []).map(e => e.source?.instanceId))
+            .filter(Boolean);
+        const first = idsOf(flanked());
+        assert.ok(first.length > 0, "the flanking arm should leave conditions behind to name");
+        assert.deepEqual(idsOf(flanked()), first);
+    });
 });
 
 //--- the line table ---

@@ -98,7 +98,7 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
             //This turn's board, drawn once and held for the turn
             const turnDraw = drawForTurn({
                 combatants: live, actor: live.find(c => c.id === actorId),
-                assumptions: scenario.assumptions, rng, round,
+                assumptions: scenario.assumptions, rng, round, runIndex,
             });
             live = turnDraw.combatants;
             (record.assumptionDraws[actorId] ??= []).push(turnDraw.drawn);
