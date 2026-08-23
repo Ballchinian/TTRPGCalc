@@ -345,6 +345,44 @@ What a plan line may legally carry, for one character in one state.
 * The verdict comes from the same `modules/encounter/legality.js` the loop fires against, so a line
   the editor allows is a line the simulator will take.
 
+## GET `/api/plans/scenarios`
+
+Every scenario the requester owns, as metadata: name, notes, seed, schema version and when it changed.
+The plans themselves are not loaded, so a scenario can be identified from the list without them.
+
+## POST `/api/plans/scenarios`
+
+Create a scenario: the matchup a run is of, addressed by slot rather than by character.
+
+### Input
+
+* `name`, and optional `notes`
+* `seed`, `runs`, `roundCap`, `outRule` (`zeroHP` or `dying`)
+* `heroes` and `foes`, each a slot of `{ id, label, characterId, plan }`
+* `assumptions`: per slot, the chance of flanking, of spending an action moving, of being in reach,
+  the range increment shot at, and how many an area spell catches
+
+### Returns
+
+* The stored scenario, normalised
+
+### Notes
+
+* Refused with the whole list of what is wrong rather than the first thing found, under `problems`.
+* Action names are not checked here, because an editor mid-edit may reference a weapon that has not
+  been built yet. A run checks them.
+* At most 50 scenarios per user; the run count and round cap are capped server-side.
+
+## GET `/api/plans/scenarios/:id`
+
+One scenario, with its plans.
+
+## PUT `/api/plans/scenarios/:id`
+
+Replace a scenario. Same input, same validation.
+
+## DELETE `/api/plans/scenarios/:id`
+
 ## GET `/api/saved-battles`
 
 List the user's saved battles (metadata only: name, notes, tags and timestamps).
