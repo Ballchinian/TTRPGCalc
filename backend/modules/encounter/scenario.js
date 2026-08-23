@@ -41,6 +41,8 @@ export function normaliseSlot(slot) {
         id: slot.id,
         label: slot.label ?? slot.id,
         characterId: slot.characterId ?? null,
+        //Nothing on the character sheet records it, so it is a premise of the matchup like any other
+        critSpec: slot.critSpec === true,
         plan: { lines: (slot.plan?.lines ?? []).map(normaliseLine) },
     };
 }
