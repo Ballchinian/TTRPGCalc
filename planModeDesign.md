@@ -115,8 +115,8 @@ Endpoints, all under the existing `tokenVerification`:
 | Route | Phase | Body | Returns |
 | --- | --- | --- | --- |
 | `POST /api/battles` | exists | as today, plus optional `answers` (D5) | as today |
-| `POST /api/battles/end-turn` | 3 | `{ combatants, round, actorId, settings }` | `{ combatants, flatChecks }` |
-| `POST /api/battles/end-round` | 3 | `{ combatants, round, settings }` | `{ combatants, round, flatChecks }` |
+| ~~`POST /api/battles/end-turn`~~ | - | withdrawn in phase 3: the store imports the engine instead (section 11) | |
+| ~~`POST /api/battles/end-round`~~ | - | withdrawn for the same reason | |
 | `POST /api/plans/options` | 2 | `{ characterId, state }` | what a line may legally carry |
 | `POST /api/plans/run` | 5 | `{ scenarioId }` or `{ scenario }` | aggregate, premises, line table |
 
@@ -673,7 +673,69 @@ endpoint exists because the editor in phase 4 needs it and because serving it co
 
 ---
 
-## 11. Decisions I have assumed, and would rather you confirmed
+## 11. Phase 3, and the premise that turned out to be wrong
+
+Shipped: `turn.js`, `outcome.js`, `commit.js`, the store pointed at them, and four duplicated files
+collapsed. 106 new engine tests, and the frontend's 456 still pass unchanged, which is the point of
+them.
+
+### The seam is an import, not an endpoint
+
+planMode section 1 settled the architecture on one claim: "a top level `shared/` is outside both roots
+and needs both deploys reconfigured before a line of it runs". Everything else followed from it,
+including the `end-turn` and `end-round` endpoints in section 2 of this document.
+
+Tested rather than inherited, and it does not hold for a **relative import**. `frontend/src/store`
+importing `../../../backend/modules/encounter/turn.js` builds under Rollup and serves under the Vite dev
+server, with no configuration change on either side: Netlify clones the whole repo before it enters the
+base directory, and Vite's workspace root resolves to the git root, so `../backend` is inside
+`server.fs.allow` already. The claim was true of a new top-level folder needing two build roots
+reconfigured, and false of the thing that was actually needed.
+
+What that bought, on the user's decision:
+
+- **No endpoints.** No round trip on "Next turn", no new failure mode on an action that currently
+  cannot fail, no rate limiting, no auth surface. Sections 2's `end-turn` and `end-round` rows are
+  withdrawn rather than deferred.
+- **One copy of the code, not two copies and a test.** Four duplicated pairs collapsed to re-exports:
+  `classFeatures.js` (245 lines to 23), `resources.js` (85 to 9), `manageOffGuard.js`, and
+  `conditionHierarchy.js`. Section 7 of toDo.md calls that duplication the standing risk of the whole
+  feature; it is now a build error rather than a silent divergence.
+- **The parity tests went with them.** A test comparing a module to its own re-export is worse than no
+  test, because it reads like a guard and guards nothing. The eligibility matrix from phase 2 lasted
+  one phase and was deleted in this one, which is the right lifetime for it.
+
+The cost is real and worth naming: the frontend build now depends on backend source. Adding a node-only
+import anywhere in `turn.js`'s or `commit.js`'s dependency closure breaks the frontend build. That is a
+loud failure at build time, which is the trade being made against a silent one at analysis time.
+
+### The store is a view now
+
+`battleStore.js` is 866 lines down to 703, and what left was all of the rules: persistent damage and its
+recovery check, the step-downs, the duration table, the action refresh with quickened before slowed,
+the off-guard ledger, the expiry clocks. What stayed is selection, modals, the log, initiative and the
+persisted shape.
+
+`applyPendingAction.js` is 394 down to 251, and the half that left is the half section 1.1 said would
+be: `applyEffectsToChar`, the condition hierarchy, the reapplication rules and the off-guard sourcing.
+That is the choose path, which is the pinned path, which is what the premises block is built out of.
+
+### What guards it
+
+The store's own tests were not repointed at the engine, and deliberately. `endRound.test.js`,
+`endTurn.test.js`, `takeObviousAction.test.js`, `selectTarget.test.js` and `applyEffectsToChar.test.js`
+still drive the store and the apply path, which now delegate, so every one of them is a differential
+test between the old behaviour and the new one. 456 assertions written against the frontend
+implementation, passing unchanged against the server's, is a stronger statement than the same tests
+moved across and passing.
+
+`selectTarget.test.js` is worth a note against planMode's phase 3 list, which names it as one to move.
+Most of it is which card click selects what, which is view behaviour and belongs where it is. Only the
+expiry scan inside it was ever engine, and only that moved.
+
+---
+
+## 12. Decisions I have assumed, and would rather you confirmed
 
 1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
