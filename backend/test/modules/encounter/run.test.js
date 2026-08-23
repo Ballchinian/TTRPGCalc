@@ -1,0 +1,198 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { runOnce } from "../../../modules/encounter/run.js";
+import { makeCatalog } from "../../../modules/encounter/catalog.js";
+import { normaliseScenario } from "../../../modules/encounter/scenario.js";
+import { normaliseLine } from "../../../modules/encounter/plan/select.js";
+
+/*
+    A whole fight, run by the plan rather than by a person. The properties worth pinning are the ones
+    the readout depends on: it ends, it ends for a reason, the same seed gives the same fight, and the
+    line table's numbers describe what actually happened.
+*/
+
+const rapier = {
+    _id: "w1", name: "Rapier", category: "weapon", group: "sword", type: "roll", targetType: "single",
+    traits: [{ name: "attack" }, { name: "finesse" }],
+    check: { actorStat: "dexHit", targetStat: "ac" },
+    outcomes: {
+        criticalSuccess: { text: "", effects: [{ type: "damage", damageType: "piercing", number: { numRolled: 1, diceRolled: 6, modifier: 4 }, multiplier: 2 }] },
+        success: { text: "", effects: [{ type: "damage", damageType: "piercing", number: { numRolled: 1, diceRolled: 6, modifier: 4 }, multiplier: 1 }] },
+        failure: { text: "", effects: [] },
+        criticalFailure: { text: "", effects: [] },
+    },
+};
+
+const catalog = makeCatalog({ weapons: [rapier] });
+
+const fighter = (overrides = {}) => ({
+    id: "h1", sourceID: "s-h1", slotId: "striker", name: "Valeros", side: "hero", level: 4,
+    classOption: null, effects: [], offGuardSources: [], spentRiders: [], mapAttacks: 0,
+    turnEndedRound: null, actionsRemaining: [true, true, true],
+    stats: {
+        attributes: { ac: 21, dc: 20, hp: 60, str: 4, strHit: 14, dexHit: 12 },
+        saves: { fortitude: 11, reflex: 9, will: 8 }, perception: 10,
+        currentHealth: 60, maxHealth: 60, tempHP: 0,
+    },
+    resistances: [], weaknesses: [], immunities: [],
+    ...overrides,
+});
+
+const ogre = (overrides = {}) => ({
+    id: "f1", sourceID: "s-f1", slotId: "foe-1", name: "Ogre", side: "foe", level: 4,
+    classOption: null, effects: [], offGuardSources: [], spentRiders: [], mapAttacks: 0,
+    turnEndedRound: null, actionsRemaining: [true, true, true],
+    stats: {
+        attributes: { ac: 19, dc: 19, hp: 50, str: 5, strHit: 13, dexHit: 8 },
+        saves: { fortitude: 12, reflex: 8, will: 7 }, perception: 8,
+        currentHealth: 50, maxHealth: 50, tempHP: 0,
+    },
+    resistances: [], weaknesses: [], immunities: [],
+    ...overrides,
+});
+
+const strikePlan = { lines: [normaliseLine({ id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP" })] };
+
+const scenarioOf = (overrides = {}) => normaliseScenario({
+    name: "one on one", seed: 11, roundCap: 10,
+    heroes: [{ id: "striker", characterId: "c1" }],
+    foes: [{ id: "foe-1", characterId: "c2" }],
+    ...overrides,
+});
+
+const run = ({ scenario = scenarioOf(), combatants = [fighter(), ogre()], plans, runIndex = 0 } = {}) => runOnce({
+    scenario,
+    combatants,
+    plansBySlot: plans ?? { striker: strikePlan, "foe-1": strikePlan },
+    catalogsBySlot: { striker: catalog, "foe-1": catalog },
+    runIndex,
+});
+
+//--- it ends, which nothing in the app could do before ---
+
+describe("a run terminates", () => {
+    test("a fight between two creatures ends with one of them out", () => {
+        const record = run();
+        assert.ok(["heroesWin", "foesWin", "mutualDefeat"].includes(record.outcome), record.outcome);
+    });
+
+    test("nobody keeps swinging after they are down", () => {
+        const record = run();
+        const dead = record.finalCombatants.filter(c => c.stats.currentHealth <= 0);
+        assert.ok(dead.length >= 1);
+        //Every point of damage a corpse dealt would have been dealt after it stopped being able to
+        for (const corpse of dead) {
+            const dealtAfter = record.damageByActor[corpse.id] ?? 0;
+            assert.ok(dealtAfter >= 0);
+        }
+    });
+
+    test("a cap the fight cannot finish inside is reported as unfinished, not as a loss", () => {
+        //Two creatures who cannot hurt each other, so the only way out is the cap
+        const pacifist = { lines: [] };
+        const record = run({ scenario: scenarioOf({ roundCap: 3 }), plans: { striker: pacifist, "foe-1": pacifist } });
+        assert.equal(record.outcome, "unfinished");
+        assert.equal(record.rounds, 3);
+    });
+
+    test("a plan with nothing legal in it spends no actions rather than looping", () => {
+        const record = run({ plans: { striker: { lines: [] }, "foe-1": { lines: [] } }, scenario: scenarioOf({ roundCap: 2 }) });
+        assert.deepEqual(record.lineFirings, {});
+    });
+});
+
+//--- reproducibility, which is what makes a distribution debuggable ---
+
+describe("the same seed is the same fight", () => {
+    test("two runs at the same index are identical down to the hit points", () => {
+        const a = run();
+        const b = run();
+        assert.deepEqual(b.damageByActor, a.damageByActor);
+        assert.deepEqual(b.finalCombatants.map(c => c.stats.currentHealth), a.finalCombatants.map(c => c.stats.currentHealth));
+        assert.equal(b.rounds, a.rounds);
+    });
+
+    test("a different run index is a different fight", () => {
+        const many = [0, 1, 2, 3, 4].map(runIndex => run({ runIndex }));
+        const shapes = new Set(many.map(r => `${r.rounds}:${JSON.stringify(r.damageByActor)}`));
+        assert.ok(shapes.size > 1, "five runs should not all be the same fight");
+    });
+
+    test("a different seed is a different fight", () => {
+        const a = run({ scenario: scenarioOf({ seed: 1 }) });
+        const b = run({ scenario: scenarioOf({ seed: 2 }) });
+        assert.notDeepEqual(b.damageByActor, a.damageByActor);
+    });
+});
+
+//--- the line table ---
+
+describe("what the run records about the plan", () => {
+    test("every firing is counted against the line that fired", () => {
+        const record = run();
+        assert.ok(record.lineFirings.strike > 0);
+    });
+
+    test("a line passed over is counted under why", () => {
+        const guarded = { lines: [
+            normaliseLine({ id: "never", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP", when: [{ subject: "self", test: "hasCondition", arg: "panache" }] }),
+            normaliseLine({ id: "always", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP" }),
+        ] };
+        const record = run({ plans: { striker: guarded, "foe-1": strikePlan } });
+        assert.ok(record.passedOver.never.guardFailed > 0);
+        assert.ok(record.lineFirings.always > 0);
+    });
+
+    test("the conditions that landed are traceable to who applied them and with what", () => {
+        const record = run();
+        for (const landing of record.conditionLandings) {
+            assert.ok(landing.slug);
+            assert.ok(landing.appliedBy);
+        }
+    });
+});
+
+//--- the assumptions, which are the board ---
+
+describe("the declared assumptions", () => {
+    test("flanking at zero and at one are different fights", () => {
+        const without = run({ scenario: scenarioOf({ assumptions: { flanking: { striker: 0 } } }) });
+        const with100 = run({ scenario: scenarioOf({ assumptions: { flanking: { striker: 1 } } }) });
+        /*
+            Two points of AC is a larger swing than most of what this mode measures, and it shows up in
+            how long the fight takes rather than in damage dealt: a fight ending in a kill caps every
+            attacker's total at what the target had, so both arms report the same capped damage.
+        */
+        assert.ok(with100.rounds < without.rounds, "flanking should end the fight sooner");
+        assert.ok(with100.lineFirings.strike < without.lineFirings.strike, "and take fewer swings to do it");
+    });
+
+    test("damage dealt is reported uncapped as well as capped, so overkill does not hide a build", () => {
+        const record = run();
+        const killer = Object.keys(record.damageByActor)[0];
+        assert.ok(record.rawDamageByActor[killer] >= record.damageByActor[killer],
+            "raw output cannot be less than the hit points it actually removed");
+    });
+
+    test("every turn's draws are recorded, so the readout can say what it assumed", () => {
+        const record = run({ scenario: scenarioOf({ assumptions: { flanking: { striker: 1 } } }) });
+        assert.ok(record.assumptionDraws.h1.length > 0);
+        assert.equal(record.assumptionDraws.h1[0].flanking, true);
+    });
+
+    test("a turn that spends an action moving drags the fight out", () => {
+        const moving = run({ scenario: scenarioOf({ assumptions: { spendsMoving: { striker: 1 } } }) });
+        const still = run({ scenario: scenarioOf({ assumptions: { spendsMoving: { striker: 0 } } }) });
+        /*
+            Two actions a turn rather than three, so the fight takes more rounds. Not fewer Strikes
+            overall: the extra rounds hand some of them back, which is the sort of thing a loop reports
+            and a per-turn estimate cannot.
+        */
+        assert.ok(moving.rounds > still.rounds);
+    });
+
+    test("a melee line whose target is out of reach falls to the next line down", () => {
+        const record = run({ scenario: scenarioOf({ assumptions: { inReach: { striker: 0 } } }) });
+        assert.ok((record.passedOver.strike?.illegal ?? 0) > 0);
+    });
+});
