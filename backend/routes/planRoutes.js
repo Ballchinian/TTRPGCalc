@@ -1,12 +1,29 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import {
-    planOptions, listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
+    planOptions, runPlan, listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
 } from "../controllers/planController.js";
 
 const router = express.Router();
 
+/*
+    A thousand fights is the most expensive thing this app will do on one request, so it is the
+    cheapest denial of service in it. Generous enough that sweeping an assumption across three values
+    and comparing two plans is a normal afternoon, and nowhere near enough to hold the process down.
+*/
+const runLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many runs, please try again later." },
+});
+
 //What a plan line may legally carry, for this actor in this state
 router.post("/options", planOptions);
+
+//N runs of a scenario, in process, one request
+router.post("/run", runLimiter, runPlan);
 
 //Scenarios: the matchup a run is of. Declared before /:id so the static route is not shadowed.
 router.get("/scenarios", listScenarios);

@@ -3,6 +3,9 @@ import Character from "../models/characterModel.js";
 import PlanScenario from "../models/planScenarioModel.js";
 import { buildPlanOptions } from "../modules/encounter/planOptions.js";
 import { normaliseScenario, scenarioProblems } from "../modules/encounter/scenario.js";
+import { makeCatalog } from "../modules/encounter/catalog.js";
+import { runScenario } from "../modules/encounter/run.js";
+import { aggregate } from "../modules/encounter/aggregate.js";
 
 /*
     Everything a plan line may carry, for one actor in one state. The deciding is in
@@ -131,5 +134,72 @@ export const deleteScenario = async (req, res) => {
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Failed to delete scenario" });
+    }
+};
+
+/*
+    A thousand fights from one request.
+
+    The request sends ids, never payloads: two full character sheets plus foes would run at the app's
+    50kb body limit, and the same owner scope the live resolver refetches under is kept by fetching
+    here rather than by trusting what was posted (planModeDesign D6).
+
+    The caps are the server's and they are reported rather than clamped. A run silently cut from 5000
+    to 2000 is a different answer than the one asked for, and nothing on the readout would say so.
+*/
+export const runPlan = async (req, res) => {
+    try {
+        const { scenarioId, scenario: posted, keepRun = null } = req.body ?? {};
+
+        let source = posted;
+        if (typeof scenarioId === "string") {
+            const doc = await PlanScenario.findOne({ _id: scenarioId, ownerID: req.userID }).lean();
+            if (!doc) return res.status(404).json({ message: "Scenario not found" });
+            source = doc.data;
+        }
+        if (!source) return res.status(400).json({ message: "Send a scenarioId or a scenario" });
+
+        const scenario = normaliseScenario(source);
+        const slots = [...scenario.heroes, ...scenario.foes];
+
+        /*
+            One database read for the whole batch, not one per resolve. The live path refetches the
+            action per resolve so a client cannot inject a payload into the resolver; twenty thousand
+            resolves cannot each do that, so the scope is kept and the reads are not.
+        */
+        const [characters, ownedActions] = await Promise.all([
+            Character.find({ _id: { $in: slots.map(s => s.characterId).filter(Boolean) }, playerID: req.userID }).lean(),
+            Action.find({ playerID: req.userID }).lean(),
+        ]);
+        const charactersById = Object.fromEntries(characters.map(ch => [ch._id.toString(), ch]));
+
+        //Actions belong to the player rather than to a character, so every slot reads the same shelf
+        const catalog = makeCatalog({
+            weapons: ownedActions.filter(a => a.category === "weapon"),
+            spells: ownedActions.filter(a => a.category === "spell"),
+        });
+        const catalogsBySlot = Object.fromEntries(slots.map(s => [s.id, catalog]));
+
+        const problems = scenarioProblems(scenario, { catalogsBySlot });
+        if (problems.length) return res.status(400).json({ message: "Scenario is not runnable", problems });
+
+        const batch = runScenario({
+            scenario, charactersById, catalogsBySlot,
+            keepRun: Number.isInteger(keepRun) ? keepRun : null,
+        });
+        if (batch.missing.length) {
+            return res.status(400).json({
+                message: "Scenario is not runnable",
+                problems: batch.missing.map(id => `${id}: the character in this slot is not one of yours`),
+            });
+        }
+        if (batch.ran === 0) {
+            return res.status(500).json({ message: "No run finished", problems: batch.failures.map(f => f.message) });
+        }
+
+        return res.json({ ...aggregate({ scenario, batch }), run: batch.kept });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to run the scenario" });
     }
 };

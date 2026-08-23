@@ -345,6 +345,43 @@ What a plan line may legally carry, for one character in one state.
 * The verdict comes from the same `modules/encounter/legality.js` the loop fires against, so a line
   the editor allows is a line the simulator will take.
 
+## POST `/api/plans/run`
+
+Run a scenario as many times as it asks for, and report what came back.
+
+### Input
+
+* `scenarioId`, a stored scenario belonging to the requester, or `scenario`, an unsaved draft in the
+  same shape
+* `keepRun`, optional: the index of one run to hand back whole, for looking at a single fight
+
+### Returns
+
+* `premises`: the seed, run count, round cap, out rule, initiative mode, declared assumptions, the
+  pinned lines, how many runs actually finished, and the rules that are not modelled
+* `outcomes`: counts of `heroesWin`, `foesWin`, `mutualDefeat` and `unfinished`, against a stated total
+* `rounds`: median, mean with an interval on it, percentiles and a histogram, over the fights that
+  finished
+* `byActor`: per slot, damage dealt capped and raw, damage taken, and the number of runs that creature
+  went down in
+* `lines`: one row per line in every plan, with how often it fired, in how many runs, how often it was
+  passed over and why, and what its rolls came to
+* `conditions`: what landed, counted in runs as well as in applications
+* `assumptionsHeld`: what the board actually did, against what was declared
+* `run`: the whole record of the run named by `keepRun`, or null
+
+### Notes
+
+* Ids, never payloads: the characters and actions are fetched here under the requester's own scope,
+  the same scope the live resolver refetches under, and one read serves the whole batch.
+* The caps are reported rather than clamped. A scenario asking for 5000 runs is refused with the
+  reason, because a run silently cut to 2000 is a different answer with nothing on it to say so.
+* Runs are independent, so a batch that hits its wall-clock budget returns the runs that finished and
+  says how many were asked for. That is a smaller sample, not a wrong one.
+* Rate limited separately from the rest: a thousand fights is the most expensive thing the app will do
+  on one request.
+* Damage taken is censored at a creature's own hit points, so it is always read beside `downedIn`.
+
 ## GET `/api/plans/scenarios`
 
 Every scenario the requester owns, as metadata: name, notes, seed, schema version and when it changed.
