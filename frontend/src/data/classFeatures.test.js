@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vitest";
 import { CLASS_FEATURES, getFeatureConfigFields, getFeatureActions, featureFocusPoints, getEligibleStrikeRider, traitSpendKey } from "./classFeatures";
 import * as backend from "../../../backend/data/classFeatures.js";
+import { eligibleStrikeRider } from "../../../backend/modules/encounter/legality.js";
 
 /*
     This file is a hand-kept copy of the backend registry: the character sheet and the confirm-time
@@ -60,7 +61,58 @@ describe("parity with the resolver's registry", () => {
             //Same for the actions it spends, which only this side charges but both sides have to declare
             expect(here.options.map(o => o.actionCost), id).toEqual(there.options.map(o => o.actionCost));
             expect(here.options.map(o => o.oncePerTurnTrait), id).toEqual(there.options.map(o => o.oncePerTurnTrait));
+            /*
+                The gate on the option, not on the rider. Eligibility filters on this one to decide
+                whether there is a choice left worth raising a prompt for, so a copy missing it offers
+                a Finisher to a swashbuckler with no panache.
+            */
+            expect(here.options.map(o => o.requiresCondition), id).toEqual(there.options.map(o => o.requiresCondition));
         }
+    });
+});
+
+/*
+    The data being the same is not the same as the two sides deciding the same thing, and the decision
+    is what a plan is authored against. The modal reads the copy here; the loop reads
+    modules/encounter/legality.js. Where they disagree, a plan can be written that the simulator
+    refuses, which is the failure section 7 of toDo.md names as the standing risk of the whole feature.
+*/
+describe("the modal and the loop reach the same verdict", () => {
+    const weapons = [
+        { name: "Rapier", group: "sword", traits: [{ name: "attack" }, { name: "finesse" }] },
+        { name: "Greatsword", group: "sword", traits: [{ name: "attack" }] },
+        { name: "Shortbow", group: "bow", traits: [{ name: "attack" }] },
+        { name: "Fist", group: "brawling", traits: [{ name: "attack" }, { name: "agile" }] },
+    ];
+    const conditionSets = [[], [{ slug: "panache", value: 1 }], [{ slug: "frightened", value: 1 }]];
+    const spentSets = [[], ["trait:flourish"]];
+
+    const verdict = (rider) => rider === null
+        ? null
+        : rider.options.map(o => `${o.id}:${o.spentReason ?? ""}`);
+
+    test("over every class, weapon, condition and spent-flourish combination", () => {
+        let compared = 0;
+        for (const feature of Object.keys(CLASS_FEATURES)) {
+            const styles = Object.keys(CLASS_FEATURES[feature].styles ?? { "": null });
+            for (const style of styles) {
+                for (const weapon of weapons) {
+                    for (const effects of conditionSets) {
+                        for (const spentRiders of spentSets) {
+                            for (const mapAttacks of [0, 1]) {
+                                const actor = { effects, spentRiders, mapAttacks, classOption: { feature, style: style || undefined } };
+                                const where = `${feature}/${style || "-"} ${weapon.name} ${effects.map(e => e.slug)} map${mapAttacks} ${spentRiders}`;
+                                expect(verdict(getEligibleStrikeRider(actor, weapon)), where)
+                                    .toEqual(verdict(eligibleStrikeRider(actor, weapon)));
+                                compared += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //A matrix that silently stopped covering anything would pass without this
+        expect(compared).toBeGreaterThan(500);
     });
 });
 

@@ -37,10 +37,16 @@ export const CLASS_FEATURES = {
                 { traitsAny: ["agile", "finesse"], melee: true },
                 { group: "brawling", traitsAny: ["agile", "finesse"] },
             ],
+            /*
+                requiresCondition sits on the option as well as on the rider: the rider-level gate is
+                what the injector reads, and the per-option one is what eligibility reads to decide
+                whether there is a choice left to put to anyone. Without panache only Normal survives,
+                which is not a choice, so no prompt is raised at all.
+            */
             options: [
-                { id: "preciseStrike", label: "Precise Strike",          default: true, damage: { from: "preciseStrike", kind: "flat" } },
+                { id: "preciseStrike", label: "Precise Strike",          default: true, requiresCondition: "panache", damage: { from: "preciseStrike", kind: "flat" } },
                 { id: "normal",        label: "Normal",                  damage: null },
-                { id: "finisher",      label: "Precise Strike Finisher", damage: { from: "finisherDice", kind: "dice" }, consumesCondition: "panache" },
+                { id: "finisher",      label: "Precise Strike Finisher", requiresCondition: "panache", damage: { from: "finisherDice", kind: "dice" }, consumesCondition: "panache" },
             ],
         },
     },
