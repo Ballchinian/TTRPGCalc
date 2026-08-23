@@ -164,14 +164,33 @@ export function legalityOf({ actor, action, answers = {}, weapon = null, module 
     if (action?.type === "weapon") {
         if (!weapon) return refuse(REFUSAL.NO_SUCH_ACTION, `no weapon called "${action.name}"`);
         let riderOption = null;
-        const chosen = answers.strikeRider?.optionId;
+        /*
+            A line stores the answer as the option's id, because answers[id] is generic and an editor
+            has no reason to know the resolver's shape. The request body carries { optionId } because
+            that is what resolveTurn has always sent. Both are read, so the gate cannot disagree with
+            the resolver about what was picked.
+        */
+        const chosen = typeof answers.strikeRider === "string" ? answers.strikeRider : answers.strikeRider?.optionId;
         if (chosen) {
             const rider = eligibleStrikeRider(actor, weapon);
             riderOption = rider?.options.find(o => o.id === chosen) ?? null;
             if (!riderOption) {
-                return refuse(REFUSAL.RIDER_UNAVAILABLE, `${chosen} is not available with this weapon right now`);
+                /*
+                    No choice is on offer, so the Strike resolves plainly. An answer that would not
+                    have changed it either way is left alone: a line saying "Strike, plainly" is still
+                    a plain Strike when the class has no rider or the condition for it is gone. An
+                    answer that would have changed it is refused rather than quietly dropped, because
+                    a Finisher silently resolving as an ordinary Strike is the substitution this whole
+                    design exists to prevent.
+                */
+                const declared = getStrikeRider(actor?.classOption)?.options.find(o => o.id === chosen);
+                const wouldHaveChangedIt = !!declared?.damage || declared?.actionCost != null || declared?.mapCost != null;
+                if (!declared || wouldHaveChangedIt) {
+                    return refuse(REFUSAL.RIDER_UNAVAILABLE, `${chosen} is not available with this weapon right now`);
+                }
+            } else if (riderOption.spentReason) {
+                return refuse(REFUSAL.TRAIT_SPENT, riderOption.spentReason);
             }
-            if (riderOption.spentReason) return refuse(REFUSAL.TRAIT_SPENT, riderOption.spentReason);
         }
         const cost = actionCostOf({ riderOption, weapon });
         if (!canSpendActions(actor, cost)) {
