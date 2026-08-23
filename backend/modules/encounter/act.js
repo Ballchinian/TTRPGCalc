@@ -247,6 +247,10 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
         events: [{
             lineId: line.id, actorId: actor.id, actionName: line.action.name, round: state.round,
             cost, damage, rawDamage, pinned, landed,
+            //A pin is the degree by definition, so the two paths report the same field
+            outcomes: pinned
+                ? Object.fromEntries(targets.map(t => [t.id, line.pin]))
+                : (result.outcomeByTarget ?? {}),
         }],
     };
 }

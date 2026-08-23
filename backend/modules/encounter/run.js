@@ -75,6 +75,8 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
         rawDamageByActor: {},
         damageTakenByActor: {},
         lineFirings: {},
+        //Per line, how many of its rolls came to each degree: whether it fired and whether it landed
+        lineOutcomes: {},
         passedOver: {},
         conditionLandings: [],
         assumptionDraws: {},
@@ -156,6 +158,10 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                     }
                     for (const landing of event.landed ?? []) {
                         record.conditionLandings.push({ ...landing, lineId: chosen.line.id, round });
+                    }
+                    for (const degree of Object.values(event.outcomes ?? {})) {
+                        const counts = (record.lineOutcomes[chosen.line.id] ??= {});
+                        counts[degree] = (counts[degree] ?? 0) + 1;
                     }
                 }
 

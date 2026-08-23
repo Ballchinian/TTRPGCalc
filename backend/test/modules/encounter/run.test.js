@@ -193,6 +193,29 @@ describe("what the run records about the plan", () => {
         const record = run();
         for (const landing of record.conditionLandings) assert.ok(landing.lineId);
     });
+
+    /*
+        Fired and landed are different questions, and the second one is most of what the mode is for.
+        The degree lives in the log and the log is off in the hot loop, so counting it is the only way
+        a thousand runs can answer "did that prone actually land, or did this one fight get lucky".
+    */
+    test("what each line's rolls came to is counted beside how often it fired", () => {
+        const record = run();
+        const degrees = record.lineOutcomes.strike;
+        assert.ok(degrees, "a line that rolled should have its degrees counted");
+        const rolled = Object.values(degrees).reduce((a, b) => a + b, 0);
+        assert.equal(rolled, record.lineFirings.strike);
+        assert.ok(Object.keys(degrees).every(k =>
+            ["criticalSuccess", "success", "failure", "criticalFailure"].includes(k)), Object.keys(degrees).join(","));
+    });
+
+    test("a pinned line reports the degree it was pinned to, so both paths read the same", () => {
+        const pinned = { lines: [normaliseLine({
+            id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP", pin: "criticalSuccess",
+        })] };
+        const record = run({ plans: { striker: pinned, "foe-1": { lines: [] } } });
+        assert.deepEqual(Object.keys(record.lineOutcomes.strike), ["criticalSuccess"]);
+    });
 });
 
 //--- the assumptions, which are the board ---

@@ -403,8 +403,18 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         if (t.rawHealing) rawHealingByTarget[t.id] = (rawHealingByTarget[t.id] ?? 0) + t.rawHealing;
     });
 
+    /*
+        The degree each target's roll came to. Present in the log, and the log is off in the sim's hot
+        loop, so a thousand runs had no way of counting whether the Demoralize that fired 690 times
+        actually landed. An automatic action rolls nothing and reports nothing.
+    */
+    const outcomeByTarget = {};
+    actionInfo.forEach(t => {
+        if (t.id != null && t.outcomeKey) outcomeByTarget[t.id] = t.outcomeKey;
+    });
+
     //Step 4: Format logs and collect stats for the frontend (skipped in lite mode for the sim's hot loop)
     const log = options.lite ? null : logFormatter(actionInfo, diceMode);
     const actionStats = options.lite ? null : collectStats(actionInfo, diceMode, adjustedTargetCharacters, adjustedActiveActor, damageRng);
-    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, rawHealingByTarget };
+    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, rawHealingByTarget, outcomeByTarget };
 };
