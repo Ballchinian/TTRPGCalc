@@ -577,11 +577,32 @@ Worth keeping, not worth designing around.
 | Finding | Change |
 | --- | --- |
 | Actor-addressed streams hand two arms of a class comparison different dice: 11% of noise cancelled, against 32% addressed by slot | D3, rewritten |
-| Pairing is worth much more to an ablation (68% cancelled) than to a class comparison (26 to 32%) | Section 8's "almost nothing left in it" is true of ablations only, and the comparison readout must not promise the tighter interval |
+| Pairing is worth much more to an ablation (70% cancelled) than to a class comparison (27 to 30%) | Section 8's "almost nothing left in it" is true of ablations only, and the comparison readout must not promise the tighter interval |
 | A `once` line reads in the line table as never passed over, so a plan looks like it was never offered the action it deliberately held back | The line table needs a third column, `already spent`, beside illegal and guard failed |
 | A finisher plan cannot be written: nothing in the clause list tests the action economy, and spending panache on the first action of a turn throws the other two away | Add `actionsLeftAtMost` to the clause list |
 | The finisher trait ends the turn, and no field on the Line or the action can say so | The action registry declares it; the plan does not, because it is a rule and not a choice |
 | Damage taken is censored at the creature's maximum hit points | It is reported beside the win frequency, never alone |
+
+### Re-measured after phase 1
+
+The probe was rewired onto the real streams once phase 1 threaded them, which is worth recording for two
+reasons.
+
+**It is the completeness check on the threading.** The probe originally swapped `Math.random` out from
+under the resolver, because there was nothing to pass in. It now hands `options.rng` and `options.newId`
+over the way the engine will, swaps nothing, and still reproduces byte for byte. A single draw left
+reaching for the global would break that, so the threading is provably complete rather than complete as
+far as anyone looked.
+
+**It settles what pairing is worth.** The probe's first pass addressed streams by action index, which is
+cruder than the purpose split D4 specifies, so the low cancellation on a class comparison could have been
+the probe's fault. It was not. On the real purpose-split streams: **70% cancelled on the ablation, 27 to
+30% on the class comparison**, against 68% and 26 to 32% before. The ceiling is real. Two arms that take
+different actions in different numbers can only share so much, and no addressing scheme fixes that.
+
+The answers themselves moved by less than their intervals (fear +0.09 against +0.11, the class gap -11.5
+against -11.8), which is the reassuring half: the conclusions do not depend on the dice scheme that
+produced them.
 
 ### The finding that is not about plan mode
 

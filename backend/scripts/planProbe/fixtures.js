@@ -14,7 +14,7 @@
 const HERO_TEMPLATE = {
     side: "hero",
     //Both heroes stand in the same slot, which is what a class comparison holds still (planMode 8)
-    slot: "striker",
+    slotId: "striker",
     level: 4,
     effects: [],
     immunities: [],
@@ -72,7 +72,7 @@ export const moderateFoe = () => ({
     id: "foe-1",
     sourceID: "src-foe-1",
     side: "foe",
-    slot: "foe-1",
+    slotId: "foe-1",
     name: "Moderate level 4 creature",
     level: 4,
     classOption: null,

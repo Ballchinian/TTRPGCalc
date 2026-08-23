@@ -22,7 +22,8 @@ import {
 } from "../../modules/classFeatures/classFeatureResolution.js";
 import { getStrikeRider, weaponMatchesFilter, actorHasFeatureAction } from "../../data/classFeatures.js";
 import { WEAPONS } from "./fixtures.js";
-import { withStream, drawAt } from "./rng.js";
+import { roundStreams, slotOf, PURPOSES } from "../../modules/encounter/rng.js";
+import { idFactory, runPrefix } from "../../modules/encounter/ids.js";
 
 const BASE_ACTIONS = 3;
 //Off-guard's penalty, which is what flanking buys (see manageOffGuard on the frontend)
@@ -40,7 +41,7 @@ const traitSpendKey = (trait) => `trait:${trait}`;
     rather than the creature so a swashbuckler and a fighter standing in the same slot roll the same
     dice on the same swing.
 */
-const purposeOf = (line) => (line.action.type === "weapon" ? "attack" : "skill");
+
 
 const isOut = (c) => (c.stats.currentHealth ?? 0) <= 0;
 const actionsLeft = (c) => c.actionsRemaining.filter(Boolean).length;
@@ -58,7 +59,7 @@ function resolveTargets(line, state, actor) {
             return enemies.length ? [enemies.reduce((low, c) => c.stats.currentHealth < low.stats.currentHealth ? c : low)] : [];
         case "randomEnemy": {
             if (!enemies.length) return [];
-            const roll = drawAt(`${state.address}|${state.round}|${actor.slot}|targetPick`);
+            const roll = state.rng.for(slotOf(actor), PURPOSES.TARGET_PICK).next();
             return [enemies[Math.floor(roll * enemies.length)]];
         }
         case "allEnemies":
@@ -192,19 +193,28 @@ function takeAction(state, actor, line, legality, record) {
         targets.forEach(t => { defensiveBonuses[t.sourceID] = { ac: { circumstance: -FLANK_AC_PENALTY } }; });
     }
 
-    const purpose = purposeOf(line);
-    const key = `${actor.slot}|${purpose}`;
-    const nth = (state.draws[key] = (state.draws[key] ?? 0) + 1);
-    const address = `${state.address}|${state.round}|${actor.slot}|${purpose}|${nth}`;
-    const result = withStream(address, () => resolveActionHelper(
+    /*
+        No Math.random swap any more: phase 1 threaded the streams into the resolver, so the probe
+        hands them over the way the real engine will. That the run still reproduces is the check that
+        the threading missed nothing.
+    */
+    const result = resolveActionHelper(
         structuredClone(actor),
         targets.map(t => structuredClone(t)),
         built,
         "luck",
         {},
         defensiveBonuses,
-        { lite: true, round: state.round, actionName: line.action.name },
-    ));
+        {
+            lite: true,
+            round: state.round,
+            actionName: line.action.name,
+            rng: state.rng,
+            newId: idFactory(runPrefix({
+                runIndex: state.runIndex, round: state.round, actorId: actor.id, actionIndex: state.actionIndex,
+            })),
+        },
+    );
     state.resolves += 1;
 
     const updatedActor = result.updatedActiveActor;
@@ -275,7 +285,7 @@ function writeBack(state, updated) {
 
 function startTurn(state, actor) {
     const chance = state.assumptions.flanking?.[actor.id] ?? 0;
-    const flank = chance > 0 && drawAt(`${state.address}|${state.round}|${actor.slot}|assumption`) < chance;
+    const flank = chance > 0 && state.rng.for(slotOf(actor), PURPOSES.ASSUMPTION).next() < chance;
     state.combatants = state.combatants.map(c => c.id === actor.id
         ? { ...c, _hasFlank: flank, _firedThisTurn: new Set() }
         : c);
@@ -309,8 +319,8 @@ function endRound(state) {
             .filter(e => e.duration?.type !== "rounds" || (e.duration.remaining ?? 0) > 0)
             .filter(e => e.duration?.type !== "endOfRound"),
     }));
-    state.draws = {};
     state.round += 1;
+    state.rng = roundStreams(state.seed, state.runIndex, state.round);
 }
 
 const sideIsOut = (state, side) => state.combatants.filter(c => c.side === side).every(isOut);
@@ -321,11 +331,13 @@ const isOver = (state) => sideIsOut(state, "hero") || sideIsOut(state, "foe");
 export function runOnce({ combatants, plans, assumptions, seed, runIndex, roundCap }) {
     const state = {
         round: 1,
-        //Per-round draw counters, keyed by slot and purpose, reset by endRound
-        draws: {},
+        actionIndex: 0,
         resolves: 0,
         assumptions,
-        address: `${seed}|${runIndex}`,
+        seed,
+        runIndex,
+        //Rebuilt every round, so a divergence cannot reach across a round boundary
+        rng: roundStreams(seed, runIndex, 1),
         combatants: combatants.map(c => ({
             ...c,
             actionsRemaining: Array(BASE_ACTIONS).fill(true),
@@ -368,6 +380,7 @@ export function runOnce({ combatants, plans, assumptions, seed, runIndex, roundC
                 actor._firedThisTurn.add(picked.line.id);
                 actor._firedThisEncounter.add(picked.line.id);
 
+                state.actionIndex = spent;
                 takeAction(state, actor, picked.line, picked.legality, record);
                 spent += 1;
 

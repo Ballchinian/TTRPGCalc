@@ -12,7 +12,6 @@
     Run from backend/. No database, no server, no store.
 */
 
-import { installSeededRandom, restoreRandom } from "./rng.js";
 import {
     swashbuckler, fighter, moderateFoe,
     SWASH_PLAN, FIGHTER_PLAN, FIGHTER_FEAR_PLAN, FIGHTER_FEAR_SPAM_PLAN, FOE_PLAN, withoutLine,
@@ -51,10 +50,9 @@ const heroTaken = (rs) => rs.map(r => r.heroDamageTaken);
 const foeTaken = (rs) => rs.map(r => r.foeDamageTaken);
 const won = (r) => r.outcome === "heroesWin";
 
-installSeededRandom();
 const startedAt = Date.now();
 
-try {
+{
     console.log(heading("Premises"));
     console.log(`  seed ${seed}, ${runs} runs, round cap ${cap}, out of the fight at 0 hit points`);
     console.log("  level 4 hero against one moderate level 4 creature, fixed initiative, hero first");
@@ -176,6 +174,4 @@ try {
     console.log(`  an unmodelled rule flips the sign of the fear answer: ${Math.sign(spamRounds.mean) !== Math.sign(fearRounds.mean) ? "FIRED" : "no"}`);
     console.log(`  ...but it does change its size by ${(spamRounds.mean / fearRounds.mean).toFixed(1)}x, which the premises block has to name`);
     console.log("");
-} finally {
-    restoreRandom();
 }
