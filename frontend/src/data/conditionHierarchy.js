@@ -1,16 +1,9 @@
-//PF2e condition priority: keys cover (supersede) the listed conditions
-//e.g. restrained overrides grabbed and immobilized; blinded overrides dazzled
-export const CONDITION_COVERS = {
-    restrained: ["grabbed", "immobilized"],
-    grabbed: ["immobilized"],
-    blinded: ["dazzled"],
-};
+/*
+    PF2e condition priority, re-exported from the resolver's copy: restrained covers grabbed and
+    immobilized, blinded covers dazzled.
 
-//True if a more-severe condition already makes `name` redundant
-export const isCoveredByHigher = (name, effects) =>
-    Object.entries(CONDITION_COVERS).some(
-        ([superior, covered]) => covered.includes(name) && effects.some(e => e.slug === superior)
-    );
-
-//Names of conditions superseded (and removed) when `name` is applied
-export const supersededBy = name => CONDITION_COVERS[name] ?? [];
+    This was defined twice, here and in the resolver, with neither file mentioning the other. They
+    agreed because they were three lines of data each, not because anything checked, and the resolver's
+    copy is the one that decides what actually lands.
+*/
+export { CONDITION_COVERS, isCoveredByHigher, supersededBy } from "../../../backend/modules/resolveActionHelper/actionResolution.js";

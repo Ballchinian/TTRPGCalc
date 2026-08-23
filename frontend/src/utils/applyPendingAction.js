@@ -1,45 +1,16 @@
 import { useBattleStore } from '../store/battleStore';
 import { useRecapStore } from '../store/recapStore';
 import { useRewindStore } from '../store/rewindStore';
-import { useGameDataStore } from '../store/gameDataStore';
-import { manageOffGuardFrontend } from '../components/utility/manageOffGuard';
+/*
+    What a resolved action does to a character, from the server's copy. It moved so a pinned line
+    could be applied inside the plan mode loop, where there is no store to write through: the choose
+    branch below is the path a pin takes, and it is the one carrying the condition hierarchy.
+*/
+import {
+    applyEffectsToChar as engineApplyEffects, commitResolved,
+} from '../../../backend/modules/encounter/commit.js';
 import { buildRecapEntry } from './buildRecapEntry';
-import { isCoveredByHigher, supersededBy } from '../data/conditionHierarchy';
 import { queueCritSpecPrompts } from './critSpecPrompts';
-import { applyDamageToPools } from './hpPools';
-import { buildConditionSource, resolveConditionSource } from './conditionSource';
-
-//Provenance stamp for conditions applied on this side of the wire (choose mode resolves locally)
-function provenanceFrom(recapContext) {
-    if (!recapContext) return {};
-    return {
-        actor: { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
-        round: recapContext.round ?? null,
-        actionName: recapContext.actionName ?? null,
-    };
-}
-
-//Durations that run out on the applier's turn, so they need to know whose turn that is
-const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
-
-//Stamps round/actor context onto turn-relative durations the backend can't fill in
-function hydrateDuration(duration, recapContext) {
-    //The actor-clock ones track the applying actor; startOfTargetTurn only needs the round it was applied
-    if (ACTOR_CLOCK_DURATIONS.has(duration?.type) && !duration.actorId) {
-        return recapContext
-            ? { type: duration.type, actorId: recapContext.actorId, actorName: recapContext.actorName, appliedRound: recapContext.round }
-            : duration;
-    }
-    if (duration?.type === "startOfTargetTurn" && duration.appliedRound == null) {
-        return recapContext ? { type: "startOfTargetTurn", appliedRound: recapContext.round } : duration;
-    }
-    return duration ?? { type: "manual" };
-}
-
-//Hydrates every turn-relative duration in an effects array
-function hydrateEffects(effects, recapContext) {
-    return effects.map(e => e.duration ? { ...e, duration: hydrateDuration(e.duration, recapContext) } : e);
-}
 
 //The outcomes that count as landing a Strike, mirroring the resolver's own list
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
@@ -88,29 +59,15 @@ export function applyPendingAction(applyKey = null, targetId = null) {
 
         //Luck/avg: backend already resolved everything, apply updated targets directly
         //Also hydrate endOfNextTurn conditions, backend doesn't know actorId or round
-        const { offGuardActions } = useGameDataStore.getState();
         pendingAction.updatedTargets.forEach(updated => {
-            updateCharacterInList(updated.side, updated.id, c => {
-                let merged = {
-                    ...c,
-                    ...updated,
-                    stats: pendingAction.ignoreHP
-                        ? { ...updated.stats, currentHealth: c.stats.currentHealth }
-                        : updated.stats,
-                    actionsRemaining: c.actionsRemaining,
-                };
-                merged.effects = hydrateEffects(merged.effects || [], recapContext);
-                //Sync off-guard for conditions added or removed by the backend result
-                const prevNames = new Set((c.effects || []).map(e => e.slug));
-                const newNames = new Set(merged.effects.map(e => e.slug));
-                offGuardActions.forEach(condName => {
-                    const was = prevNames.has(condName);
-                    const is  = newNames.has(condName);
-                    if (!was && is)  merged = manageOffGuardFrontend(merged, condName, "add");
-                    if (was  && !is) merged = manageOffGuardFrontend(merged, condName, "remove");
-                });
-                return merged;
-            });
+            updateCharacterInList(updated.side, updated.id, c => ({
+                //The engine hydrates the turn-relative durations and resyncs the off-guard ledger
+                ...commitResolved(c, updated, recapContext),
+                stats: pendingAction.ignoreHP
+                    ? { ...updated.stats, currentHealth: c.stats.currentHealth }
+                    : updated.stats,
+                actionsRemaining: c.actionsRemaining,
+            }));
         });
 
         //When ignoreHP=true, backend HP is capped by floor/ceiling but we want uncapped totals in the recap.
@@ -282,113 +239,10 @@ function computeTheoreticalHP(char, effects) {
     return hp;
 }
 
-//Fields an action pins to the condition it applies, mirroring the resolver's own list
-const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
-
-//What a one-sided condition is aimed at, and anything the action pinned to it. Mirrors
-//conditionResolution: `against: "opponent"` is filled in with the creature on the other side.
-function conditionExtras(effect, opponentId) {
-    const extras = {};
-    if (effect.against === "opponent" && opponentId) extras.against = [opponentId];
-    for (const key of CONDITION_PASSTHROUGH) if (effect[key] != null) extras[key] = effect[key];
-    return extras;
-}
-
-//Applies a list of pre-resolved effects to a character and returns the updated character.
-//opponentId is the creature on the other side of the action, for one-sided conditions.
-export function applyEffectsToChar(char, effects, recapContext, ignoreHP = false, opponentId = null) {
-    const { offGuardActions } = useGameDataStore.getState();
-    const provenance = provenanceFrom(recapContext);
-    let updated = { ...char, stats: { ...char.stats }, effects: [...(char.effects || [])] };
-
-    effects.forEach(effect => {
-        if (effect.type === "damage") {
-            if (ignoreHP) return;
-            //Persistent damage has no immediate HP loss (backend sets resolvedValue:0; condition handles it)
-            if (effect.category === "persistent" || effect.resolvedValue === 0) return;
-            if (effect.resolvedValue !== undefined) {
-                //Temp HP absorbs before real HP
-                updated = { ...updated, stats: { ...updated.stats, ...applyDamageToPools(updated.stats, effect.resolvedValue) } };
-            } else {
-                console.warn("applyEffectsToChar: damage effect missing resolvedValue", effect);
-            }
-
-        } else if (effect.type === "healing") {
-            if (ignoreHP) return;
-            if (effect.resolvedValue !== undefined) {
-                //Fall back to currentHealth (no-op) rather than Infinity to prevent HP becoming unbounded
-                const maxHealth = updated.stats.maxHealth ?? updated.stats.currentHealth ?? 0;
-                updated = { ...updated, stats: { ...updated.stats, currentHealth: Math.min(maxHealth, updated.stats.currentHealth + effect.resolvedValue) } };
-            } else {
-                console.warn("applyEffectsToChar: healing effect missing resolvedValue", effect);
-            }
-
-        } else if (effect.type === "tempHP") {
-            //Temp HP (e.g. Rage) doesn't stack - keep the higher pool
-            updated = { ...updated, stats: { ...updated.stats, tempHP: Math.max(updated.stats.tempHP ?? 0, Math.max(0, effect.value ?? 0)) } };
-
-        } else if (effect.type === "addCondition") {
-            const condName = effect.condition.toLowerCase();
-            //Persistent damage conditions: immunity blocks application; damageType stored for the turn-end tick
-            if (condName.startsWith("persistent ") && effect.damageType) {
-                const type = effect.damageType.toLowerCase();
-                if ((updated.immunities ?? []).some(i => i.toLowerCase() === type)) return;
-                const duration = hydrateDuration(effect.duration, recapContext);
-                const existing = updated.effects.find(e => e.slug === condName);
-                if (existing) {
-                    //PF2e: same damage type doesn't stack - keep the higher amount
-                    const newValue = Math.max(existing.value, effect.adjustBy ?? 1);
-                    if (newValue > existing.value) {
-                        const source = resolveConditionSource(existing, effect.adjustBy ?? 1, condName, provenance);
-                        updated.effects = updated.effects.map(e =>
-                            e.slug === condName ? { ...e, value: newValue, duration, source } : e
-                        );
-                    }
-                } else {
-                    updated.effects = [...updated.effects, {
-                        slug: condName, value: effect.adjustBy || 1,
-                        damageType: type, duration,
-                        source: buildConditionSource(condName, provenance),
-                        ...conditionExtras(effect, opponentId),
-                    }];
-                }
-                return;
-            }
-            //Skip if a more severe condition already makes this one redundant (e.g. grabbed when restrained is present)
-            if (isCoveredByHigher(condName, updated.effects)) return;
-            const duration = hydrateDuration(effect.duration, recapContext);
-            const existing = updated.effects.find(e => e.slug === condName);
-            if (existing) {
-                //Apply highest level; always refresh duration (PF2e: reapplication refreshes duration)
-                const newValue = Math.max(existing.value, effect.adjustBy ?? 1);
-                const source = resolveConditionSource(existing, effect.adjustBy ?? 1, condName, provenance);
-                updated.effects = updated.effects.map(e =>
-                    e.slug === condName ? { ...e, value: newValue, duration, source } : e
-                );
-            } else {
-                //Remove less-severe conditions this one supersedes (e.g. remove grabbed when applying restrained)
-                const toRemove = new Set(supersededBy(condName));
-                if (toRemove.size) updated.effects = updated.effects.filter(e => !toRemove.has(e.slug));
-                updated.effects = [...updated.effects, {
-                    slug: condName, value: effect.adjustBy || 1, duration,
-                    source: buildConditionSource(condName, provenance),
-                    ...conditionExtras(effect, opponentId),
-                }];
-                //Sync off-guard sources when conditions that grant off-guard are applied (e.g. prone, grabbed)
-                if (offGuardActions.includes(condName)) {
-                    updated = manageOffGuardFrontend(updated, condName, "add");
-                }
-            }
-
-        } else if (effect.type === "removeCondition") {
-            const condName = effect.condition.toLowerCase();
-            updated.effects = updated.effects.filter(e => e.slug !== condName);
-            //Sync off-guard sources on removal too
-            if (offGuardActions.includes(condName)) {
-                updated = manageOffGuardFrontend(updated, condName, "remove");
-            }
-        }
-    });
-
-    return updated;
-}
+/*
+    Kept under this name and signature because critSpecPrompts and the tests call it that way. The
+    rules themselves are the engine's, so a pinned line in a loop and a chosen outcome in the
+    simulator apply a condition by exactly the same code.
+*/
+export const applyEffectsToChar = (char, effects, recapContext, ignoreHP = false, opponentId = null) =>
+    engineApplyEffects(char, effects, recapContext, { ignoreHP, opponentId });

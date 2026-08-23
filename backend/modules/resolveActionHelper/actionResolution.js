@@ -93,21 +93,21 @@ export function createDamageBudget(char) {
 }
 
 //PF2e condition hierarchy: keys cover the listed conditions (less severe and redundant)
-const CONDITION_COVERS = {
+export const CONDITION_COVERS = {
     restrained: ["grabbed", "immobilized"],
     grabbed: ["immobilized"],
     blinded: ["dazzled"],
 };
 
 //True if a more severe condition already makes `name` redundant
-function isCoveredByHigher(name, effects) {
+export function isCoveredByHigher(name, effects) {
     return Object.entries(CONDITION_COVERS).some(
         ([superior, covered]) => covered.includes(name) && effects.some(e => e.slug === superior)
     );
 }
 
 //Names of conditions superseded (and removed) when `name` is applied
-const supersededBy = name => CONDITION_COVERS[name] ?? [];
+export const supersededBy = name => CONDITION_COVERS[name] ?? [];
 
 //Conditions whose application can be blocked by a trait immunity (e.g. immunity to "fear" blocks
 //frightened). A creature immune to the condition's own slug is always blocked too.
@@ -178,7 +178,7 @@ const oneSidedAgainst = (actionInfo, provenance) =>
 
 //Fields an action pins to the condition it applies, kept verbatim so the resolver can read them
 //back off the stored effect later (Feint's off-guard, spent by the attack it was bought for).
-const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
+export const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
 const pinnedFields = (actionInfo) =>
     Object.fromEntries(CONDITION_PASSTHROUGH.filter(k => actionInfo[k] != null).map(k => [k, actionInfo[k]]));
 
