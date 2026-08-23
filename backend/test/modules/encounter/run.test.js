@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { runOnce } from "../../../modules/encounter/run.js";
+import { runOnce, runScenario } from "../../../modules/encounter/run.js";
 import { makeCatalog } from "../../../modules/encounter/catalog.js";
 import { normaliseScenario } from "../../../modules/encounter/scenario.js";
 import { normaliseLine } from "../../../modules/encounter/plan/select.js";
@@ -228,5 +228,82 @@ describe("the bonuses on a line", () => {
             plans: { striker: bonused({ weapon: { attack: { status: -10 } } }), ...passiveFoe },
         });
         assert.ok(perSwing(hobbled) < perSwing(plain), `${perSwing(hobbled)} should trail ${perSwing(plain)}`);
+    });
+});
+
+
+//--- a thousand of them ---
+
+describe("running a scenario as many times as it asked for", () => {
+    const sheet = (name, hp, ac) => ({
+        _id: `c-${name}`, characterName: name, level: 4,
+        stats: {
+            attributes: { ac, dc: 20, hp, str: 4, strHit: 14, dexHit: 12 },
+            saves: { fortitude: 11, reflex: 9, will: 8 }, perception: 10,
+        },
+        resistances: [], weaknesses: [], immunities: [], classOption: null,
+    });
+
+    const charactersById = { "c-Valeros": sheet("Valeros", 60, 21), "c-Ogre": sheet("Ogre", 50, 19) };
+    const batchScenario = (overrides = {}) => normaliseScenario({
+        name: "one on one", seed: 11, runs: 20, roundCap: 10,
+        heroes: [{ id: "striker", characterId: "c-Valeros", plan: strikePlan }],
+        foes: [{ id: "foe-1", characterId: "c-Ogre", plan: strikePlan }],
+        ...overrides,
+    });
+    const batch = (overrides = {}, options = {}) => runScenario({
+        scenario: batchScenario(overrides),
+        charactersById,
+        catalogsBySlot: { striker: catalog, "foe-1": catalog },
+        ...options,
+    });
+
+    test("every run asked for is a run that happened", () => {
+        const result = batch();
+        assert.equal(result.ran, 20);
+        assert.equal(result.asked, 20);
+        assert.deepEqual(result.failures, []);
+    });
+
+    test("the runs are not all the same fight, which is the entire point of asking for a thousand", () => {
+        const shapes = new Set(batch().records.map(r => `${r.rounds}:${r.outcome}`));
+        assert.ok(shapes.size > 1, "twenty runs of a rolled fight should not be one fight twenty times");
+    });
+
+    test("the same seed gives the same batch, so a distribution can be argued with", () => {
+        const a = batch().records.map(r => r.rounds);
+        const b = batch().records.map(r => r.rounds);
+        assert.deepEqual(b, a);
+    });
+
+    test("each run starts from full hit points rather than from the last run's leftovers", () => {
+        const result = batch();
+        //A fight that inherited a corpse would end in round 1 and never recover
+        assert.ok(result.records.every(r => r.rounds >= 1));
+        assert.ok(result.records.some(r => r.rounds > 1));
+    });
+
+    test("a run is kept whole only when someone asked to look at it", () => {
+        assert.equal(batch().kept, null);
+        assert.equal(batch().records.every(r => r.finalCombatants === undefined), true);
+        const looked = batch({}, { keepRun: 3 });
+        assert.equal(looked.kept.runIndex, 3);
+        assert.ok(looked.kept.finalCombatants.length > 0);
+    });
+
+    test("a budget hands back what finished and says how much was asked for", () => {
+        const result = batch({ runs: 500 }, { budgetMs: 0 });
+        assert.ok(result.ran < 500);
+        assert.equal(result.asked, 500);
+    });
+
+    test("a slot with nobody in it refuses the batch rather than fighting shorthanded", () => {
+        const result = runScenario({
+            scenario: batchScenario(),
+            charactersById: { "c-Valeros": sheet("Valeros", 60, 21) },
+            catalogsBySlot: { striker: catalog, "foe-1": catalog },
+        });
+        assert.deepEqual(result.missing, ["foe-1"]);
+        assert.equal(result.ran, 0);
     });
 });

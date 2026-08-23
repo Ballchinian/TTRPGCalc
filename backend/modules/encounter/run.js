@@ -16,9 +16,17 @@ import { isOut, isOver, outcomeOf, OUT_RULES } from "./outcome.js";
 import { selectLine } from "./plan/select.js";
 import { takeAction } from "./act.js";
 import { drawForTurn, canReach } from "./assumptions.js";
+import { combatantsFor } from "./combatant.js";
 
 //A run that spends more than this on one turn is looping rather than fighting
 const MAX_ACTIONS_PER_TURN = 12;
+
+/*
+    How long a batch may spend before it hands back what it has. Phase 0 measured 20,000 lite resolves
+    at 2.2 seconds, so the default 1000 runs finishes inside a couple of seconds and this is a ceiling
+    on a pathological scenario rather than a limit anyone should meet.
+*/
+const DEFAULT_BUDGET_MS = 20000;
 
 /*
     Initiative. Rolled per run off its own stream, or fixed by the scenario for anyone holding the
@@ -181,4 +189,58 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
     //Sets do not survive a JSON response, and nothing downstream reads them
     record.finalCombatants = live.map(({ _firedThisTurn, _firedThisEncounter, ...rest }) => rest);
     return record;
+}
+
+//The largest thing a record holds, and nothing in an aggregate reads it
+const withoutFinalState = ({ finalCombatants, ...rest }) => rest;
+
+/*
+    The scenario, run as many times as it asked for.
+
+    Runs are independent, which is the property everything else here leans on: a batch can stop early
+    and still mean something, because 640 runs is a smaller sample rather than a wrong one. So the
+    budget hands back what finished and says how many, instead of failing the request or quietly
+    clamping what was asked for.
+*/
+export function runScenario({
+    scenario, charactersById, catalogsBySlot, budgetMs = DEFAULT_BUDGET_MS, keepRun = null,
+}) {
+    const plansBySlot = Object.fromEntries(
+        [...(scenario.heroes ?? []), ...(scenario.foes ?? [])].map(slot => [slot.id, slot.plan ?? { lines: [] }]),
+    );
+
+    const { missing } = combatantsFor({ scenario, charactersById });
+    if (missing.length) return { records: [], kept: null, failures: [], ran: 0, asked: scenario.runs, missing, elapsedMs: 0 };
+
+    const started = Date.now();
+    const records = [];
+    const failures = [];
+    let kept = null;
+
+    for (let runIndex = 0; runIndex < scenario.runs; runIndex++) {
+        if (Date.now() - started > budgetMs) break;
+
+        /*
+            Fresh creatures per run rather than one set reset between them. A run starting from the
+            last run's leftovers is a fight nobody asked for, and it would read as a correct one.
+        */
+        const { combatants } = combatantsFor({ scenario, charactersById });
+
+        try {
+            const record = runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, runIndex });
+            //Kept whole only for the run someone asked to look at, summarised for the other 999
+            if (runIndex === keepRun) kept = record;
+            records.push(withoutFinalState(record));
+        } catch (err) {
+            //Named rather than dropped: a sample quietly missing its worst runs is a flattering lie
+            failures.push({ runIndex, message: err.message });
+        }
+    }
+
+    return {
+        records, kept, failures, missing: [],
+        ran: records.length,
+        asked: scenario.runs,
+        elapsedMs: Date.now() - started,
+    };
 }
