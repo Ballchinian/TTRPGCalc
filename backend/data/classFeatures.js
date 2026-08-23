@@ -262,6 +262,9 @@ export const CLASS_FEATURES = {
 //Focus points the feature comes with, used to seed a new character's pool
 export const featureFocusPoints = (featureId) => CLASS_FEATURES[featureId]?.focusPoints ?? 0;
 
+//The per-character numbers a feature needs typed in, which the character sheet renders as fields
+export const getFeatureConfigFields = (featureId) => CLASS_FEATURES[featureId]?.configFields ?? [];
+
 const featureOf = (classOption) => (classOption?.feature ? CLASS_FEATURES[classOption.feature] : null);
 
 //Bravado actions for the character's chosen feature + style
