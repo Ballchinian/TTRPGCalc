@@ -735,7 +735,58 @@ expiry scan inside it was ever engine, and only that moved.
 
 ---
 
-## 12. Decisions I have assumed, and would rather you confirmed
+## 12. Phase 4 so far: the plan is an object
+
+Two of phase 4's four pieces are in. The Line shape, the language that reads it and the validation that
+refuses it (`plan/clauses.js`, `plan/targeting.js`, `plan/select.js`, `catalog.js`), and storage
+(`scenario.js`, `planScenarioModel.js`, five routes). 54 tests. The recorder and replay-diff are not
+started.
+
+### What the probe's findings became
+
+`actionsLeftAtMost` is in the clause list, because phase 0 could not write its own finisher plan
+without it and neither can anyone else: spending panache on the first action of a turn throws the other
+two away. The `spent` bucket is in the line table's vocabulary alongside illegal and guard-failed, so a
+`once` line no longer reads as never having been offered anything.
+
+Two clauses were added past what either document called for, both because writing plans against the
+language exposed the gap. `lowestHPFraction` targeting, because "lowest hit points" picks the wrong
+creature when a big one and a small one are both hurt, and finishing something off is the whole reason
+the rule exists. And `hpFractionBelow` over an absolute threshold, so one line works for a boss and a
+minion.
+
+### Two rules that came out of writing it
+
+**A line missing an answer is refused and named, never defaulted.** planMode called for this and it is
+now a `PASSED_OVER.UNANSWERED` bucket, which means it shows up in the readout rather than in a log
+nobody reads. Defaulting is exactly how a plan comes to mean something the author did not write, and
+the failure is invisible: a wrong distribution looks precisely like a right one.
+
+**A stale answer that would change nothing is not a refusal.** This one was not in either document and
+the tests forced it. A line saying "Strike, plainly" carries `strikeRider: "normal"`, and when the class
+has no rider or the condition for it is gone, no choice is on offer at all. Refusing the line there
+would make every plain Strike in a swashbuckler's plan illegal the moment panache dropped, which is
+absurd. Ignoring the answer entirely would be worse in the other direction: a Finisher silently
+resolving as an ordinary Strike is the substitution the whole design exists to prevent. So the rule is
+whether the answer *would have changed anything*: an option carrying damage, an action cost or a MAP
+cost is refused when it is unavailable, and one carrying none of them is let through.
+
+The same pass found that `answers` stored an option id while `legalityOf` expected the request body's
+`{ optionId }`, which is the sort of thing that only shows up when a second caller arrives. Both shapes
+are read now, and the comment says which is which and why.
+
+### The validator is a feature, not a guard
+
+`planProblems` and `scenarioProblems` return the whole list rather than the first failure, because an
+author fixing one problem at a time is an author making four round trips. One of the things they report
+is not an error at all: a guard on the last line of a list means some turns will end with actions
+unspent, which is occasionally meant and almost always someone forgetting the plain Strike at the
+bottom. Saying so beats letting it show up as a turn that did nothing in 1000 runs.
+
+
+---
+
+## 13. Decisions I have assumed, and would rather you confirmed
 
 1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
