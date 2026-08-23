@@ -43,7 +43,7 @@ function withUnseenOffGuard(targetCharacter, actor, newId = null) {
 }
 
 /*
-    options.lite (used by the Rotation Lab's Monte-Carlo loop) skips the per-call log + stats
+    options.lite (used by plan mode's loop) skips the per-call log + stats
     collection, which the simulator doesn't need - it reads damage from the returned HP deltas.
     Keeps the HP/condition mutations intact so a scripted sequence still resolves correctly.
 
@@ -394,7 +394,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     }
 
     //Uncapped damage/healing dealt per target (sum of resistance-adjusted _rawDamage / _rawHealing,
-    //ignoring remaining HP) - lets the Rotation Lab report true output and net-of-healing totals.
+    //ignoring remaining HP) - lets plan mode report true output and net-of-healing totals.
     const rawDamageByTarget = {};
     const rawHealingByTarget = {};
     actionInfo.forEach(t => {
