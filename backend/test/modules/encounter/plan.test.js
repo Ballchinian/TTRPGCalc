@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { selectLine, planProblems, normaliseLine } from "../../../modules/encounter/plan/select.js";
+import { selectLine, planProblems, normaliseLine, lineKey } from "../../../modules/encounter/plan/select.js";
 import { clauseHolds, guardHolds, clauseProblem } from "../../../modules/encounter/plan/clauses.js";
 import { resolveTargets, targetingProblem } from "../../../modules/encounter/plan/targeting.js";
 import { makeCatalog } from "../../../modules/encounter/catalog.js";
@@ -50,6 +50,9 @@ const demoralize = (id, extra = {}) => normaliseLine({
 
 const pick = (lines, actor, combatants, passedOver) =>
     selectLine({ plan: { lines }, state: stateOf(combatants), actor, catalog, passedOver });
+
+//A row in the line table is addressed by the slot that read the list as well as by the line
+const key = (lineId) => lineKey("striker", lineId);
 
 //--- the read itself ---
 
@@ -118,7 +121,7 @@ describe("the once flag", () => {
         const actor = swash({ _firedThisTurn: new Set(["once"]) });
         const passedOver = {};
         pick([demoralize("once", { once: "perTurn" }), line("plain", { answers: { strikeRider: "normal" } })], actor, [actor, goblin()], passedOver);
-        assert.deepEqual(passedOver.once, { spent: 1, illegal: 0, guardFailed: 0, unanswered: 0 });
+        assert.deepEqual(passedOver[key("once")], { spent: 1, illegal: 0, guardFailed: 0, unanswered: 0 });
     });
 });
 
@@ -130,7 +133,7 @@ describe("an unanswered question holds the line back", () => {
         const passedOver = {};
         const chosen = pick([line("nothing-said"), line("plain", { answers: { strikeRider: "normal" } })], actor, [actor, goblin()], passedOver);
         assert.equal(chosen.line.id, "plain");
-        assert.equal(passedOver["nothing-said"].unanswered, 1);
+        assert.equal(passedOver[key("nothing-said")].unanswered, 1);
     });
 
     test("the same line with the answer on it fires", () => {
@@ -155,8 +158,8 @@ test("the sink records why each line above the one that fired did not", () => {
     ];
     pick(lines, actor, [actor, goblin()], passedOver);
     //No panache: the rider is not on offer at all, so it is illegal rather than guarded out
-    assert.equal(passedOver.finisher.illegal, 1);
-    assert.equal(passedOver.plain, undefined, "the line that fired is not passed over");
+    assert.equal(passedOver[key("finisher")].illegal, 1);
+    assert.equal(passedOver[key("plain")], undefined, "the line that fired is not passed over");
 });
 
 //--- clauses ---

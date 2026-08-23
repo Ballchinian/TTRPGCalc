@@ -13,6 +13,7 @@
 */
 
 import { legalityOf } from "../legality.js";
+import { slotOf } from "../rng.js";
 import { unansweredFor } from "../questions.js";
 import { guardHolds, clauseProblem } from "./clauses.js";
 import { resolveTargets, targetingProblem } from "./targeting.js";
@@ -26,13 +27,20 @@ export const PASSED_OVER = Object.freeze({
 });
 
 /*
+    A line is addressed by the slot reading it as well as by its own id. Ids are unique inside one plan
+    and nowhere else, and the recorder names them after the action, so two slots both carrying a rapier
+    both call it "rapier" and a single-keyed table would report one row that is the sum of two creatures.
+*/
+export const lineKey = (slotId, lineId) => `${slotId}:${lineId}`;
+
+/*
     Counts one reason a line did not fire. Written only on a refusal, so the sink means what its name
     says: a line that fires leaves no row here, and the readout gets its full list of lines from the
     plan rather than from this.
 */
-const bump = (record, lineId, reason) => {
+const bump = (record, key, reason) => {
     if (!record) return;
-    const bucket = (record[lineId] ??= { spent: 0, illegal: 0, guardFailed: 0, unanswered: 0 });
+    const bucket = (record[key] ??= { spent: 0, illegal: 0, guardFailed: 0, unanswered: 0 });
     bucket[reason] += 1;
 };
 
@@ -64,8 +72,10 @@ const nonNumericBonuses = (bonuses, path = "bonuses") => {
     like it was never offered the action it deliberately held back.
 */
 export function selectLine({ plan, state, actor, catalog, passedOver = null }) {
+    const slotId = slotOf(actor);
     for (const line of plan?.lines ?? []) {
-        if (isSpent(line, actor)) { bump(passedOver, line.id, PASSED_OVER.SPENT); continue; }
+        const key = lineKey(slotId, line.id);
+        if (isSpent(line, actor)) { bump(passedOver, key, PASSED_OVER.SPENT); continue; }
 
         const targets = resolveTargets(line.targeting, { state, actor });
         const module = catalog.lookup(line.action.name, line.action.type, actor.classOption);
@@ -77,7 +87,7 @@ export function selectLine({ plan, state, actor, catalog, passedOver = null }) {
             module: line.action.type === "weapon" ? null : module,
             targets,
         });
-        if (!verdict.ok) { bump(passedOver, line.id, PASSED_OVER.ILLEGAL); continue; }
+        if (!verdict.ok) { bump(passedOver, key, PASSED_OVER.ILLEGAL); continue; }
 
         /*
             A line missing an answer is refused rather than defaulted, and named. Defaulting is exactly
@@ -85,14 +95,14 @@ export function selectLine({ plan, state, actor, catalog, passedOver = null }) {
             precisely like a right one.
         */
         const missing = module ? unansweredFor(module, actor, line.answers ?? {}) : [];
-        if (missing.length > 0) { bump(passedOver, line.id, PASSED_OVER.UNANSWERED); continue; }
+        if (missing.length > 0) { bump(passedOver, key, PASSED_OVER.UNANSWERED); continue; }
 
         if (!guardHolds(line.when, { state, actor, targets })) {
-            bump(passedOver, line.id, PASSED_OVER.GUARD_FAILED);
+            bump(passedOver, key, PASSED_OVER.GUARD_FAILED);
             continue;
         }
 
-        return { line, legality: verdict, targets, module };
+        return { line, key, legality: verdict, targets, module };
     }
     return null;
 }

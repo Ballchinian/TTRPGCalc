@@ -145,7 +145,7 @@ describe("the same seed is the same fight", () => {
 describe("what the run records about the plan", () => {
     test("every firing is counted against the line that fired", () => {
         const record = run();
-        assert.ok(record.lineFirings.strike > 0);
+        assert.ok(record.lineFirings["striker:strike"] > 0);
     });
 
     test("a line passed over is counted under why", () => {
@@ -154,8 +154,8 @@ describe("what the run records about the plan", () => {
             normaliseLine({ id: "always", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP" }),
         ] };
         const record = run({ plans: { striker: guarded, "foe-1": strikePlan } });
-        assert.ok(record.passedOver.never.guardFailed > 0);
-        assert.ok(record.lineFirings.always > 0);
+        assert.ok(record.passedOver["striker:never"].guardFailed > 0);
+        assert.ok(record.lineFirings["striker:always"] > 0);
     });
 
     test("the conditions that landed are traceable to who applied them and with what", () => {
@@ -201,12 +201,24 @@ describe("what the run records about the plan", () => {
     */
     test("what each line's rolls came to is counted beside how often it fired", () => {
         const record = run();
-        const degrees = record.lineOutcomes.strike;
+        const degrees = record.lineOutcomes["striker:strike"];
         assert.ok(degrees, "a line that rolled should have its degrees counted");
         const rolled = Object.values(degrees).reduce((a, b) => a + b, 0);
-        assert.equal(rolled, record.lineFirings.strike);
+        assert.equal(rolled, record.lineFirings["striker:strike"]);
         assert.ok(Object.keys(degrees).every(k =>
             ["criticalSuccess", "success", "failure", "criticalFailure"].includes(k)), Object.keys(degrees).join(","));
+    });
+
+    /*
+        The recorder names a line after its action, so two slots both carrying a rapier both call it
+        "rapier". Keyed by the line alone, the readout would report one row that is the sum of two
+        creatures, and it would look exactly like one creature swinging twice as often.
+    */
+    test("two slots with the same line id keep their own rows", () => {
+        const record = run();
+        assert.ok(record.lineFirings["striker:strike"] > 0);
+        assert.ok(record.lineFirings["foe-1:strike"] > 0);
+        assert.notEqual(record.lineFirings["striker:strike"], undefined);
     });
 
     test("a pinned line reports the degree it was pinned to, so both paths read the same", () => {
@@ -214,7 +226,7 @@ describe("what the run records about the plan", () => {
             id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP", pin: "criticalSuccess",
         })] };
         const record = run({ plans: { striker: pinned, "foe-1": { lines: [] } } });
-        assert.deepEqual(Object.keys(record.lineOutcomes.strike), ["criticalSuccess"]);
+        assert.deepEqual(Object.keys(record.lineOutcomes["striker:strike"]), ["criticalSuccess"]);
     });
 });
 
@@ -230,7 +242,7 @@ describe("the declared assumptions", () => {
             attacker's total at what the target had, so both arms report the same capped damage.
         */
         assert.ok(with100.rounds < without.rounds, "flanking should end the fight sooner");
-        assert.ok(with100.lineFirings.strike < without.lineFirings.strike, "and take fewer swings to do it");
+        assert.ok(with100.lineFirings["striker:strike"] < without.lineFirings["striker:strike"], "and take fewer swings to do it");
     });
 
     test("damage dealt is reported uncapped as well as capped, so overkill does not hide a build", () => {
@@ -259,7 +271,7 @@ describe("the declared assumptions", () => {
 
     test("a melee line whose target is out of reach falls to the next line down", () => {
         const record = run({ scenario: scenarioOf({ assumptions: { inReach: { striker: 0 } } }) });
-        assert.ok((record.passedOver.strike?.illegal ?? 0) > 0);
+        assert.ok((record.passedOver["striker:strike"]?.illegal ?? 0) > 0);
     });
 });
 
@@ -276,7 +288,7 @@ describe("the bonuses on a line", () => {
         fewer times and its uncapped total can come out lower than the plain arm's while every one of
         its swings hit harder.
     */
-    const perSwing = (record) => (record.rawDamageByActor.h1 ?? 0) / (record.lineFirings.strike ?? 1);
+    const perSwing = (record) => (record.rawDamageByActor.h1 ?? 0) / (record.lineFirings["striker:strike"] ?? 1);
     const passiveFoe = { "foe-1": { lines: [] } };
 
     test("reach the resolver, so a line carrying one hits harder than the same line without", () => {
@@ -285,7 +297,7 @@ describe("the bonuses on a line", () => {
             plans: { striker: bonused({ weapon: { attack: { status: 4 }, damage: { status: 6 } } }), ...passiveFoe },
         });
         assert.ok(perSwing(buffed) > perSwing(plain), `${perSwing(buffed)} should beat ${perSwing(plain)}`);
-        assert.ok(buffed.lineFirings.strike < plain.lineFirings.strike, "and take fewer swings to finish");
+        assert.ok(buffed.lineFirings["striker:strike"] < plain.lineFirings["striker:strike"], "and take fewer swings to finish");
     });
 
     test("a penalty is read the same way, so the two are one field rather than two", () => {

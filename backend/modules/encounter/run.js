@@ -74,6 +74,7 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
         //Uncapped: how hard the build actually hits, which overkill would otherwise hide
         rawDamageByActor: {},
         damageTakenByActor: {},
+        //Keyed by slot and line together (see plan/select.js lineKey): a bare line id is not unique
         lineFirings: {},
         //Per line, how many of its rolls came to each degree: whether it fired and whether it landed
         lineOutcomes: {},
@@ -131,7 +132,7 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                     Through never paid when there was no board at all.
                 */
                 if (!canReach(turnDraw.drawn, chosen.module)) {
-                    (record.passedOver[chosen.line.id] ??= { spent: 0, illegal: 0, guardFailed: 0, unanswered: 0 }).illegal += 1;
+                    (record.passedOver[chosen.key] ??= { spent: 0, illegal: 0, guardFailed: 0, unanswered: 0 }).illegal += 1;
                     break;
                 }
 
@@ -142,7 +143,7 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                 if (!taken.took) break;
 
                 live = taken.combatants;
-                record.lineFirings[chosen.line.id] = (record.lineFirings[chosen.line.id] ?? 0) + 1;
+                record.lineFirings[chosen.key] = (record.lineFirings[chosen.key] ?? 0) + 1;
 
                 for (const event of taken.events) {
                     for (const [targetId, dealt] of Object.entries(event.damage)) {
@@ -157,10 +158,10 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                         if (put > 0) record.rawDamageByActor[actorId] = (record.rawDamageByActor[actorId] ?? 0) + put;
                     }
                     for (const landing of event.landed ?? []) {
-                        record.conditionLandings.push({ ...landing, lineId: chosen.line.id, round });
+                        record.conditionLandings.push({ ...landing, slotId: slotOf(actor), lineId: chosen.line.id, round });
                     }
                     for (const degree of Object.values(event.outcomes ?? {})) {
-                        const counts = (record.lineOutcomes[chosen.line.id] ??= {});
+                        const counts = (record.lineOutcomes[chosen.key] ??= {});
                         counts[degree] = (counts[degree] ?? 0) + 1;
                     }
                 }
