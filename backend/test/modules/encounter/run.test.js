@@ -165,6 +165,34 @@ describe("what the run records about the plan", () => {
             assert.ok(landing.appliedBy);
         }
     });
+
+    /*
+        Counted where they land, not read off the fight's final state. Frightened steps down at the end
+        of the frightened creature's turn, so a fight that ends two rounds later has no trace of it, and
+        "did that prone actually land, or did this one fight get lucky" is unanswerable from the wreckage.
+    */
+    test("a condition that landed and then wore off is still a condition that landed", () => {
+        const intimidator = fighter({ stats: { ...fighter().stats, skills: { intimidation: 12 } } });
+        const demoralisePlan = { lines: [
+            normaliseLine({ id: "shout", action: { name: "Demoralize", type: "global_action" }, targeting: "lowestHP", once: "perTurn" }),
+            normaliseLine({ id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP" }),
+        ] };
+        const record = run({ combatants: [intimidator, ogre()], plans: { striker: demoralisePlan, "foe-1": strikePlan } });
+
+        const frightened = record.conditionLandings.filter(l => l.slug === "frightened");
+        assert.ok(frightened.length > 0, "the shouting should have landed at least once");
+        assert.ok(frightened.every(l => l.lineId === "shout" && l.on === "f1"));
+        assert.ok(frightened.every(l => Number.isInteger(l.round) && l.round >= 1));
+
+        //Nothing frightened is left standing at the end, which is exactly why the end cannot be the source
+        const left = record.finalCombatants.flatMap(c => (c.effects ?? []).filter(e => e.slug === "frightened"));
+        assert.ok(frightened.length >= left.length);
+    });
+
+    test("a landing names the line that caused it, so an ablation can say which one it removed", () => {
+        const record = run();
+        for (const landing of record.conditionLandings) assert.ok(landing.lineId);
+    });
 });
 
 //--- the assumptions, which are the board ---

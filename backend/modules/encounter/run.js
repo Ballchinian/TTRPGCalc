@@ -154,6 +154,9 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                     for (const [, put] of Object.entries(event.rawDamage ?? {})) {
                         if (put > 0) record.rawDamageByActor[actorId] = (record.rawDamageByActor[actorId] ?? 0) + put;
                     }
+                    for (const landing of event.landed ?? []) {
+                        record.conditionLandings.push({ ...landing, lineId: chosen.line.id, round });
+                    }
                 }
 
                 //`once` is the one thing the single list needs that a two-half plan got for free
@@ -182,10 +185,6 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
 
     record.outcome = outcomeOf({ combatants: live, round: round + (isOver(live, outRule) ? 0 : 1), roundCap, outRule });
     if (record.outcome === "ongoing") record.outcome = "unfinished";
-    record.conditionLandings = live.flatMap(c => (c.effects ?? [])
-        .filter(e => e.source?.appliedBy)
-        .map(e => ({ slug: e.slug, appliedBy: e.source.appliedBy.id, appliedByAction: e.source.appliedByAction, round: e.source.appliedRound })));
-
     //Sets do not survive a JSON response, and nothing downstream reads them
     record.finalCombatants = live.map(({ _firedThisTurn, _firedThisEncounter, ...rest }) => rest);
     return record;

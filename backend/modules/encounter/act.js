@@ -154,6 +154,10 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
     };
 
     const byId = new Map(state.combatants.map(c => [c.id, c]));
+    //What everyone was already carrying, so what this action adds can be told apart from what it found
+    const held = new Map(state.combatants.map(c => [
+        c.id, new Set((c.effects ?? []).map(e => e.source?.instanceId).filter(Boolean)),
+    ]));
     //What hit points actually lost, which saturates at the target's remaining health
     const damage = {};
     /*
@@ -219,9 +223,30 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
     const cost = actionCostOf({ riderOption, weapon: line.action.type === "weapon" ? module : null, module: line.action.type === "weapon" ? null : module });
     const afterSpend = spendActions({ combatants: [...byId.values()], actorId: actor.id, cost });
 
+    /*
+        What this action put on someone, counted where it happened rather than read off the fight's
+        final state. A frightened that landed in round 1 and stepped down by round 3 is still a
+        frightened that landed, and "did that prone actually land, or did this fight get lucky" is one
+        of the four questions the mode exists to answer.
+    */
+    const landed = afterSpend.combatants.flatMap(c => (c.effects ?? [])
+        .filter(e => e.source?.instanceId && !held.get(c.id)?.has(e.source.instanceId))
+        .map(e => ({
+            slug: e.slug,
+            value: e.value ?? null,
+            on: c.id,
+            instanceId: e.source.instanceId,
+            //The source knows better than the actor does when a condition fed another one
+            appliedBy: e.source.appliedBy?.id ?? actor.id,
+            appliedByAction: e.source.appliedByAction ?? line.action.name,
+        })));
+
     return {
         combatants: afterSpend.combatants,
         took: true,
-        events: [{ lineId: line.id, actorId: actor.id, actionName: line.action.name, round: state.round, cost, damage, rawDamage, pinned }],
+        events: [{
+            lineId: line.id, actorId: actor.id, actionName: line.action.name, round: state.round,
+            cost, damage, rawDamage, pinned, landed,
+        }],
     };
 }
