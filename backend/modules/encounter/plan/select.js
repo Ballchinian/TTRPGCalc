@@ -41,6 +41,21 @@ const isSpent = (line, actor) =>
     || (line.once === "perEncounter" && actor._firedThisEncounter?.has(line.id));
 
 /*
+    Every bonus on a line that is not a number, by the path it sits at. Walked rather than shape
+    checked, because the map nests three deep and differently on each side: offensive is
+    weapon.attack.status, defensive is keyed by the target's sourceID first.
+*/
+const nonNumericBonuses = (bonuses, path = "bonuses") => {
+    if (bonuses === undefined || bonuses === null) return [];
+    if (typeof bonuses !== "object" || Array.isArray(bonuses)) return [path];
+    return Object.entries(bonuses).flatMap(([key, value]) => (
+        typeof value === "number"
+            ? (Number.isFinite(value) ? [] : [`${path}.${key}`])
+            : nonNumericBonuses(value, `${path}.${key}`)
+    ));
+};
+
+/*
     Reads the list once. `passedOver` is a sink the caller owns, so the run record accumulates across a
     whole fight rather than being rebuilt per action.
 
@@ -123,6 +138,14 @@ export function planProblems(plan, { catalog = null, actor = null } = {}) {
         if (line?.pin && !["criticalSuccess", "success", "failure", "criticalFailure"].includes(line.pin)) {
             problems.push(`${where}: "${line.pin}" is not a degree of success`);
         }
+
+        /*
+            A bonus that is not a number reaches the resolver as one and leaves it as NaN, which reads
+            as an attack that always misses rather than as an error, in every one of a thousand runs.
+        */
+        for (const at of nonNumericBonuses(line?.bonuses)) {
+            problems.push(`${where}: ${at} is not a number`);
+        }
     }
 
     /*
@@ -144,6 +167,15 @@ export const normaliseLine = (line) => ({
     action: line.action,
     targeting: line.targeting ?? "lowestHP",
     answers: line.answers ?? {},
+    /*
+        Kept nowhere else: the bonuses live in localStorage.battleSession, which is not saved with a
+        battle and is not in the recap, so a line that drops them resolves as a different action with
+        nothing on the readout to say so.
+    */
+    bonuses: {
+        offensive: line.bonuses?.offensive ?? {},
+        defensive: line.bonuses?.defensive ?? {},
+    },
     when: line.when ?? [],
     once: line.once ?? null,
     pin: line.pin ?? null,

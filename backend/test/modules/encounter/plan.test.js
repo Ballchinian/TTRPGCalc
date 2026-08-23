@@ -334,4 +334,32 @@ test("normaliseLine fills in everything an editor can leave off", () => {
     assert.deepEqual(filled.when, []);
     assert.equal(filled.once, null);
     assert.equal(filled.onIllegal, "skip");
+    assert.deepEqual(filled.bonuses, { offensive: {}, defensive: {} });
+});
+
+/*
+    The bonuses are the one input on a line that nothing else in the app keeps: battleSession is not
+    saved with a battle and the recap holds results rather than requests. A line that loses them on the
+    way into storage resolves as a weaker action in every run, and looks exactly like a correct one.
+*/
+describe("the bonuses a line was recorded with", () => {
+    const withBonuses = {
+        id: "a", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP",
+        bonuses: { offensive: { weapon: { attack: { status: 1 } } }, defensive: { "s-f1": { ac: { circumstance: -2 } } } },
+    };
+
+    test("survive being normalised into a stored plan", () => {
+        const filled = normaliseLine(withBonuses);
+        assert.deepEqual(filled.bonuses, withBonuses.bonuses);
+    });
+
+    test("are not something a plan is refused for carrying", () => {
+        assert.deepEqual(planProblems({ lines: [normaliseLine(withBonuses)] }, { catalog }), []);
+    });
+
+    test("a bonus that is not a number is named by where it sits, not left to become a NaN", () => {
+        const bad = normaliseLine({ ...withBonuses, bonuses: { offensive: { weapon: { attack: { status: "two" } } }, defensive: {} } });
+        const problems = planProblems({ lines: [bad] }, { catalog });
+        assert.ok(problems.some(p => /bonuses.offensive.weapon.attack.status is not a number/.test(p)), problems.join("; "));
+    });
 });

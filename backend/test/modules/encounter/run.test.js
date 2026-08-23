@@ -196,3 +196,37 @@ describe("the declared assumptions", () => {
         assert.ok((record.passedOver.strike?.illegal ?? 0) > 0);
     });
 });
+
+//--- the bonuses, which nothing else in the app keeps ---
+
+describe("the bonuses on a line", () => {
+    const bonused = (offensive) => ({ lines: [normaliseLine({
+        id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP",
+        bonuses: { offensive, defensive: {} },
+    })] });
+
+    /*
+        Measured per swing rather than per fight. A bonus shortens the fight, so the buffed arm swings
+        fewer times and its uncapped total can come out lower than the plain arm's while every one of
+        its swings hit harder.
+    */
+    const perSwing = (record) => (record.rawDamageByActor.h1 ?? 0) / (record.lineFirings.strike ?? 1);
+    const passiveFoe = { "foe-1": { lines: [] } };
+
+    test("reach the resolver, so a line carrying one hits harder than the same line without", () => {
+        const plain = run({ plans: { striker: strikePlan, ...passiveFoe } });
+        const buffed = run({
+            plans: { striker: bonused({ weapon: { attack: { status: 4 }, damage: { status: 6 } } }), ...passiveFoe },
+        });
+        assert.ok(perSwing(buffed) > perSwing(plain), `${perSwing(buffed)} should beat ${perSwing(plain)}`);
+        assert.ok(buffed.lineFirings.strike < plain.lineFirings.strike, "and take fewer swings to finish");
+    });
+
+    test("a penalty is read the same way, so the two are one field rather than two", () => {
+        const plain = run({ plans: { striker: strikePlan, ...passiveFoe } });
+        const hobbled = run({
+            plans: { striker: bonused({ weapon: { attack: { status: -10 } } }), ...passiveFoe },
+        });
+        assert.ok(perSwing(hobbled) < perSwing(plain), `${perSwing(hobbled)} should trail ${perSwing(plain)}`);
+    });
+});
