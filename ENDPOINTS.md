@@ -242,6 +242,16 @@ Actions granted by class features and styles (Rage, Dirty Trick, Hunt Prey, and 
 
 ---
 
+## GET `/api/actions/classFeatures`
+
+The class registry the resolver reads: labels, granted actions, styles, config fields and strike riders.
+
+### Notes
+
+* The frontend keeps a hand-copy for the character sheet and the rider modal, and the two are held
+  together by `frontend/src/data/classFeatures.test.js`. The plan editor reads this one only, so it
+  cannot grow a third opinion about which options a step may carry.
+
 ## GET `/api/actions/effects`
 
 All built-in conditions and effects, with their levels, default durations, and descriptions, plus
@@ -311,6 +321,29 @@ Resolve a single action against one or more targets.
 # Saved Battles 🔒
 
 A user may keep up to 30 saved battles.
+
+## POST `/api/plans/options`
+
+What a plan line may legally carry, for one character in one state.
+
+### Input
+
+* `characterId`, a character belonging to the requester
+* `state`, optional: the conditions up, the actions left, MAP so far, the riders already spent this
+  turn, the resource pool, and whether critical specialization is on
+
+### Returns
+
+* Every weapon and spell the requester owns, plus the global actions and the ones this character's
+  class grants
+* For each: whether it is legal now, what it costs, and if refused, a code and the reason
+* For each: the confirm-time questions that apply, with their options and defaults
+
+### Notes
+
+* A refused action is returned marked rather than hidden, so the editor can grey the row and say why.
+* The verdict comes from the same `modules/encounter/legality.js` the loop fires against, so a line
+  the editor allows is a line the simulator will take.
 
 ## GET `/api/saved-battles`
 
