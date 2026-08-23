@@ -97,7 +97,7 @@ export function conditionShift(slug, value, entry, isSave, dcBreakdown, modBreak
     traits store a null multiplier so the tier table governs, the same way resolveCheckedAction does:
     without that the dice would show at 1x on what was actually a failure.
 */
-function rollOutcomeDamage(entry, outcomeKey, multTable, targetChar) {
+function rollOutcomeDamage(entry, outcomeKey, multTable, targetChar, rng = Math.random) {
     const tierMult = multTable[outcomeKey] ?? 0;
     const effects = (entry.outcomeEffects?.[outcomeKey]?.effects ?? []).filter(e => e.type === "damage");
     const parts = [];
@@ -106,7 +106,7 @@ function rollOutcomeDamage(entry, outcomeKey, multTable, targetChar) {
     for (const e of effects) {
         const mult = (entry.reverseOutcome || e.multiplier == null) ? tierMult : e.multiplier;
         if (mult === 0) continue;
-        const { total, rolls, bonusRolls, modifier, multiplier } = sumOfDiceDetailed(e.number, mult);
+        const { total, rolls, bonusRolls, modifier, multiplier } = sumOfDiceDetailed(e.number, mult, rng);
         const modifiedTotal = targetChar ? applyDamageModifiers(total, e.damageType, targetChar, e.category) : total;
         damage += modifiedTotal;
         const rollSum = rolls.reduce((s, r) => s + r, 0) + bonusRolls.reduce((s, r) => s + r, 0);
@@ -123,7 +123,7 @@ function rollOutcomeDamage(entry, outcomeKey, multTable, targetChar) {
 }
 
 //One resolved roll re-read at a different outcome tier: what the change was worth in damage
-function outcomeChangeImpact(entry, toOutcome, multTable, targetChar) {
+function outcomeChangeImpact(entry, toOutcome, multTable, targetChar, rng) {
     const fromMult = multTable[entry.outcomeKey] ?? 0;
     const toMult = multTable[toOutcome] ?? 0;
     const base = { from: entry.outcomeKey, to: toOutcome };
@@ -138,12 +138,12 @@ function outcomeChangeImpact(entry, toOutcome, multTable, targetChar) {
         };
     }
 
-    const { damage, tooltip } = rollOutcomeDamage(entry, toOutcome, multTable, targetChar);
+    const { damage, tooltip } = rollOutcomeDamage(entry, toOutcome, multTable, targetChar, rng);
     return { ...base, damageGain: damage, damageGainTooltip: tooltip };
 }
 
 //The same roll with the DC or modifier shifted, read against what actually happened
-function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDelta = 0 }) {
+function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDelta = 0 }, rng) {
     const multTable = isSave ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
     const dc = entry.targetDC.value + dcDelta;
     const mod = entry.rollModifier.value + modDelta;
@@ -153,7 +153,7 @@ function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDe
         //Carries the incapacitation shift so the counterfactual differs only by the shift being asked about
         const outcome = successTable(dc, mod, entry.diceResult, undefined, entry.outcomeShift ?? 0);
         if (outcome === entry.outcomeKey) return null;
-        return outcomeChangeImpact(entry, outcome, multTable, targetChar);
+        return outcomeChangeImpact(entry, outcome, multTable, targetChar, rng);
     }
 
     if (diceMode === "avg" || diceMode === "choose") {
@@ -180,13 +180,13 @@ function evaluateShift(entry, isSave, diceMode, targetChar, { dcDelta = 0, modDe
     save has an outcome to move: an attack is not something the target rolls, and an averaged action
     reports an expectation across every tier rather than landing on one.
 */
-function evaluateOutcomeShift(entry, steps, targetChar) {
+function evaluateOutcomeShift(entry, steps, targetChar, rng) {
     if (entry.diceResult === undefined || !entry.outcomeKey) return null;
     const index = OUTCOME_KEYS_INDEXED.indexOf(entry.outcomeKey);
     if (index === -1) return null;
     const shifted = Math.max(0, Math.min(OUTCOME_KEYS_INDEXED.length - 1, index + steps));
     if (shifted === index) return null;
-    return outcomeChangeImpact(entry, OUTCOME_KEYS_INDEXED[shifted], BASIC_SAVE_MULTIPLIER_TABLE, targetChar);
+    return outcomeChangeImpact(entry, OUTCOME_KEYS_INDEXED[shifted], BASIC_SAVE_MULTIPLIER_TABLE, targetChar, rng);
 }
 
 //True when the target is already under the condition, or under something that grants it
@@ -201,7 +201,7 @@ function alreadyCarries(targetChar, { slug, value }, grantedByFlag) {
     not have changed anything is dropped rather than listed at zero: the point of the row is the
     debuff that was missing, and a wall of "no difference" hides the ones that were.
 */
-export function analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown, diceMode, activeActorName, targetChar) {
+export function analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown, diceMode, activeActorName, targetChar, rng = Math.random) {
     const base = { targetId: entry.id, targetName: entry.name, actorName: activeActorName };
     const impacts = [];
 
@@ -214,9 +214,9 @@ export function analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown,
             if (alreadyCarries(targetChar, def.condition, def.grantedByFlag)) continue;
             const shift = conditionShift(def.condition.slug, def.condition.value, entry, isSave, dcBreakdown, modBreakdown);
             if (!shift) continue;
-            impact = evaluateShift(entry, isSave, diceMode, targetChar, shift);
+            impact = evaluateShift(entry, isSave, diceMode, targetChar, shift, rng);
         } else if (def.outcomeShift) {
-            impact = evaluateOutcomeShift(entry, def.outcomeShift, targetChar);
+            impact = evaluateOutcomeShift(entry, def.outcomeShift, targetChar, rng);
         }
 
         if (impact) impacts.push({ ...base, key: def.key, label: def.label, detail: def.detail, ...impact });

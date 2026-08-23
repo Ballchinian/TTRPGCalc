@@ -6,7 +6,12 @@ export const parseDiceString = (str) => {
     return { numRolled: Number(m[1]), diceRolled: Number(m[2]), modifier: m[3] ? Number(m[3]) : 0 };
 };
 
-export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
+/*
+    `rng` is the seeded stream a run draws from; live play passes nothing and gets Math.random, which
+    is why every signature here takes it last and defaults it. A run that cannot be reproduced cannot
+    be debugged, and two runs handed different dice can only be compared on noise.
+*/
+export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1, rng = Math.random) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {
         throw new RangeError(`sumOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier}`);
     }
@@ -14,7 +19,7 @@ export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multip
     if (diceRolled < 1) throw new RangeError(`sumOfDice: diceRolled must be >= 1, got ${diceRolled}`);
     let total = 0;
     for (let i = 0; i < numRolled; i++) {
-        total += Math.floor(Math.random() * diceRolled) + 1; //+1 shifts 0-based floor to 1-based die face
+        total += Math.floor(rng() * diceRolled) + 1; //+1 shifts 0-based floor to 1-based die face
     }
     if (bonusDice) {
         if (!Number.isFinite(bonusDice.numRolled) || !Number.isFinite(bonusDice.diceRolled)) {
@@ -23,7 +28,7 @@ export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multip
         if (bonusDice.numRolled < 0) throw new RangeError(`sumOfDice: bonusDice.numRolled must be >= 0, got ${bonusDice.numRolled}`);
         if (bonusDice.diceRolled < 1) throw new RangeError(`sumOfDice: bonusDice.diceRolled must be >= 1, got ${bonusDice.diceRolled}`);
         for (let i = 0; i < bonusDice.numRolled; i++) {
-            total += Math.floor(Math.random() * bonusDice.diceRolled) + 1;
+            total += Math.floor(rng() * bonusDice.diceRolled) + 1;
         }
     }
     //PF2e rule: roll normally (dice + modifier), then double/halve the total; floor and clamp to 0
@@ -31,7 +36,7 @@ export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multip
 };
 
 //Same as sumOfDice but also returns individual die results for display
-export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
+export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1, rng = Math.random) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {
         throw new RangeError(`sumOfDiceDetailed received non-finite inputs: ${numRolled}d${diceRolled}+${modifier}`);
     }
@@ -39,7 +44,7 @@ export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }
     if (diceRolled < 1) throw new RangeError(`sumOfDiceDetailed: diceRolled must be >= 1, got ${diceRolled}`);
     const rolls = [];
     for (let i = 0; i < numRolled; i++) {
-        rolls.push(Math.floor(Math.random() * diceRolled) + 1); //+1 shifts 0-based floor to 1-based die face
+        rolls.push(Math.floor(rng() * diceRolled) + 1); //+1 shifts 0-based floor to 1-based die face
     }
     const bonusRolls = [];
     if (bonusDice) {
@@ -49,7 +54,7 @@ export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }
         if (bonusDice.numRolled < 0) throw new RangeError(`sumOfDiceDetailed: bonusDice.numRolled must be >= 0, got ${bonusDice.numRolled}`);
         if (bonusDice.diceRolled < 1) throw new RangeError(`sumOfDiceDetailed: bonusDice.diceRolled must be >= 1, got ${bonusDice.diceRolled}`);
         for (let i = 0; i < bonusDice.numRolled; i++) {
-            bonusRolls.push(Math.floor(Math.random() * bonusDice.diceRolled) + 1);
+            bonusRolls.push(Math.floor(rng() * bonusDice.diceRolled) + 1);
         }
     }
     const allSum = rolls.reduce((s, r) => s + r, 0) + bonusRolls.reduce((s, r) => s + r, 0);
@@ -79,10 +84,10 @@ export const avgOfDice = (number, multiplier = 1) => Math.floor(exactAvgOfDice(n
 
 //Avg mode tags the effect with avgMultiplier; luck/choose modes use a plain multiplier. Centralises
 //the "are we averaging?" decision that was previously duplicated inline as `avgMultiplier !== undefined`.
-export const resolveDiceAmount = (number, info) =>
+export const resolveDiceAmount = (number, info, rng = Math.random) =>
     info.avgMultiplier !== undefined
         ? avgOfDice(number, info.avgMultiplier)
-        : sumOfDice(number, info.multiplier);
+        : sumOfDice(number, info.multiplier, rng);
 
 export const diceFormat = ({ numRolled, diceRolled, modifier, bonusDice }) => {
     const bonusStr = bonusDice ? `+${bonusDice.numRolled}d${bonusDice.diceRolled}` : "";

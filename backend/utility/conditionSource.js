@@ -5,16 +5,22 @@
     frontend in frontend/src/utils/conditionSource.js - keep the two in sync.
 */
 
-//Same id shape as battle character ids (see battleStoreUtils.createBattleCharacter)
-export function newConditionInstanceId(slug) {
+/*
+    Same id shape as battle character ids (see battleStoreUtils.createBattleCharacter). `newId` is the
+    run's own factory (modules/encounter/ids.js): an id off the clock cannot be reproduced, and an
+    ablation has to be able to name the instance it removed. Absent in live play, where the clock is
+    what there is.
+*/
+export function newConditionInstanceId(slug, newId = null) {
+    if (newId) return newId(slug);
     return `${slug}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-//provenance: { actor, round, actionName, origin }, all optional - a manual application has no actor or action
+//provenance: { actor, round, actionName, origin, newId }, all optional - a manual application has no actor or action
 export function buildConditionSource(slug, provenance = {}) {
-    const { actor = null, round = null, actionName = null, origin = null } = provenance;
+    const { actor = null, round = null, actionName = null, origin = null, newId = null } = provenance;
     return {
-        instanceId: newConditionInstanceId(slug),
+        instanceId: newConditionInstanceId(slug, newId),
         appliedBy: actor ? { id: actor.id, name: actor.name, side: actor.side } : null,
         appliedRound: round,
         appliedByAction: actionName,

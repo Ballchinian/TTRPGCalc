@@ -252,7 +252,8 @@ function buildRollOutcome(entry, isSave, modBreakdown, offGuardShift) {
 //Main export
 
 //Returns { [targetId]: { conditionImpacts, counterfactualImpacts, rollOutcome } }
-export function collectStats(actionInfo, diceMode, targetCharacters = [], activeActor = null) {
+//rng: the run's damage stream, so the hypothetical dice a counterfactual rolls reproduce with the fight
+export function collectStats(actionInfo, diceMode, targetCharacters = [], activeActor = null, rng = Math.random) {
     const byTarget = {};
     const ensure = id => {
         if (!byTarget[id]) byTarget[id] = { conditionImpacts: [], counterfactualImpacts: [], perConditionImpacts: [], actorAugmentImpacts: [], rollOutcome: null, rawDamage: 0, rawHealing: 0, diceTooltip: null, healingTooltip: null, damagePrevented: { resistance: 0, immunity: 0, tempHP: 0, weakness: 0 } };
@@ -298,7 +299,7 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
         const perCond = analyzePerConditionImpacts(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetChar, activeActor);
         if (perCond.length > 0) tgt.perConditionImpacts.push(...perCond);
 
-        const counterfactuals = analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown, diceMode, activeActor?.name, targetChar);
+        const counterfactuals = analyzeCounterfactuals(entry, isSave, dcBreakdown, modBreakdown, diceMode, activeActor?.name, targetChar, rng);
         if (counterfactuals.length > 0) tgt.counterfactualImpacts.push(...counterfactuals);
 
         tgt.rollOutcome = buildRollOutcome(entry, isSave, modBreakdown, offGuardBenefit(entry, isSave, dcBreakdown, modBreakdown, targetChar));

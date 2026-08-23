@@ -8,6 +8,7 @@ import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
 import { incapacitationShift } from "../actions/incapacitation.js";
 import { rollAdjustment, keptRoll, rollCount } from "../actions/fortune.js";
+import { PURPOSES, slotOf } from "../encounter/rng.js";
 
 const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 
@@ -63,13 +64,28 @@ function weightedDamageEffects(mod, chanceOfOutcome, multiplierTable, reverseOut
     });
 }
 
-export const formatAction = (diceMode, activeActor, targetCharacters, action) => {
+/*
+    options.rng is the round's seeded streams (modules/encounter/rng.js), absent in live play. Every
+    draw here says whose stream it is on and what it is for, because that is what lets two runs of
+    nearly the same plan keep the same dice where they overlap.
+*/
+export const formatAction = (diceMode, activeActor, targetCharacters, action, options = {}) => {
+    const rng = options.rng ?? null;
     //Global actions are looked up by name string; DB actions (weapons/spells) are passed as the full object
     const module = actionModules[action.actionData] ?? action.actionData;
     const actionName = module.name ?? action.actionData?.name ?? "?";
     //Rank this cast happens at: the caster's pick for a spell, half their level for a cantrip
     const castRank = module.category === "spell" ? resolveCastRank(module, action.castRank, activeActor.level) : null;
     const heightened = module.category === "spell" ? withHeightening(module, heighteningSteps(module, castRank)) : module;
+
+    /*
+        Which of the actor's streams this action rolls on. Split finely on purpose: an Intimidation
+        check and a Strike drawing on the same stream would mean removing a Demoralize shifted every
+        attack roll after it, which is the one thing an ablation cannot survive.
+    */
+    const rollPurpose = module.category === "weapon" ? PURPOSES.ATTACK
+        : module.category === "spell" ? PURPOSES.SPELL_ATTACK
+        : PURPOSES.SKILL;
 
     //For reverseOutcome: rollModifier is the roll being added, targetDC is what it's compared against
     const buildTargetList = (check, reverseOutcome, finesse, ranged) => {
@@ -148,8 +164,19 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             const outcomeEffects = effectiveMod.outcomes;
 
             if (diceMode === "luck") {
+                /*
+                    A save is drawn on the stream of the creature rolling it, not the one who forced
+                    it: two arms that cast different numbers of spells at a creature should still line
+                    that creature's saves up.
+                */
+                const stream = rng
+                    ? (reverseOutcome
+                        ? rng.for(slotOf(targetCharacters.find(c => c.id === id) ?? { id }), PURPOSES.SAVE)
+                        : rng.for(slotOf(activeActor), rollPurpose))
+                    : null;
                 //Fortune and misfortune roll a second d20; both are kept so the log can show what was passed over
-                const diceRolls = Array.from({ length: rollCount(rollAdjust) }, () => Math.floor(Math.random() * D20_FACES) + 1);
+                const diceRolls = Array.from({ length: rollCount(rollAdjust) },
+                    () => (stream ? stream.d20() : Math.floor(Math.random() * D20_FACES) + 1));
                 //Devise a Stratagem rolled its d20 in advance; that result is the Strike's attack roll
                 const preRolled = effectiveMod.attackRollOverride;
                 const diceResult = preRolled ? preRolled : keptRoll(rollAdjust, diceRolls);
@@ -222,8 +249,11 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             on the condition, so the Strike it buys reads that number instead of rolling again. Only
             luck mode has a die to roll: avg reports the whole distribution and choose picks an outcome.
         */
+        const preRoll = () => (rng
+            ? rng.for(slotOf(activeActor), PURPOSES.ATTACK).d20()
+            : Math.floor(Math.random() * D20_FACES) + 1);
         const effects = raw.map(e => (e.preRollAttack && diceMode === "luck")
-            ? { ...e, carry: { preRolledAttack: Math.floor(Math.random() * D20_FACES) + 1 } }
+            ? { ...e, carry: { preRolledAttack: preRoll() } }
             : e);
         //Self-target actions have no selected targets; fall back to a synthetic active-actor entry
         const targets = targetCharacters.length > 0 ? targetCharacters : [activeActor];

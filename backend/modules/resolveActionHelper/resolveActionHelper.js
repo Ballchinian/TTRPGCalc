@@ -10,6 +10,7 @@ import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcom
 import { resolveCastRank } from "../actions/heightening.js";
 import { getStat } from "../../utility/statAccess.js";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
+import { PURPOSES, slotOf } from "../encounter/rng.js";
 
 //The outcomes that count as landing a Strike, for riders spent by the hit rather than by position
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
@@ -27,7 +28,7 @@ const unseenBy = (actor, targetId) => (actor?.effects ?? []).find(
     e => UNSEEN_SLUGS.has(e.slug) && (!e.against || e.against.includes(targetId))
 );
 
-function withUnseenOffGuard(targetCharacter, actor) {
+function withUnseenOffGuard(targetCharacter, actor, newId = null) {
     const unseen = unseenBy(actor, targetCharacter.id);
     if (!unseen) return targetCharacter;
     return {
@@ -35,7 +36,7 @@ function withUnseenOffGuard(targetCharacter, actor) {
         effects: [...(targetCharacter.effects ?? []), {
             slug: "off-guard", value: 1, _derived: true, against: [actor.id],
             //Credited to the condition rather than to a combatant: being unseen is a state, not an action
-            source: buildConditionSource("off-guard", { origin: unseen.slug }),
+            source: buildConditionSource("off-guard", { origin: unseen.slug, newId }),
             duration: { type: "manual" },
         }],
     };
@@ -48,6 +49,10 @@ function withUnseenOffGuard(targetCharacter, actor) {
 
     options.round and options.actionName stamp condition provenance (see utility/conditionSource.js).
     The round is client state, so it only arrives if the caller sends it.
+
+    options.rng and options.newId are the run's seeded streams and its id factory
+    (modules/encounter/). Both are absent in live play, where the dice are Math.random and the ids come
+    off the clock, so nothing about a played fight changes.
 */
 export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, options = {}) => {
 
@@ -57,13 +62,21 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     const soleOpponentId = tempTargetCharacters.length === 1 ? tempTargetCharacters[0].id : null;
     const adjustedTargetCharacters = tempTargetCharacters.map(tempTargetCharacter => {
         const defensiveBonuses = characterDefensiveBonuses[tempTargetCharacter.sourceID] || {};
-        const unseenAware = withUnseenOffGuard(tempTargetCharacter, tempActiveActor);
+        const unseenAware = withUnseenOffGuard(tempTargetCharacter, tempActiveActor, options.newId ?? null);
         return applyStatChanges(defensiveBonuses, unseenAware, tempActiveActor.id);
     });
     const adjustedActiveActor = applyStatChanges(offensiveBonuses, tempActiveActor, soleOpponentId);
 
     //Step 2: Get the action into a format to resolve
-    const { entries: actionInfo, newMapAttacks } = formatAction(diceMode, adjustedActiveActor, adjustedTargetCharacters, action);
+    const { entries: actionInfo, newMapAttacks } = formatAction(diceMode, adjustedActiveActor, adjustedTargetCharacters, action, options);
+
+    /*
+        One damage stream for this whole resolve. diceUtils has no idea who is rolling, so the stream
+        is bound here and handed down as a plain function.
+    */
+    const damageRng = options.rng
+        ? options.rng.for(slotOf(tempActiveActor), PURPOSES.DAMAGE).next
+        : Math.random;
 
     //Step 3: Resolve the action itself (damage, healing, conditions)
     let mutableActiveActor = newMapAttacks !== null
@@ -79,6 +92,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     const spellModule = typeof action.actionData === "object" && action.actionData?.category === "spell" ? action.actionData : null;
     const provenance = {
         actor: tempActiveActor,
+        newId: options.newId ?? null,
         round: options.round ?? null,
         actionName: options.actionName ?? null,
         castRank: spellModule ? resolveCastRank(spellModule, action.castRank, tempActiveActor.level) : null,
@@ -127,7 +141,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     if (diceMode === "luck") {
                         //Roll dice and capture individual results for the hover tooltip.
                         //effect.multiplier may be undefined for automatic actions; default to 1x.
-                        const detailed = sumOfDiceDetailed(effect.number, effect.multiplier ?? 1);
+                        const detailed = sumOfDiceDetailed(effect.number, effect.multiplier ?? 1, damageRng);
                         effect._diceRolls = detailed.rolls;
                         effect._bonusRolls = detailed.bonusRolls;
                         effect._diceModifier = effect.number.modifier;
@@ -164,7 +178,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     if (diceMode === "luck") {
                         //Roll dice and capture individual results for the hover tooltip.
                         //effect.multiplier may be undefined for automatic actions; default to 1x.
-                        const detailed = sumOfDiceDetailed(effect.number, effect.multiplier ?? 1);
+                        const detailed = sumOfDiceDetailed(effect.number, effect.multiplier ?? 1, damageRng);
                         effect._diceRolls = detailed.rolls;
                         effect._bonusRolls = detailed.bonusRolls;
                         effect._diceModifier = effect.number.modifier;
@@ -270,7 +284,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 const mult = diceMode === "luck" ? (e.multiplier ?? 1) : 1;
                 //Luck mode: roll actual dice; avg/choose: use average
                 const amount = diceMode === "luck"
-                    ? Math.max(1, sumOfDice(e.number, mult))
+                    ? Math.max(1, sumOfDice(e.number, mult, damageRng))
                     : Math.max(1, Math.round(avgOfDice(e.number, mult)));
                 const fullName = `persistent ${type}`;
                 const existing = (affectedChar.effects || []).find(ef => ef.slug === fullName);
@@ -391,6 +405,6 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
 
     //Step 4: Format logs and collect stats for the frontend (skipped in lite mode for the sim's hot loop)
     const log = options.lite ? null : logFormatter(actionInfo, diceMode);
-    const actionStats = options.lite ? null : collectStats(actionInfo, diceMode, adjustedTargetCharacters, adjustedActiveActor);
+    const actionStats = options.lite ? null : collectStats(actionInfo, diceMode, adjustedTargetCharacters, adjustedActiveActor, damageRng);
     return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, rawHealingByTarget };
 };
