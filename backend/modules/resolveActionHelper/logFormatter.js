@@ -33,7 +33,15 @@ const OUTCOME_WEIGHTED = " across outcomes";
 //Returns structured parts: text parts are plain strings, condition parts carry description for popover.
 //actorName labels self-targeted conditions (target:"activeActor", e.g. a bravado action granting panache)
 //so they don't read as if the struck target gained them.
-const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
+/*
+    Avg mode weighs damage across every degree the roll can reach, so its damage figure needs no
+    caveat. A condition is not like that: it is discrete, it comes from the single most likely degree,
+    and it is applied whole or not at all. Naming that degree's chance is the difference between a
+    reader trusting the number and being misled by it - nothing is 45% prone, but a reader is owed the
+    fact that it was a 45% call. Left null in luck (the degree happened) and choose (the user picked).
+*/
+const effectsParts = (effects, diceMode, isAttack = true, actorName = null, branchChance = null) => {
+    const branchOdds = branchChance === null ? "" : ` (${branchChance}% chance)`;
     if (!effects?.length) return [{ type: "text", text: isAttack ? "Missed" : "No effect" }];
     return effects.map(e => {
         if (e.type === "damage") {
@@ -94,19 +102,19 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null) => {
             const level = e.adjustBy > 0 ? ` (${e.adjustBy})` : "";
             //Self-buffs (e.g. panache from a bravado action) are gained by the actor, not the target
             const suffix = e.target === "activeActor"
-                ? `${level} gained by ${actorName ?? "self"}`
-                : `${level} applied`;
+                ? `${level} gained by ${actorName ?? "self"}${branchOdds}`
+                : `${level} applied${branchOdds}`;
             return { type: "condition", name: e.condition, suffix, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
         }
         if (e.type === "removeCondition") {
-            return { type: "condition", name: e.condition, suffix: " removed", description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
+            return { type: "condition", name: e.condition, suffix: ` removed${branchOdds}`, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
         }
         return null;
     }).filter(Boolean);
 };
 
-const effectsSummary = (effects, diceMode, isAttack = true, actorName = null) => {
-    const parts = effectsParts(effects, diceMode, isAttack, actorName);
+const effectsSummary = (effects, diceMode, isAttack = true, actorName = null, branchChance = null) => {
+    const parts = effectsParts(effects, diceMode, isAttack, actorName, branchChance);
     return parts.map(p => p.text ?? `${p.name}${p.suffix}`).join(", ") || (isAttack ? "Missed" : "No effect");
 };
 
@@ -238,9 +246,12 @@ export const logFormatter = (actionInfo, diceMode) => {
             //Saves: show highest damage first (criticalFailure=max -> criticalSuccess=none); attacks: criticalSuccess first
             const orderedKeys = isSave ? [...OUTCOME_KEYS].reverse() : OUTCOME_KEYS;
             //Keys are already roller's POV so labels need no flip; applyKey is used to look up resolvedOutcomes
+            const faces = entry.outcomeFaces ?? {};
             const outcomes = orderedKeys.map(key => ({
                 label: OUTCOME_LABELS[key] ?? key,
                 chance: Math.round((c[key] ?? 0) * 100),
+                //The d20 faces this degree needs, so a mode with no die still says what the roll turned on
+                ...(faces[key] && { faces: faces[key] }),
                 summary: outcomeSummary(entry.outcomeEffects?.[key]?.effects ?? []),
                 summaryParts: outcomeEffectParts(entry.outcomeEffects?.[key]?.effects ?? []),
                 applyKey: key,
@@ -265,9 +276,14 @@ export const logFormatter = (actionInfo, diceMode) => {
                 bodyParts = [{ type: "text", text: prefix }, ...withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName))];
             } else {
                 const label = OUTCOME_LABELS[entry.mostLikelyKey] ?? null;
-                const prefix = label ? `${rank}${adjustNote(entry)}(${label}). ` : `${rank}${adjustNote(entry)}`;
-                body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
-                const parts = withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName));
+                //The degree avg mode settled on, and how often it is actually the one that happens
+                const branch = entry.mostLikelyKey != null && c[entry.mostLikelyKey] != null
+                    ? Math.round(c[entry.mostLikelyKey] * 100)
+                    : null;
+                const odds = branch === null ? "" : `, ${branch}%`;
+                const prefix = label ? `${rank}${adjustNote(entry)}(${label}${odds}). ` : `${rank}${adjustNote(entry)}`;
+                body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName, branch)}`;
+                const parts = withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName, branch));
                 bodyParts = prefix ? [{ type: "text", text: prefix }, ...parts] : parts;
             }
 

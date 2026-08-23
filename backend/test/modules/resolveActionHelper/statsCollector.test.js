@@ -31,14 +31,28 @@ const rollEntry = (overrides = {}) => {
         targetDC: { name: "ac", value: 22, breakdown: [] },
         rollModifier: { name: "strHit", value: 14, breakdown: [] },
         effects: [DAMAGE_6D6],
-        outcomeEffects: {
-            criticalSuccess: { effects: [DAMAGE_6D6] },
-            success: { effects: [DAMAGE_6D6] },
-            failure: { effects: [] },
-            criticalFailure: { effects: [] },
-        },
     };
     const entry = { ...base, ...overrides };
+    /*
+        An attack deals its damage on the two degrees it lands on; a save deals it on all four, at the
+        tier multiplier. The counterfactuals read the 1x degree off this table - success for an attack,
+        failure for a save - so a save entry built with an attack's table has no dice to price.
+    */
+    if (!entry.outcomeEffects) {
+        entry.outcomeEffects = entry.reverseOutcome
+            ? {
+                criticalSuccess: { effects: [DAMAGE_6D6] },
+                success: { effects: [DAMAGE_6D6] },
+                failure: { effects: [DAMAGE_6D6] },
+                criticalFailure: { effects: [DAMAGE_6D6] },
+            }
+            : {
+                criticalSuccess: { effects: [DAMAGE_6D6] },
+                success: { effects: [DAMAGE_6D6] },
+                failure: { effects: [] },
+                criticalFailure: { effects: [] },
+            };
+    }
     //Default the odds to whatever the entry's own DC and modifier imply
     if (!entry.chanceOfOutcome) {
         entry.chanceOfOutcome = chanceFor(entry.targetDC.value, entry.rollModifier.value, entry.reverseOutcome);

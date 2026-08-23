@@ -179,13 +179,32 @@ test("resolveActionHelper: takes the expected damage off the target's health", (
 });
 
 test("resolveActionHelper: subtracts resistance before the damage lands", () => {
+    /*
+        Resistance comes off the blow, not off the average of the blows that might have landed: the
+        hit takes 8.5 - 3 half the time and the critical 17 - 3 in 15 of 100, which is 4.85 expected.
+        Taking it off the probability-weighted 6.8 instead charged the full 3 against a Strike that
+        misses 35% of the time, and read 3.
+    */
     const resistant = target({ resistances: [{ damageType: "slashing", value: 3 }] });
-    assert.equal(hpOf(resolve("avg", actor(), [resistant], strike())), 57);
+    assert.equal(hpOf(resolve("avg", actor(), [resistant], strike())), 56);
 });
 
 test("resolveActionHelper: adds weakness before the damage lands", () => {
+    //And the same the other way: a miss triggers no weakness, so it is worth 5 only on the 65% that hit
     const weak = target({ weaknesses: [{ damageType: "slashing", value: 5 }] });
-    assert.equal(hpOf(resolve("avg", actor(), [weak], strike())), 49);
+    assert.equal(hpOf(resolve("avg", actor(), [weak], strike())), 50);
+});
+
+test("resolveActionHelper: a deadly critical is resisted once, not once per die", () => {
+    /*
+        The critical is 2*(1d8+4) plus an undoubled 1d10, which is one blow of one damage type. Its
+        share of the expected damage is 0.15 * (17 + 5.5 - 5); resisting each die separately would
+        take the 5 off twice and read 0.15 lower per point of resistance.
+    */
+    const deadly = strike({ traits: [{ name: "attack" }, { name: "deadly", data: { die: "d10" } }] });
+    const resistant = target({ resistances: [{ damageType: "slashing", value: 5 }] });
+    //hit: 0.5*(8.5-5) = 1.75, crit: 0.15*(22.5-5) = 2.625, so 4.375 expected and 4 off health
+    assert.equal(hpOf(resolve("avg", actor(), [resistant], deadly)), 56);
 });
 
 test("resolveActionHelper: an immune target takes nothing at all", () => {
@@ -429,7 +448,8 @@ test("resolveActionHelper: several targets are each resolved against their own d
     const resistant = target({ id: "t2", sourceID: "src-t2", name: "Kobold", resistances: [{ damageType: "slashing", value: 4 }] });
     const result = resolve("avg", actor(), [target(), resistant], strike());
     assert.equal(result.updatedTargetCharacters[0].stats.currentHealth, 54);
-    assert.equal(result.updatedTargetCharacters[1].stats.currentHealth, 58);
+    //Resistance 4 off each degree it lands on: 0.5*(8.5-4) + 0.15*(17-4) is 4.2 expected
+    assert.equal(result.updatedTargetCharacters[1].stats.currentHealth, 56);
     assert.equal(result.rawDamageByTarget.t1, 6);
-    assert.equal(result.rawDamageByTarget.t2, 2);
+    assert.equal(result.rawDamageByTarget.t2, 4);
 });

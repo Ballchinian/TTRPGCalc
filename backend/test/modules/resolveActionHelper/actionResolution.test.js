@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
+import { createDamageBudget, applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
 import { applyDamageToPools, tempHPAbsorbed } from "../../../utility/hpPools.js";
 
 //--- applyDamageModifiers: PF2e resistance / weakness / immunity ---
@@ -207,4 +207,49 @@ test("tempHPAbsorbed: agrees with what applyDamageToPools actually took off the 
 test("tempHPAbsorbed: shrugs off missing or negative input", () => {
     assert.equal(tempHPAbsorbed(null, 5), 0);
     assert.equal(tempHPAbsorbed({ tempHP: 5 }, -3), 0);
+});
+
+//--- createDamageBudget: resistance is spent once per damage instance, not once per effect ---
+
+test("createDamageBudget: effects of one type in one instance share a single resistance", () => {
+    const char = { resistances: [{ damageType: "slashing", value: 5 }] };
+    const budget = createDamageBudget(char);
+    //A deadly critical: doubled weapon dice, then the trait's own undoubled die, one blow between them
+    assert.equal(budget(24, "slashing", null, "criticalSuccess").value, 19);
+    assert.equal(budget(6, "slashing", null, "criticalSuccess").value, 6, "the second die pays nothing more");
+});
+
+test("createDamageBudget: an effect too small to absorb its share passes the rest on", () => {
+    const budget = createDamageBudget({ resistances: [{ damageType: "fire", value: 8 }] });
+    assert.equal(budget(3, "fire", null, "hit").value, 0, "3 of the 8 absorbed here");
+    assert.equal(budget(10, "fire", null, "hit").value, 5, "and the remaining 5 here");
+});
+
+test("createDamageBudget: each damage type and each degree is its own instance", () => {
+    const char = { resistances: [{ damageType: "fire", value: 3 }, { damageType: "slashing", value: 3 }] };
+    const budget = createDamageBudget(char);
+    //A flaming sword deals two instances in one Strike, and each meets its own resistance
+    assert.equal(budget(10, "slashing", null, "hit").value, 7);
+    assert.equal(budget(10, "fire", null, "hit").value, 7);
+    //Avg mode weighs the degrees separately, so a second degree is a second instance
+    assert.equal(budget(10, "slashing", null, "criticalSuccess").value, 7);
+});
+
+test("createDamageBudget: weakness lands once on the instance, not once per effect", () => {
+    const budget = createDamageBudget({ weaknesses: [{ damageType: "cold", value: 5 }] });
+    assert.equal(budget(4, "cold", null, "hit").value, 9);
+    assert.equal(budget(4, "cold", null, "hit").value, 4, "the second effect is the same blow");
+});
+
+test("createDamageBudget: avg mode scales an instance's resistance by the chance of its degree", () => {
+    //max(0, c*raw - c*res) is c * max(0, raw - res), so a weighted degree resists exactly
+    const budget = createDamageBudget({ resistances: [{ damageType: "fire", value: 10 }] });
+    assert.equal(budget(0.25 * 40, "fire", null, "criticalSuccess", 0.25).value, 0.25 * 30);
+});
+
+test("createDamageBudget: immunity still beats the whole instance", () => {
+    const budget = createDamageBudget({ immunities: ["fire"] });
+    const { value, mods } = budget(30, "fire", null, "hit");
+    assert.equal(value, 0);
+    assert.deepEqual(mods, [{ kind: "immunity", delta: -30 }]);
 });

@@ -43,6 +43,55 @@ export function getDamageModInfo(rawDamage, damageType, char, category = null) {
     return mods;
 }
 
+/*
+    PF2e resists a damage instance, not a damage effect. A Strike that lands its weapon dice, a deadly
+    or fatal die and a crit spec's bonus deals one instance of that damage type, and the target's
+    resistance comes off the total once - not once per die the engine happens to model separately.
+    The effects still arrive one at a time, so this hands out each instance's weakness and resistance
+    across the effects that share it, carrying whatever an effect could not absorb to the next. The
+    running total lands on exactly max(0, raw + weakness - resistance), which is what one call to
+    applyDamageModifiers over the summed instance would have given.
+
+    An instance is (groupKey, damage type). Luck and choose resolve one outcome, so groupKey is
+    constant and every effect of a type shares an instance. Avg weighs each outcome separately, so it
+    keys by outcome and scales the budget by that outcome's chance - exact, because
+    max(0, c*raw - c*res) is c * max(0, raw - res) for any chance c >= 0.
+*/
+export function createDamageBudget(char) {
+    const instances = new Map();
+    return function applyToInstance(rawDamage, damageType, category, groupKey = "", scale = 1) {
+        if (rawDamage <= 0) return { value: rawDamage, mods: [] };
+        if (immuneTo(char, category)) return { value: 0, mods: [{ kind: "immunity", delta: -rawDamage }] };
+        if (!damageType) return { value: rawDamage, mods: [] };
+        const type = damageType.toLowerCase();
+        if (immuneTo(char, type)) return { value: 0, mods: [{ kind: "immunity", delta: -rawDamage }] };
+
+        const key = `${groupKey}|${type}`;
+        let budget = instances.get(key);
+        if (!budget) {
+            const res = (char?.resistances ?? []).find(r => r.damageType.toLowerCase() === type);
+            const wk = (char?.weaknesses ?? []).find(w => w.damageType.toLowerCase() === type);
+            budget = { weakness: (wk?.value ?? 0) * scale, resistance: (res?.value ?? 0) * scale, resistanceValue: res?.value ?? 0, weaknessValue: wk?.value ?? 0 };
+            instances.set(key, budget);
+        }
+        const mods = [];
+        //Weakness lands on the first effect of the instance; which one it is does not move the total
+        let damage = rawDamage;
+        if (budget.weakness > 0) {
+            damage += budget.weakness;
+            mods.push({ kind: "weakness", value: budget.weaknessValue, delta: budget.weakness });
+            budget.weakness = 0;
+        }
+        const absorbed = Math.min(damage, budget.resistance);
+        if (absorbed > 0) {
+            damage -= absorbed;
+            budget.resistance -= absorbed;
+            mods.push({ kind: "resistance", value: budget.resistanceValue, delta: -absorbed });
+        }
+        return { value: Math.max(0, damage), mods };
+    };
+}
+
 //PF2e condition hierarchy: keys cover the listed conditions (less severe and redundant)
 const CONDITION_COVERS = {
     restrained: ["grabbed", "immobilized"],

@@ -284,6 +284,11 @@ function CombatLog() {
                                                     >
                                                         <div style={{ fontSize: "13px", color: isChoosable ? "white" : "rgba(255,255,255,0.6)" }}>
                                                             {o.label} ({o.chance}%)
+                                                            {o.faces && (
+                                                                <span style={{ color: "rgba(255,255,255,0.45)", marginLeft: "6px" }}>
+                                                                    on {o.faces.min === o.faces.max ? o.faces.min : `${o.faces.min}-${o.faces.max}`}
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         <div style={outcomeEffectLineStyle}>
                                                             {o.summaryParts

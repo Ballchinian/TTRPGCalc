@@ -1,8 +1,8 @@
-import successTable from "../../utility/successTable.js";
+import successTable, { outcomeFaces } from "../../utility/successTable.js";
 import likelihoodTable from "../../utility/likelihoodTable.js";
 import { actionModules } from "../actions/actionModules/actionModules.js";
 import { buildTraitProfile, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
-import { avgOfDice, parseDiceString } from "../../utility/diceUtils.js";
+import { avgOfDice, exactAvgOfDice, parseDiceString } from "../../utility/diceUtils.js";
 import { getStat } from "../../utility/statAccess.js";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
@@ -39,6 +39,28 @@ function strToDamage(strMod, { ranged, thrown, propulsive }) {
     if (!ranged || thrown) return strMod;
     if (propulsive) return strMod >= 0 ? Math.floor(strMod / 2) : strMod;
     return 0;
+}
+
+/*
+    Every outcome's damage and healing, each effect weighted by the chance of the outcome it belongs
+    to. `_outcomeKey` and `_outcomeChance` ride along so the resistance budget downstream can treat
+    one outcome's dice as one damage instance rather than resisting each die separately, and
+    avgMultiplier is the two folded together for the value and for what the log prints.
+*/
+function weightedDamageEffects(mod, chanceOfOutcome, multiplierTable, reverseOutcome) {
+    return OUTCOME_KEYS.flatMap(key => {
+        const chance = chanceOfOutcome[key] ?? 0;
+        if (chance <= 0) return [];
+        return (mod.outcomes?.[key]?.effects ?? [])
+            .filter(e => e.type === "damage" || e.type === "healing")
+            .map(e => {
+                //Same rule the luck branch resolves a multiplier by: a save reads the tier table,
+                //an attack the multiplier stored on the effect.
+                const fallback = multiplierTable[key] ?? 1;
+                const mult = (reverseOutcome || e.multiplier == null) ? fallback : e.multiplier;
+                return { ...e, _outcomeKey: key, _outcomeChance: chance, avgMultiplier: chance * mult };
+            });
+    });
 }
 
 export const formatAction = (diceMode, activeActor, targetCharacters, action) => {
@@ -113,7 +135,10 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
             */
             const targetGain = incapacitationShift({ incapacitation, castRank, actorLevel: activeActor.level, targetLevel });
             const outcomeShift = reverseOutcome ? targetGain : -targetGain;
-            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }), ...(rollAdjust && { rollAdjust }) };
+            //Which faces reach which degree. Every mode carries it: avg and choose have no die to
+            //show, and the face a roll turned on is the one thing they can still answer exactly.
+            const faces = outcomeFaces(targetDC.value, rollModifier.value, critThreshold, outcomeShift);
+            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, outcomeFaces: faces, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }), ...(rollAdjust && { rollAdjust }) };
             //chanceOfOutcome and outcomeEffects are computed for all modes so the log
             //can always render the full outcome breakdown, not just the applied result
             //Save spells (target's POV): criticalFailure=double, failure=full, success=half, criticalSuccess=0
@@ -138,16 +163,15 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                     const mult = (reverseOutcome || e.multiplier == null) ? fallback : e.multiplier;
                     return { ...e, multiplier: mult };
                 });
-                //Expected damage/healing: base 1x dice * probability-weighted multiplier
-                //For saves: "failure" = 1x base; for attacks: "success" = 1x base
-                const baseKey = reverseOutcome ? "failure" : "success";
-                const baseEffects = effectiveMod.outcomes?.[baseKey]?.effects ?? [];
-                const avgDamageEffects = baseEffects.filter(e => e.type === "damage");
-                const avgHealingEffects = baseEffects.filter(e => e.type === "healing");
-                const avgDamage = Math.round(avgDamageEffects.reduce((sum, e) => sum + avgOfDice(e.number, totalAvgMultiplier), 0));
-                const avgHealing = avgHealingEffects.length > 0
-                    ? Math.round(avgHealingEffects.reduce((sum, e) => sum + avgOfDice(e.number, totalAvgMultiplier), 0))
-                    : undefined;
+                //What the same roll would have averaged, for the log's reading against what was rolled.
+                //The same probability-weighted sum avg mode resolves, so the two modes agree on a
+                //weapon whose critical rolls dice its hit does not. resolveActionHelper runs it again
+                //once the target's resistances are known, which are not visible from here.
+                const weighted = weightedDamageEffects(effectiveMod, chanceOfOutcome, multiplierTable, reverseOutcome);
+                const sumOf = (type) => weighted.filter(e => e.type === type)
+                    .reduce((sum, e) => sum + exactAvgOfDice(e.number, e.avgMultiplier), 0);
+                const avgDamage = Math.round(sumOf("damage"));
+                const avgHealing = weighted.some(e => e.type === "healing") ? Math.round(sumOf("healing")) : undefined;
                 return { ...base, effects, diceResult, ...(rollAdjust && { diceRolls }), outcomeKey, chanceOfOutcome, outcomeEffects, avgDamage, avgHealing, totalAvgMultiplier };
 
             } else if (diceMode === "choose") {
@@ -167,16 +191,21 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
                 return { ...base, effects: [], chanceOfOutcome, outcomeEffects, resolvedOutcomes, isChooseMode: true };
 
             } else {
-                //Avg mode: damage uses the 1x baseline outcome (success for attacks, failure for saves)
-                //so avgMultiplier scales it correctly across all outcome probabilities.
-                //Conditions use the most likely outcome - a 5%-chance success shouldn't always apply its conditions.
-                const baseKey = reverseOutcome ? "failure" : "success";
+                /*
+                    Avg mode: every outcome contributes its own effects, weighted by how likely it is.
+                    Reading one baseline outcome and scaling it by an average multiplier only holds
+                    while every outcome is the same dice at a different multiplier, and the traits that
+                    break that all live on a critical alone: deadly's and fatal's extra die, a crit
+                    spec's bonus, Trip's 1d6. None of them were counted at all, and a custom action is
+                    free to put anything it likes on one outcome, so the weighting reads the table.
+
+                    Conditions still take the most likely outcome - a 5%-chance success should not
+                    always apply its conditions, and nothing is 30% prone.
+                */
                 const mostLikelyKey = OUTCOME_KEYS.reduce((best, key) =>
                     (chanceOfOutcome[key] ?? 0) > (chanceOfOutcome[best] ?? 0) ? key : best
                 , OUTCOME_KEYS[0]);
-                const damageEffects = (effectiveMod.outcomes[baseKey]?.effects ?? [])
-                    .filter(e => e.type === "damage" || e.type === "healing")
-                    .map(e => ({ ...e, avgMultiplier: totalAvgMultiplier }));
+                const damageEffects = weightedDamageEffects(effectiveMod, chanceOfOutcome, multiplierTable, reverseOutcome);
                 const conditionEffects = (effectiveMod.outcomes[mostLikelyKey]?.effects ?? [])
                     .filter(e => e.type !== "damage" && e.type !== "healing");
                 const effects = [...damageEffects, ...conditionEffects];
@@ -238,10 +267,11 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     }
 
     /*
-        The weapon's own damage dice, as opposed to a crit-spec effect, a class rider or an elemental
-        rider bolted on later. The die-size and per-die traits below all read and rewrite these.
+        The weapon's own damage dice, as opposed to a crit-spec effect, a class rider, an elemental
+        rider, or the undoubled die deadly and fatal hang off a critical hit. The die-size and per-die
+        traits below all read and rewrite these.
     */
-    const isWeaponDamage = e => e.type === "damage" && !e._critSpec && !e._classRider && e.category !== "persistent";
+    const isWeaponDamage = e => e.type === "damage" && !e._critSpec && !e._classRider && !e._critBonusDie && e.category !== "persistent";
 
     //Rewrites the weapon's own damage effects in the named outcomes, leaving every other effect alone
     function patchWeaponDamage(mod, outcomeKeys, patch) {
@@ -265,33 +295,44 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action) =>
     }
 
     /*
-        fatal: on a critical hit the weapon's damage die becomes the fatal die and one more die of
-        that size joins the roll. Nothing in the trait exempts it from the doubling, so it rides the
-        criticalSuccess multiplier already on the effect, unlike deadly below.
+        deadly and fatal both hang dice of their own size off a critical hit, rolled after the
+        doubling, so the appended effect carries a multiplier of 1 rather than the outcome's 2. It
+        takes no Strength: the modifier belongs to the weapon's own dice, which are doubled without
+        it. Marked so the per-die traits that run afterwards read the weapon's dice and not this one.
     */
-    function withFatal(mod, fatalDie) {
-        if (!fatalDie || module.category !== "weapon") return mod;
-        return patchWeaponDamage(mod, ["criticalSuccess"], e => ({
-            ...e, number: { ...e.number, diceRolled: fatalDie, numRolled: (e.number?.numRolled ?? 0) + 1 },
-        }));
+    function appendCritDie(mod, die, numRolled) {
+        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
+        if (!primary) return mod;
+        const critDie = {
+            type: "damage", damageType: primary.damageType, multiplier: 1, _critBonusDie: true,
+            number: { numRolled, diceRolled: die, modifier: 0 },
+        };
+        const crit = mod.outcomes?.criticalSuccess ?? { effects: [] };
+        return { ...mod, outcomes: { ...mod.outcomes, criticalSuccess: { ...crit, effects: [...(crit.effects ?? []), critDie] } } };
     }
 
     /*
-        deadly: a critical hit adds a die of the listed size, rolled after the doubling, so it carries
-        its own multiplier of 1 rather than the outcome's 2. A greater striking rune makes it two of
+        fatal: on a critical hit the weapon's damage dice all become the listed size, and one more die
+        of that size joins the roll after the doubling. The trait's own wording omits the sentence
+        deadly ends on - "added after the damage is doubled" - but the extra die stands on the same
+        footing, and only the dice the weapon already rolls are doubled. Unlike deadly, the count
+        stays at one however many striking runes the weapon carries.
+    */
+    function withFatal(mod, fatalDie) {
+        if (!fatalDie || module.category !== "weapon") return mod;
+        const upgraded = patchWeaponDamage(mod, ["criticalSuccess"], e => ({
+            ...e, number: { ...e.number, diceRolled: fatalDie },
+        }));
+        return appendCritDie(upgraded, fatalDie, 1);
+    }
+
+    /*
+        deadly: a critical hit adds a die of the listed size. A greater striking rune makes it two of
         those dice and a major striking rune three; a plain striking rune leaves it at one.
     */
     function withDeadly(mod, deadlyDie) {
         if (!deadlyDie || module.category !== "weapon") return mod;
-        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
-        if (!primary) return mod;
-        const numRolled = Math.max(1, module.striking || 0);
-        const deadlyEffect = {
-            type: "damage", damageType: primary.damageType, multiplier: 1,
-            number: { numRolled, diceRolled: deadlyDie, modifier: 0 },
-        };
-        const crit = mod.outcomes?.criticalSuccess ?? { effects: [] };
-        return { ...mod, outcomes: { ...mod.outcomes, criticalSuccess: { ...crit, effects: [...(crit.effects ?? []), deadlyEffect] } } };
+        return appendCritDie(mod, deadlyDie, Math.max(1, module.striking || 0));
     }
 
     /*

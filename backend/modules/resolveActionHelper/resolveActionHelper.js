@@ -1,7 +1,7 @@
 import applyStatChanges from "./statResolution.js";
 import { logFormatter } from "./logFormatter.js";
 import { collectStats } from "./statsCollector.js";
-import { damageResolution, healingResolution, conditionResolution, applyDamageModifiers, getDamageModInfo } from "./actionResolution.js";
+import { damageResolution, healingResolution, conditionResolution, createDamageBudget } from "./actionResolution.js";
 import { formatAction } from "./formatAction.js";
 import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.js";
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";
@@ -89,6 +89,27 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         let affectedChar = updatedChars[target.id];
         //Don't early-return: activeActor-targeted effects (e.g. Stand) still need to run even when affectedChar is absent
         const prevHealth = affectedChar?.stats.currentHealth ?? 0;
+        /*
+            One damage instance per damage type, not one per effect: a Strike's weapon dice, its
+            deadly or fatal die and its crit spec bonus are resisted together. Two ledgers because the
+            log reports an exact average beside the whole number that actually leaves a hit point, and
+            each has to spend the instance's resistance once on its own terms.
+        */
+        const budget = createDamageBudget(affectedChar ?? {});
+        /*
+            Avg mode's damage is fractional by nature and a hit point is not. Splitting a Strike across
+            the degrees it might land on multiplies the places a rounding could happen, so the running
+            total is floored once for the whole action rather than once per effect: each effect takes
+            off however much of the floored total the effects before it did not.
+        */
+        let exactDealt = 0;
+        let wholeDealt = 0;
+        const wholePartOf = (value) => {
+            exactDealt += value;
+            const share = Math.max(0, Math.floor(exactDealt) - wholeDealt);
+            wholeDealt += share;
+            return share;
+        };
 
         target.effects.forEach(effect => {
             switch (effect.type) {
@@ -96,6 +117,13 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     if (!affectedChar) break;
                     //Persistent damage creates a condition handled below; no immediate HP loss on application (PF2e rule)
                     if (effect.category === "persistent") break;
+                    /*
+                        Which instance this effect belongs to. Luck and choose land on one outcome, so
+                        every effect of a type shares an instance; avg weighs each outcome on its own,
+                        and scales that instance's resistance by the same chance its dice carry.
+                    */
+                    const groupKey = effect._outcomeKey ?? "";
+                    const scale = effect._outcomeChance ?? 1;
                     if (diceMode === "luck") {
                         //Roll dice and capture individual results for the hover tooltip.
                         //effect.multiplier may be undefined for automatic actions; default to 1x.
@@ -104,24 +132,28 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         effect._bonusRolls = detailed.bonusRolls;
                         effect._diceModifier = effect.number.modifier;
                         effect._diceMultiplier = detailed.multiplier;
-                        const modified = applyDamageModifiers(detailed.total, effect.damageType, affectedChar, effect.category);
-                        effect._rawDamage = modified;
-                        effect._damageModifiers = getDamageModInfo(detailed.total, effect.damageType, affectedChar, effect.category);
+                        const { value, mods } = budget(detailed.total, effect.damageType, effect.category, groupKey, scale);
+                        const dealt = wholePartOf(value);
+                        effect._rawDamage = dealt;
+                        effect._damageModifiers = mods;
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
-                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, modified);
-                        affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, modified) } };
+                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, dealt);
+                        affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, dealt) } };
                     } else {
                         //Avg/choose: always deterministic.
                         //avgMultiplier is set by formatAction for roll-based actions; fall back to effect.multiplier ?? 1 for automatic.
                         const avgMult = effect.avgMultiplier !== undefined ? effect.avgMultiplier : (effect.multiplier ?? 1);
-                        const rawAvg = avgOfDice(effect.number, avgMult);
-                        effect._rawDamage = applyDamageModifiers(rawAvg, effect.damageType, affectedChar, effect.category);
+                        //Resisted at full precision and rounded once at the end: rounding each effect
+                        //first threw away most of a point per degree now that a Strike is split across them
+                        const { value, mods } = budget(exactAvgOfDice(effect.number, avgMult), effect.damageType, effect.category, groupKey, scale);
+                        const dealt = wholePartOf(value);
+                        effect._rawDamage = dealt;
                         //What the log reports. _rawDamage is what a hit point loses, so it stays whole
-                        effect._rawDamageExact = applyDamageModifiers(exactAvgOfDice(effect.number, avgMult), effect.damageType, affectedChar, effect.category);
-                        effect._damageModifiers = getDamageModInfo(rawAvg, effect.damageType, affectedChar, effect.category);
+                        effect._rawDamageExact = value;
+                        effect._damageModifiers = mods;
                         //Temp HP (e.g. from Rage) absorbs damage before real HP
-                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, effect._rawDamage);
-                        affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, effect._rawDamage) } };
+                        effect._tempHPAbsorbed = tempHPAbsorbed(affectedChar.stats, dealt);
+                        affectedChar = { ...affectedChar, stats: { ...affectedChar.stats, ...applyDamageToPools(affectedChar.stats, dealt) } };
                     }
                     updatedChars[target.id] = affectedChar;
                     break;
@@ -178,41 +210,55 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
             target.rawDamage = target.effects.filter(e => e.type === "damage").reduce((s, e) => s + (e._rawDamage ?? 0), 0);
             target.rawHealing = target.effects.filter(e => e.type === "healing").reduce((s, e) => s + (e._rawHealing ?? 0), 0);
 
-            //Patch luck-mode avgDamage with resistance-adjusted expected value so luckDelta is not
-            //skewed by the modifier amount on every roll (raw avgDamage is computed in formatAction
-            //before the target's resistances/weaknesses/immunities are known)
-            if (target.totalAvgMultiplier !== undefined && target.avgDamage !== undefined && target.outcomeEffects) {
-                const baseKey = target.reverseOutcome ? "failure" : "success";
-                const baseEffects = (target.outcomeEffects[baseKey]?.effects ?? []).filter(e => e.type === "damage");
-                target.avgDamage = Math.round(
-                    baseEffects.reduce((sum, e) => sum + applyDamageModifiers(avgOfDice(e.number, target.totalAvgMultiplier), e.damageType, affectedChar, e.category), 0)
-                );
-            }
-
-            //Annotate outcomeEffects with resistance-adjusted _rawDamage so the log outcomes popup
-            //shows correct values (including elemental null-multiplier effects and resistances)
+            /*
+                The log's outcome popup shows what each degree would deal, resistances included. Each
+                degree is its own damage instance, so each gets its own pair of ledgers rather than
+                spending one degree's resistance out of another's.
+            */
             if (target.outcomeEffects) {
                 const multTable = target.reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
                 target.outcomeEffects = Object.fromEntries(
-                    Object.entries(target.outcomeEffects).map(([key, outcomeData]) => [
-                        key,
-                        {
-                            ...outcomeData,
-                            effects: (outcomeData?.effects ?? []).map(eff => {
-                                if (eff.type !== "damage") return eff;
-                                const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
-                                const raw = avgOfDice(eff.number, mult);
-                                return {
-                                    ...eff,
-                                    //The multiplier the outcome tier settled on, so the log can name it
-                                    _avgMultiplier: mult,
-                                    _rawDamage: applyDamageModifiers(raw, eff.damageType, affectedChar, eff.category),
-                                    _rawDamageExact: applyDamageModifiers(exactAvgOfDice(eff.number, mult), eff.damageType, affectedChar, eff.category),
-                                    _damageModifiers: getDamageModInfo(raw, eff.damageType, affectedChar, eff.category),
-                                };
-                            })
-                        }
-                    ])
+                    Object.entries(target.outcomeEffects).map(([key, outcomeData]) => {
+                        const outcomeBudget = createDamageBudget(affectedChar);
+                        const outcomeExact = createDamageBudget(affectedChar);
+                        return [
+                            key,
+                            {
+                                ...outcomeData,
+                                effects: (outcomeData?.effects ?? []).map(eff => {
+                                    if (eff.type !== "damage") return eff;
+                                    const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
+                                    const { value, mods } = outcomeBudget(avgOfDice(eff.number, mult), eff.damageType, eff.category);
+                                    return {
+                                        ...eff,
+                                        //The multiplier the outcome tier settled on, so the log can name it
+                                        _avgMultiplier: mult,
+                                        _rawDamage: value,
+                                        _rawDamageExact: outcomeExact(exactAvgOfDice(eff.number, mult), eff.damageType, eff.category).value,
+                                        _damageModifiers: mods,
+                                    };
+                                })
+                            }
+                        ];
+                    })
+                );
+            }
+
+            /*
+                What the same roll would have averaged, resistances included, so the log's luck delta
+                is not skewed by a modifier formatAction could not see: it works avgDamage out before
+                the target's resistances are known. This is the sum avg mode itself resolves - each
+                degree's own dice, resisted as one instance, weighted by how likely that degree was.
+            */
+            if (target.avgDamage !== undefined && target.outcomeEffects && target.chanceOfOutcome) {
+                target.avgDamage = Math.round(
+                    Object.entries(target.outcomeEffects).reduce((sum, [key, outcomeData]) => {
+                        const chance = target.chanceOfOutcome[key] ?? 0;
+                        if (chance <= 0) return sum;
+                        return sum + chance * (outcomeData?.effects ?? [])
+                            .filter(e => e.type === "damage")
+                            .reduce((s, e) => s + (e._rawDamageExact ?? 0), 0);
+                    }, 0)
                 );
             }
 
@@ -304,10 +350,12 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 const resolvedOutcomes = {};
                 const multTable = e.reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
                 Object.entries(e.resolvedOutcomes ?? {}).forEach(([key, effects]) => {
-                    //Apply resistance/weakness/immunity to precomputed resolvedValues
+                    //Apply resistance/weakness/immunity to precomputed resolvedValues, once per damage
+                    //instance: the outcome the player picks is one blow, however many dice it is made of
+                    const outcomeBudget = createDamageBudget(charRef ?? {});
                     const adjusted = effects.map(eff => {
                         if (eff.type !== "damage" || eff.resolvedValue == null) return eff;
-                        return { ...eff, resolvedValue: applyDamageModifiers(eff.resolvedValue, eff.damageType, charRef ?? {}, eff.category) };
+                        return { ...eff, resolvedValue: outcomeBudget(eff.resolvedValue, eff.damageType, eff.category).value };
                     });
                     //Add persistent condition effects for outcomes that deal damage
                     const tableMult = multTable[key] ?? 0;

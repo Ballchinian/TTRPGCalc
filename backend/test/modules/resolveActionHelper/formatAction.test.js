@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatAction } from "../../../modules/resolveActionHelper/formatAction.js";
 import successTable from "../../../utility/successTable.js";
+import { exactAvgOfDice } from "../../../utility/diceUtils.js";
 
 /*
     formatAction turns a stored action plus two combatants into the numbers a roll is actually made
@@ -198,8 +199,10 @@ test("formatAction: a weapon in a ranged group is ranged whether or not it carri
 
 //--- Weapon traits that change the dice ---
 
-//The weapon's own damage on one outcome, ignoring crit-spec and class riders
-const weaponDmg = (entry) => entry.effects.filter(e => e.type === "damage" && !e._critSpec && !e._classRider);
+//The weapon's own damage on the 1x outcome, ignoring crit-spec and class riders. Avg mode reports
+//every outcome's dice at once, so _outcomeKey picks the hit these assertions are written against.
+const weaponDmg = (entry) => entry.effects.filter(e =>
+    e.type === "damage" && !e._critSpec && !e._classRider && (e._outcomeKey ?? "success") === "success");
 //formatAction resolves one outcome per mode; avg reports every outcome under outcomeEffects
 const critEffects = (mode, a, targets, action) =>
     first(mode, a, targets, action).outcomeEffects.criticalSuccess.effects;
@@ -230,19 +233,28 @@ test("formatAction: deadly leaves a miss alone", () => {
     assert.deepEqual(first("avg", actor(), [target()], pick).outcomeEffects.failure.effects, []);
 });
 
-test("formatAction: fatal swaps the damage die on a critical hit and adds one more of it", () => {
+test("formatAction: fatal swaps the damage die on a critical hit and adds one more, outside the doubling", () => {
     const kukri = weapon({ name: "Kukri", traits: [{ name: "attack" }, { name: "fatal", data: { die: "d12" } }] });
     const onCrit = critEffects("avg", actor(), [target()], kukri);
-    assert.equal(onCrit.length, 1, "fatal rewrites the weapon's dice rather than adding an instance");
-    assert.deepEqual(onCrit[0].number, { numRolled: 2, diceRolled: 12, modifier: 4 }, "1d8 becomes 2d12, Strength intact");
-    assert.equal(onCrit[0].multiplier, 2, "and it is part of the damage that doubles");
+    const own = onCrit.find(e => !e._critBonusDie);
+    const extra = onCrit.find(e => e._critBonusDie);
+    assert.deepEqual(own.number, { numRolled: 1, diceRolled: 12, modifier: 4 }, "1d8 becomes 1d12, Strength intact");
+    assert.equal(own.multiplier, 2, "the weapon's own dice are what doubles");
+    assert.deepEqual(extra.number, { numRolled: 1, diceRolled: 12, modifier: 0 }, "one more die, and no Strength on it");
+    assert.equal(extra.multiplier, 1, "rolled after the doubling, so it is not doubled");
     //A hit that is not critical keeps the weapon's listed die
     assert.equal(weaponDmg(first("avg", actor(), [target()], kukri))[0].number.diceRolled, 8);
 });
 
-test("formatAction: fatal counts the striking rune's dice before adding its own", () => {
-    const kukri = weapon({ name: "Kukri", striking: 1, traits: [{ name: "attack" }, { name: "fatal", data: { die: "d10" } }] });
-    assert.equal(critEffects("avg", actor(), [target()], kukri)[0].number.numRolled, 3, "1d8 + striking + fatal = 3d10");
+test("formatAction: fatal upgrades the striking rune's dice and still adds only one of its own", () => {
+    const critAt = (striking) => critEffects("avg", actor(), [target()],
+        weapon({ name: "Kukri", striking, traits: [{ name: "attack" }, { name: "fatal", data: { die: "d10" } }] }));
+    //1d8 plus a striking rune is 2d8, which crits as 2d10 doubled with one undoubled d10 beside it
+    assert.equal(critAt(1).find(e => !e._critBonusDie).number.numRolled, 2);
+    assert.equal(critAt(1).find(e => e._critBonusDie).number.numRolled, 1);
+    //A major striking rune moves the weapon's own dice and never fatal's
+    assert.equal(critAt(3).find(e => !e._critBonusDie).number.numRolled, 4);
+    assert.equal(critAt(3).find(e => e._critBonusDie).number.numRolled, 1, "fatal adds one die at every rune");
 });
 
 test("formatAction: two-hand uses the larger die only on a Strike made with two hands", () => {
@@ -268,7 +280,8 @@ test("formatAction: fatal-aim is fatal in two hands and nothing in one", () => {
         traits: [{ name: "attack" }, { name: "ranged" }, { name: "fatal-aim", data: { die: "d10" } }], grip,
     });
     const onCrit = critEffects("avg", actor(), [target()], pistol("two"));
-    assert.deepEqual(onCrit[0].number, { numRolled: 2, diceRolled: 10, modifier: 0 }, "1d8 becomes 2d10, and no Strength on a ranged Strike");
+    assert.deepEqual(onCrit.find(e => !e._critBonusDie).number, { numRolled: 1, diceRolled: 10, modifier: 0 }, "1d8 becomes 1d10, and no Strength on a ranged Strike");
+    assert.equal(onCrit.find(e => e._critBonusDie).number.diceRolled, 10, "and fatal's own die comes with it");
     //One hand fires it without the fatal die, so the crit is just the doubled weapon damage
     assert.equal(critEffects("avg", actor(), [target()], pistol("one"))[0].number.diceRolled, 8);
 });
@@ -505,12 +518,33 @@ test("formatAction: avg mode reports the outcome odds and an expected multiplier
     assert.equal(entry.diceResult, undefined, "avg mode rolls nothing");
 });
 
-test("formatAction: avg mode scales the baseline outcome's damage by the expected multiplier", () => {
-    //Damage always comes off the 1x outcome so the multiplier does the whole job
+test("formatAction: avg mode weighs each outcome's own damage by how likely it is", () => {
+    /*
+        A weapon whose degrees are the same dice at 1x and 2x still comes back to the expected
+        multiplier, which is all the older baseline-times-multiplier reading ever needed to be right
+        about. Each effect now names the degree it belongs to and carries that degree's chance.
+    */
     const entry = first("avg", actor(), [target()], weapon());
-    const dmg = entry.effects.find(e => e.type === "damage");
-    assert.equal(dmg.avgMultiplier, entry.totalAvgMultiplier);
-    assert.equal(dmg.multiplier, 1, "taken from the success outcome, not the critical one");
+    const dmg = entry.effects.filter(e => e.type === "damage");
+    const weighted = dmg.reduce((sum, e) => sum + e.avgMultiplier, 0);
+    assert.ok(Math.abs(weighted - entry.totalAvgMultiplier) < 1e-9, "the weights come back to the expected multiplier");
+    const onHit = dmg.find(e => e._outcomeKey === "success");
+    assert.equal(onHit.multiplier, 1);
+    assert.equal(onHit.avgMultiplier, entry.chanceOfOutcome.success);
+    const onCrit = dmg.find(e => e._outcomeKey === "criticalSuccess");
+    assert.equal(onCrit.avgMultiplier, entry.chanceOfOutcome.criticalSuccess * 2);
+});
+
+test("formatAction: avg mode counts a die only a critical rolls", () => {
+    //deadly's die lives on criticalSuccess alone, and the baseline-outcome reading never saw it
+    const plain = weapon({ name: "Sword" });
+    const pick = weapon({ name: "Pick", traits: [{ name: "attack" }, { name: "deadly", data: { die: "d10" } }] });
+    const expected = (action) => first("avg", actor(), [target()], action).effects
+        .filter(e => e.type === "damage")
+        .reduce((sum, e) => sum + exactAvgOfDice(e.number, e.avgMultiplier), 0);
+    const crit = first("avg", actor(), [target()], pick).chanceOfOutcome.criticalSuccess;
+    //The deadly die is 1d10 on a critical and nothing anywhere else
+    assert.ok(Math.abs((expected(pick) - expected(plain)) - crit * 5.5) < 1e-9);
 });
 
 test("formatAction: avg mode takes conditions from the most likely outcome, not the baseline", () => {
@@ -559,8 +593,9 @@ test("formatAction: luck mode still reports the expected damage, so a roll can b
         const entry = first("luck", actor(), [target()], weapon());
         assert.equal(entry.diceResult, 20);
         assert.equal(entry.outcomeKey, "criticalSuccess");
-        //1d8+4 averages 8, times the expected multiplier of the roll
-        assert.equal(entry.avgDamage, Math.round(8 * entry.totalAvgMultiplier));
+        //1d8+4 averages 8.5, times the expected multiplier of the roll. Rounded once at the end now:
+        //the old reading floored the dice before the multiplier and came back a point light.
+        assert.equal(entry.avgDamage, Math.round(8.5 * entry.totalAvgMultiplier));
     } finally {
         Math.random = realRandom;
     }

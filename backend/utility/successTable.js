@@ -53,3 +53,29 @@ export default function successTable(targetDC, rollModifier, diceResult, critThr
     //Always return the roller's POV: for saves the roller is the target, key = target's outcome
     return OUTCOME_KEYS_INDEXED[clampedIndex];
 }
+
+//Faces on a d20, the only die a check is ever rolled on
+const D20_FACES = 20;
+
+/*
+    Which d20 faces produce each degree of success, as the band {min, max} of the faces that reach it,
+    or null for a degree no face can. Read straight off successTable rather than re-deriving its
+    margins, so a lowered crit threshold, the incapacitation shift and the nat-1 and nat-20 rules all
+    carry over for free.
+
+    This is the shape of every "you know the roll before you commit to it" mechanic - Devise a
+    Stratagem's stored d20, a Hero Point reroll, a wizard's Diviner's Sight - none of which can be
+    simulated in a mode with no die to hold. What the player actually wants from them is not a
+    simulated die, it is the face that changes the answer, and that is the same question on any roll.
+*/
+export function outcomeFaces(targetDC, rollModifier, critThreshold = 20, outcomeShift = 0) {
+    const faces = { criticalSuccess: null, success: null, failure: null, criticalFailure: null };
+    for (let face = 1; face <= D20_FACES; face++) {
+        const key = successTable(targetDC, rollModifier, face, critThreshold, outcomeShift);
+        //Bands are contiguous: only face 1 steps down and only the threshold faces step up, and both
+        //sit at an end. min/max stays honest even if a future rule breaks that.
+        if (!faces[key]) faces[key] = { min: face, max: face };
+        else faces[key].max = face;
+    }
+    return faces;
+}

@@ -52,10 +52,16 @@ export function rawDamageForOutcome(outcomeEffects, key) {
     return Math.round(effects.reduce((sum, e) => sum + avgOfDice(e.number, e.multiplier ?? 1), 0));
 }
 
-//For choose mode effects is empty; pull dice expressions from outcomeEffects instead
+/*
+    The dice a counterfactual scales. Luck resolved one outcome, so its effects are the dice that were
+    rolled. Avg and choose both read the 1x baseline degree off the outcome table instead: avg's own
+    effects are every degree's dice at once, each already weighted by its chance, and scaling that by
+    a change in the expected multiplier would count the shift against itself.
+*/
 export function getDamageEffects(entry, diceMode) {
-    if (diceMode !== "choose") return (entry.effects ?? []).filter(e => e.type === "damage");
-    return (entry.outcomeEffects?.success?.effects ?? []).filter(e => e.type === "damage");
+    if (diceMode === "luck") return (entry.effects ?? []).filter(e => e.type === "damage");
+    const baseKey = entry.reverseOutcome ? "failure" : "success";
+    return (entry.outcomeEffects?.[baseKey]?.effects ?? []).filter(e => e.type === "damage");
 }
 
 //Rate at which the actor's action "hits" (attacks: success+criticalSuccess; saves: target's failure+criticalFailure)
