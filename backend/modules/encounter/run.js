@@ -192,6 +192,13 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
 
     record.outcome = outcomeOf({ combatants: live, round: round + (isOver(live, outRule) ? 0 : 1), roundCap, outRule });
     if (record.outcome === "ongoing") record.outcome = "unfinished";
+    /*
+        Who did not walk away. Damage taken saturates at a creature's own hit points, because a dead
+        hero stops taking damage, so a damage-taken figure means nothing without the count of runs it
+        was censored in.
+    */
+    record.downed = live.filter(c => isOut(c, outRule)).map(c => c.id);
+
     //Sets do not survive a JSON response, and nothing downstream reads them
     record.finalCombatants = live.map(({ _firedThisTurn, _firedThisEncounter, ...rest }) => rest);
     return record;
