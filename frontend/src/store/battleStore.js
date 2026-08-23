@@ -2,97 +2,34 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createBattleCharacter, applyRenames, resolveDisplayName, foldResilientSaves } from './battleStoreUtils';
 import { OFF_GUARD } from '../data/effectNames';
-import { applyDamageToPools } from '../utils/hpPools';
+/*
+    The turn machinery itself, imported from the server's copy rather than kept here. It moved so the
+    plan mode loop could run it twenty thousand times without a React settle in the way, and it is
+    imported rather than called over the wire because a relative import across the two build roots
+    turns out to need no deploy change at all: Vite resolves it in dev and Rollup bundles it. One copy
+    of the rules, so nothing can disagree with itself about when frightened steps down.
+*/
+import {
+    endTurn as engineEndTurn, endRound as engineEndRound,
+    startTurn as engineStartTurn, takeObviousAction as engineTakeObviousAction,
+} from '../../../backend/modules/encounter/turn.js';
 import { buildConditionSource } from '../utils/conditionSource';
 import { canAfford, spendResource, refillPool } from '../utils/resources';
 import { RECAP_TOGGLE_DEFAULTS } from '../data/recapViews';
-import { useGameDataStore } from './gameDataStore';
-
-//Actions a creature refreshes with each round before quickened, slowed and stunned adjust it
-const BASE_ACTIONS = 3;
 
 //PF2e initiative tie-break: a foe tied with a PC acts first, so foes sort ahead of heroes
 const sideOrder = (entry) => (entry.side === "foe" ? 0 : 1);
 
-//Apply resistance/weakness/immunity to a raw damage value (mirrors backend actionResolution)
-const applyDamageMods = (raw, damageType, char) => {
-    if (!damageType || raw <= 0) return raw;
-    const t = damageType.toLowerCase();
-    if ((char.immunities ?? []).some(i => i.toLowerCase() === t)) return 0;
-    const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === t);
-    const wk  = (char.weaknesses  ?? []).find(w => w.damageType.toLowerCase() === t);
-    //Weakness first, resistance second, one clamp at the end: subtracting first and
-    //clamping there reads 3 damage against resistance 5 and weakness 4 as 4 rather than 2
-    let dmg = raw;
-    if (wk) dmg += wk.value;
-    if (res) dmg -= res.value;
-    return Math.max(0, dmg);
-};
-
 /*
-    off-guard carries no duration of its own: it stands while any condition that granted it stands.
-    Run after anything that removes effects. "manual" is a player-toggled source with no backing
-    effect, so it survives every sweep.
+    The engine works on one list of combatants; the store keeps two, and their order is the order the
+    cards are drawn in. Sliced back apart by count rather than by side so a party's own order survives
+    the round trip.
 */
-const syncOffGuard = (char) => {
-    const kept = new Set(char.effects.map(e => e.slug));
-    const offGuardSources = (char.offGuardSources || []).filter(src => src === "manual" || kept.has(src));
-    const effects = offGuardSources.length === 0 ? char.effects.filter(e => e.slug !== OFF_GUARD) : char.effects;
-    return { ...char, effects, offGuardSources };
-};
-
-/*
-    Everything PF2e times to the end of a creature's own turn: persistent damage lands, its recovery
-    flat check is rolled, and the conditions that step down a level each turn (frightened, clumsy)
-    do so. Called from endTurn for the creature the initiative order is leaving, and from endRound
-    for anyone it never reached, which is everyone in a fight run without an order. `flatChecks`
-    collects the recovery rolls for the notification. Only reached with autoDecrementConditions on.
-*/
-const runTurnEnd = (char, round, flatChecks) => {
-    let workChar = char;
-
-    const persistEffects = (char.effects || []).filter(e => e.slug.startsWith("persistent ") && e.value > 0);
-    if (persistEffects.length > 0) {
-        const persistTotal = persistEffects.reduce((sum, e) => {
-            const type = e.damageType ?? e.slug.replace("persistent ", "");
-            return sum + applyDamageMods(e.value, type, char);
-        }, 0);
-        if (persistTotal > 0) {
-            //Temp HP absorbs persistent damage before real HP
-            workChar = { ...char, stats: { ...char.stats, ...applyDamageToPools(char.stats, persistTotal) } };
-        }
-
-        //Roll the recovery flat check (default DC 15, or the effect's custom dc)
-        const toRemove = new Set();
-        persistEffects
-            .filter(e => e.duration?.type === "flatCheck")
-            .forEach(e => {
-                const dc = e.duration?.dc ?? 15;
-                const roll = Math.floor(Math.random() * 20) + 1;
-                const recovered = roll >= dc;
-                flatChecks.push({
-                    charName: char.name,
-                    effectName: e.slug,
-                    amount: e.value,
-                    damageType: e.damageType ?? e.slug.replace("persistent ", ""),
-                    dc,
-                    roll,
-                    recovered,
-                });
-                if (recovered) toRemove.add(e.slug);
-            });
-        if (toRemove.size > 0) {
-            workChar = { ...workChar, effects: (workChar.effects || []).filter(ef => !toRemove.has(ef.slug)) };
-        }
-    }
-
-    const stepped = workChar.effects
-        .map(e => e.duration?.type === "decrement" ? { ...e, value: e.value - 1 } : e)
-        .filter(e => e.duration?.type !== "decrement" || e.value > 0);
-
-    //Stamped with the round so the round end knows not to tick this creature a second time
-    return syncOffGuard({ ...workChar, effects: stepped, turnEndedRound: round });
-};
+const combatantsOf = (parties) => [...parties.heroes, ...parties.foes];
+const partiesFrom = (combatants, heroCount) => ({
+    heroes: combatants.slice(0, heroCount),
+    foes: combatants.slice(heroCount),
+});
 
 const defaultState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
@@ -191,7 +128,7 @@ export const useBattleStore = create(
 
             /*
                 Ends one creature's turn, which is where PF2e puts persistent damage, its recovery
-                flat check and the step-down of frightened and clumsy (see runTurnEnd). Driven by
+                flat check and the step-down of frightened and clumsy (see the engine's turn.js). Driven by
                 "Next turn", so it only runs in a fight with an initiative order; without one every
                 creature is swept up by endRound instead, which is where all of this used to live.
 
@@ -199,26 +136,14 @@ export const useBattleStore = create(
                 click should not be able to deal damage.
             */
             endTurn: (id) => set(state => {
-                const ending = [...state.parties.heroes, ...state.parties.foes].find(c => c.id === id);
-                if (!ending) return {};
-                /*
-                    The tick is the part that changes numbers, so it is the part the auto-tracking
-                    setting governs, and the part that must not run twice on a turn stepped back to.
-                    Clearing the turn's own conditions is neither: it is the boundary itself, and
-                    selectTarget clears them the same way when the actor is switched by hand.
-                */
-                const tickable = state.settings.autoDecrementConditions && ending.turnEndedRound !== state.round;
-
-                const flatChecks = [];
-                const tick = c => {
-                    const cleared = { ...c, effects: (c.effects || []).filter(e => e.duration?.type !== "currentTurn") };
-                    return (tickable && c.id === id) ? runTurnEnd(cleared, state.round, flatChecks) : cleared;
-                };
+                const { combatants, flatChecks } = engineEndTurn({
+                    combatants: combatantsOf(state.parties),
+                    round: state.round,
+                    actorId: id,
+                    settings: state.settings,
+                });
                 return {
-                    parties: {
-                        heroes: state.parties.heroes.map(tick),
-                        foes: state.parties.foes.map(tick),
-                    },
+                    parties: partiesFrom(combatants, state.parties.heroes.length),
                     persistCheckResults: flatChecks,
                 };
             }),
@@ -230,89 +155,18 @@ export const useBattleStore = create(
                 (no order rolled, or a turn skipped by clicking straight past it).
             */
             endRound: () => set(state => {
-                //Collected across all characters; accessible by processChar via closure
-                const allFlatCheckResults = [];
-
-                //Which conditions hand out extra actions, read from the effect definitions rather than named here
-                const extraActionsBySlug = {};
-                (useGameDataStore.getState().globalEffects ?? []).forEach(e => {
-                    if (e.extraActions) extraActionsBySlug[e.name.toLowerCase()] = e.extraActions;
+                const { combatants, round, flatChecks } = engineEndRound({
+                    combatants: combatantsOf(state.parties),
+                    round: state.round,
+                    settings: state.settings,
                 });
-
-                const processChar = (char) => {
-                    //Anyone the order reached already ticked on their own turn, stamped by runTurnEnd
-                    const owedTurnEnd = state.settings.autoDecrementConditions && char.turnEndedRound !== state.round;
-                    const workChar = owedTurnEnd ? runTurnEnd(char, state.round, allFlatCheckResults) : char;
-
-                    const filteredEffects = state.settings.autoDecrementConditions
-                        ? workChar.effects
-                            .map(e => {
-                                if (e.duration?.type === "rounds") return { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } };
-                                return e;
-                            })
-                            .filter(e => {
-                                if (e.duration?.type === "endOfRound")    return false;
-                                if (e.duration?.type === "currentTurn")   return false; //also clears at round end
-                                if (e.duration?.type === "decrement")     return true; //stepped down at the end of its own turn
-                                if (e.duration?.type === "rounds")        return (e.duration.remaining ?? 0) > 0;
-                                if (e.duration?.type === "endOfNextTurn") return true;
-                                if (e.duration?.type === "startOfNextTurn") return true; //expires on the applier's turn, handled in selectTarget
-                                //Sustained expires on the caster's turn like endOfNextTurn, unless they Sustain it there
-                                if (e.duration?.type === "sustained")     return true;
-                                if (e.duration?.type === "startOfTargetTurn") return true; //expires on the target's turn, handled in selectTarget
-                                if (e.duration?.type === "manual")        return true;
-                                if (e.duration?.type === "flatCheck")     return true; //stays until flat check succeeds
-                                return false; //unknown type, drop rather than accumulate forever
-                            })
-                        : workChar.effects;
-
-                    const { effects: finalEffects, offGuardSources: newSources } = syncOffGuard({ ...workChar, effects: filteredEffects });
-
-                    /*
-                        Start-of-turn actions. Quickened hands its extra action out before stunned and
-                        slowed take theirs away: the other order leaves a quickened, slowed 1 creature
-                        on two actions rather than the three PF2e gives it.
-                    */
-                    const extraActions = finalEffects.reduce((sum, e) => sum + (extraActionsBySlug[e.slug] ?? 0), 0);
-                    let actionsRemaining = Array(BASE_ACTIONS + extraActions).fill(true);
-                    let updatedFinalEffects = finalEffects;
-                    const stunnedVal = finalEffects.find(e => e.slug === "stunned")?.value ?? 0;
-                    const slowedVal = finalEffects.find(e => e.slug === "slowed")?.value ?? 0;
-                    const actionsLost = Math.min(Math.max(stunnedVal, slowedVal), actionsRemaining.length);
-                    if (actionsLost > 0) {
-                        for (let i = 0; i < actionsLost; i++) {
-                            const idx = actionsRemaining.lastIndexOf(true);
-                            if (idx !== -1) actionsRemaining[idx] = false;
-                        }
-                        if (stunnedVal > 0) {
-                            const newStunned = stunnedVal - actionsLost;
-                            updatedFinalEffects = newStunned <= 0
-                                ? finalEffects.filter(e => e.slug !== "stunned")
-                                : finalEffects.map(e => e.slug === "stunned" ? { ...e, value: newStunned } : e);
-                        }
-                    }
-
-                    return {
-                        ...workChar,
-                        actionsRemaining,
-                        mapAttacks: 0,
-                        spentRiders: [],
-                        effects: updatedFinalEffects,
-                        offGuardSources: newSources,
-                        //Cleared rather than left at the old round so the stamp only ever means "this round"
-                        turnEndedRound: null,
-                    };
-                };
                 return {
-                    round: (state.round ?? 1) + 1,
+                    round,
                     log: {},
                     error: "",
                     pendingAction: null,
-                    parties: {
-                        heroes: state.parties.heroes.map(processChar),
-                        foes: state.parties.foes.map(processChar),
-                    },
-                    persistCheckResults: allFlatCheckResults,
+                    parties: partiesFrom(combatants, state.parties.heroes.length),
+                    persistCheckResults: flatChecks,
                 };
             }),
 
@@ -488,36 +342,18 @@ export const useBattleStore = create(
                         };
                     }
 
-                    //Check for the conditions that run out on this actor's turn, only when auto
-                    //condition tracking is on. Only triggers on a subsequent round (appliedRound < currentRound)
+                    /*
+                        The conditions timed to run out on this actor's turn. Live these are a
+                        notification a person dismisses, which is why the scan sits in a card-click
+                        handler; the rule itself is the engine's, so only the reporting is here.
+                    */
                     const newActorId = selectedChar?.id || id;
-                    const expiringConditions = [];
-                    if (state.settings.autoDecrementConditions) {
-                        ["heroes", "foes"].forEach(k => {
-                            updatedParties[k].forEach(char => {
-                                (char.effects || []).forEach(effect => {
-                                    /*
-                                        Sustained runs on the endOfNextTurn clock; it just offers the
-                                        caster a way to push it on. startOfNextTurn shares the trigger
-                                        but is already over by the time the prompt appears, which is
-                                        what expiresNow tells the notification.
-                                    */
-                                    const actorClock = ["endOfNextTurn", "startOfNextTurn", "sustained"].includes(effect.duration?.type);
-                                    if (actorClock &&
-                                        effect.duration.actorId === newActorId &&
-                                        effect.duration.appliedRound < state.round) {
-                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: effect.duration.actorName, sustained: effect.duration.type === "sustained", expiresNow: effect.duration.type === "startOfNextTurn" });
-                                    }
-                                    //startOfTargetTurn expires at the start of the AFFLICTED creature's turn
-                                    if (effect.duration?.type === "startOfTargetTurn" &&
-                                        char.id === newActorId &&
-                                        (effect.duration.appliedRound ?? state.round) < state.round) {
-                                        expiringConditions.push({ charId: char.id, charName: char.name, charSide: char.side, effectName: effect.slug, effectNumber: effect.value, actorName: char.name });
-                                    }
-                                });
-                            });
-                        });
-                    }
+                    const { expiring: expiringConditions } = engineStartTurn({
+                        combatants: combatantsOf(updatedParties),
+                        round: state.round,
+                        actorId: newActorId,
+                        settings: state.settings,
+                    });
                     return {
                         parties: updatedParties,
                         target: { ...state.target, activeActor: selectedChar || { side, id, sourceID }, mode: null },
@@ -695,11 +531,12 @@ export const useBattleStore = create(
             */
             takeObviousAction: ({ side, id }, instanceIds) => {
                 if (!instanceIds?.length) return;
-                const spent = new Set(instanceIds);
-                get().updateCharacterInList(side, id, c => {
-                    const effects = (c.effects ?? []).filter(e => !spent.has(e.source?.instanceId));
-                    return effects.length === (c.effects ?? []).length ? c : syncOffGuard({ ...c, effects });
+                const { combatants } = engineTakeObviousAction({
+                    combatants: combatantsOf(get().parties), actorId: id, instanceIds,
                 });
+                const updated = combatants.find(c => c.id === id);
+                //Through updateCharacterInList rather than parties directly, so a selected target stays in step
+                if (updated) get().updateCharacterInList(side, id, () => updated);
             },
 
             //Utilities
