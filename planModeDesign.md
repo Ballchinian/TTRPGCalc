@@ -628,7 +628,52 @@ Three things follow.
 
 ---
 
-## 10. Decisions I have assumed, and would rather you confirmed
+## 10. Phase 2, and the drift it found
+
+Shipped. `legality.js`, `questions.js`, `planOptions.js` and `POST /api/plans/options`, guarded by 54
+new tests.
+
+**The move found a live drift on its first day, which is the argument for doing it.** The two
+`classFeatures.js` copies were checked by `frontend/src/data/classFeatures.test.js` on labels, granted
+actions, config fields, weapon filters, MAP costs, action costs and once-per-turn traits. Not on
+`requiresCondition`, which sits on each option and is the field eligibility filters by. The backend copy
+did not have it at all.
+
+It was not a live bug: the injector reads the rider-level gate, and for the swashbuckler both say
+panache. It was worse than a bug for this phase, because it meant the backend registry could not answer
+"is the Finisher available" at all, which is the question the flagship comparison turns on. The fix is
+two words of data; the finding is that a parity test comparing shape had been passing for months over a
+field that decides behaviour.
+
+So the parity test now compares the **decision** as well as the data: `getEligibleStrikeRider` on the
+frontend against `eligibleStrikeRider` on the server, over 576 combinations of class, style, weapon,
+condition, MAP index and spent flourish. Reverting the two words fails it in both places, which is the
+check that it is not passing vacuously.
+
+**Two things got better rather than duplicated.** The flat checks read `effectModules` directly instead
+of taking a served copy of the effect definitions as a parameter, so the backend version is the frontend
+version minus an argument. And `legalityOf` gained `outOfFight`, which nothing enforced anywhere: the
+live simulator lets a creature at zero hit points keep acting, and now at least one caller knows better.
+
+**One thing had to be duplicated:** `resources.js`. The frontend needs it synchronously to grey out a
+spell and the loop needs it server-side, and a round trip per render is not a trade worth making. Held
+together the same way, by running both copies over the same pools and costs.
+
+**The questions-and-rolls split held up.** Seven registry entries, matching toDo's count, and the two
+pre-action flat checks stayed out of it: they are dice, not decisions, so they live in `legality.js` as
+gates and no line ever answers them. The shape test parses the destructure out of `battleController` and
+checks both directions, so an unregistered parameter and a registered orphan both fail the build.
+
+**Deferred on purpose.** `GET /api/actions/classFeatures` is served but nothing consumes it yet. The
+frontend still reads its hand-copy, and migrating `CharacterDesign` and `pathbuilderImport` off a
+module-scope literal onto async store data is a live-UI change with a loading-state hazard and no
+user-visible payoff. Phase 3 rewrites those call sites anyway, so doing it now means doing it twice. The
+endpoint exists because the editor in phase 4 needs it and because serving it costs one route.
+
+
+---
+
+## 11. Decisions I have assumed, and would rather you confirmed
 
 1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
