@@ -6,6 +6,7 @@ import { applyPendingAction } from '../utils/applyPendingAction';
 import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 import { castCost, costLabel } from '../utils/resources';
 import { getEligibleStrikeRider, traitSpendKey } from '../data/classFeatures';
+import { usePlanRecorderStore } from '../store/planRecorderStore';
 
 //Encapsulates the full async turn-resolution pipeline.
 //Uses getState() so it always reads the latest values, not stale closure values.
@@ -224,6 +225,36 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
 
         //Written after the actor merge, which echoes the effects as they stood before this action
         takeObviousAction(freshActorRef ?? target.activeActor, obviousActionEnds);
+
+        /*
+            What was asked of the resolver, kept so a played fight can be drafted into a plan. The recap
+            cannot supply this: it records what happened, and every answer below is an input that no
+            result carries a trace of. Recorded after the server confirms, so a refused action is not
+            written down as a decision anyone made.
+        */
+        usePlanRecorderStore.getState().record({
+            round: currentRound,
+            actorId: activeActor.id,
+            actorSourceID: activeActor.sourceID,
+            actionName: action.selected,
+            actionType,
+            //Under the ids the question registry knows them by, so a line can carry them unchanged
+            answers: {
+                ...(strikeRider?.optionId && { strikeRider: strikeRider.optionId }),
+                ...(versatileDamageType && { versatileDamageType }),
+                ...(grip && { grip }),
+                ...(rangeIncrement != null && { rangeIncrement }),
+                ...(movedBeforeStrike && { movedBeforeStrike }),
+                ...(castRank != null && { castRank }),
+                ...(critSpecGroup && { critSpecGroup }),
+            },
+            //Kept nowhere else: battleSession is not saved with a battle, so a replayed plan without
+            //this would quietly resolve as a different action
+            bonuses: { offensive: offensiveBonuses, defensive: characterDefensiveBonuses },
+            targetIds: targetCharacters.map(t => t.id),
+            //How much of the turn was left, which is what says whether a line was only ever taken last
+            actionsLeftBefore: (activeActor.actionsRemaining ?? []).filter(Boolean).length,
+        });
 
         const recapContext = {
             //Identifies the one recap entry this turn produces, so crit spec results attach to their

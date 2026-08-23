@@ -4,6 +4,7 @@ import { Button, ButtonGroup, Accordion } from "react-bootstrap";
 import { useRecapStore, MAX_RECAP_ROUNDS, describeDroppedRounds } from "../../store/recapStore";
 import { useBattleStore } from "../../store/battleStore";
 import { useRewindStore } from "../../store/rewindStore";
+import { usePlanRecorderStore } from "../../store/planRecorderStore";
 import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
 import { RoundSummary } from "./RoundSummary";
 import RecapToggleBar from "./RecapToggleBar";
@@ -38,6 +39,7 @@ function RecapPage() {
     const resetRound = useBattleStore(state => state.resetRound);
     const resetBattle = useBattleStore(state => state.resetBattle);
     const clearRewind = useRewindStore(state => state.clearRewind);
+    const clearTakes = usePlanRecorderStore(state => state.clearTakes);
     //Fallback is the shared constant, not a literal, so the selector keeps returning one reference
     const toggles = useBattleStore(state => state.settings.recapToggles ?? RECAP_TOGGLE_DEFAULTS);
     const setRecapToggle = useBattleStore(state => state.setRecapToggle);
@@ -55,7 +57,8 @@ function RecapPage() {
     const droppedNotice = describeDroppedRounds(droppedRounds);
 
     const handleClearRecap = () => { clearRecap(); resetRound(); };
-    const handleResetBattle = () => { clearRecap(); resetBattle(); clearRewind(); navigate(SIMULATOR_PATH); };
+    //Takes go with the battle, not with the recap: a recorded action belongs to the fight it was taken in
+    const handleResetBattle = () => { clearRecap(); resetBattle(); clearRewind(); clearTakes(); navigate(SIMULATOR_PATH); };
 
     return (
         <div className="w-100 text-white">
