@@ -112,8 +112,7 @@ export function selectLine({ plan, state, actor, catalog, passedOver = null }) {
     before it spends a thousand fights on it. Returns a list rather than throwing on the first, because
     an author fixing one problem at a time is an author fixing four problems in four round trips.
 */
-export function planProblems(plan, { catalog = null, actor = null } = {}) {
-    const problems = [];
+export function planProblems(plan, { catalog = null, actor = null, advisories = true } = {}) {    const problems = [];
     const lines = plan?.lines;
     if (!Array.isArray(lines)) return ["a plan is a list of lines"];
     if (lines.length === 0) problems.push("a plan with no lines does nothing at all");
@@ -162,12 +161,14 @@ export function planProblems(plan, { catalog = null, actor = null } = {}) {
         A list whose last line carries a guard can run out of things to do with an action in hand. That
         is legal and sometimes meant, but it is almost always an author forgetting the plain Strike at
         the bottom, so it is said out loud rather than left to show up as a turn that did nothing.
-    */
-    const last = lines[lines.length - 1];
-    if (last && (last.when ?? []).length > 0) {
+
+        It is the one thing here that is not an error, which is why a caller can turn it off. A replay
+        has to decide whether to run rather than whether to store, and refusing to replay a plan for
+        being untidy would refuse most of what the drafter produces.
+    */    const last = lines[lines.length - 1];
+    if (advisories && last && (last.when ?? []).length > 0) {
         problems.push("the last line has a condition on it, so some turns will end with actions unspent");
     }
-
     return problems;
 }
 

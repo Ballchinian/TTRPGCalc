@@ -382,8 +382,51 @@ Run a scenario as many times as it asks for, and report what came back.
   on one request.
 * Damage taken is censored at a creature's own hit points, so it is always read beside `downedIn`.
 
-## GET `/api/plans/scenarios`
+## POST `/api/plans/replay`
 
+Run a plan once against the fight it was recorded from, with the dice pinned to what that fight rolled,
+and report every step where the two disagree.
+
+This is a validation tool rather than an authoring model. A recording is a sequence and a plan is a
+priority list, so a plan that replays perfectly describes one fight faithfully; whether it describes any
+others is what `/run` is for.
+
+### Input
+
+* `scenarioId`, a stored scenario belonging to the requester, or `scenario`, an unsaved draft
+* `takes`: what the recorder wrote down as the fight was played, in order. Each carries the round, the
+  acting character's id, the action's name and type, the answers given at confirm time, the bonuses in
+  force, who was targeted, and the degree each target's roll came to.
+
+### Returns
+
+* `complete`: the plan did what the fight did, every step of it, and stopped where the fight stopped
+* `decisionsMatched`: every step the two fights share is the same decision, which is the claim worth
+  acting on, with `decisionDivergedAt` naming the first step that is not
+* `of` and `took`: how many actions were recorded, and how many the replay took
+* `steps`: one row per step, with what the recording holds, what the replay did, and on a divergence a
+  `kind` (`actor`, `action`, `answers`, `targets`, `missing`, `extra`) and a sentence saying which
+* `drafted`: the slots whose plan was drafted from this recording rather than authored
+* `notes`: the drafter's own, which are things it declined to decide
+* `caveats`: what would make a divergence untrustworthy rather than informative
+* `run`: what the replayed fight came to, which is reported and not compared
+
+### Notes
+
+* Only the degrees are pinned, never the damage. A recording keeps what a roll came to and nobody
+  writes down the die behind it, so a pinned step is applied at its degree with average damage: the
+  replayed fight drifts in hit points and can end a step early or late. That is why the tail of a diff
+  is separated from its decisions.
+* Initiative is held to the order the recording acted in, and the round cap is raised to fit it. An
+  order rolled fresh would report a whole fight as divergent for a reason that is not the plan.
+* A slot whose plan is empty has one drafted from what that creature did, which is the case this exists
+  for. A slot that already carries a plan is the thing under test and is left alone.
+* Refused, with the whole list, when the recording cannot be lined up with the scenario: a creature in
+  it that is not in the scenario, or two slots holding the same character sheet, where nothing can say
+  which of them acted.
+* One fight rather than a thousand, so it is not held to the run limiter.
+
+## GET `/api/plans/scenarios`
 Every scenario the requester owns, as metadata: name, notes, seed, schema version and when it changed.
 The plans themselves are not loaded, so a scenario can be identified from the list without them.
 

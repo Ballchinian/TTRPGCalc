@@ -1,9 +1,9 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
-    planOptions, runPlan, listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
+    planOptions, runPlan, replayPlan,
+    listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
 } from "../controllers/planController.js";
-
 const router = express.Router();
 
 /*
@@ -25,6 +25,12 @@ router.post("/options", planOptions);
 //N runs of a scenario, in process, one request
 router.post("/run", runLimiter, runPlan);
 
+/*
+    One run of a scenario against the fight it was recorded from, diffed. One fight rather than a
+    thousand, so it costs about what a resolve costs and is not held to the run limiter: an author
+    fixing a plan a line at a time asks for this after every fix.
+*/
+router.post("/replay", replayPlan);
 //Scenarios: the matchup a run is of. Declared before /:id so the static route is not shadowed.
 router.get("/scenarios", listScenarios);
 router.post("/scenarios", createScenario);

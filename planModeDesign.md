@@ -735,13 +735,13 @@ expiry scan inside it was ever engine, and only that moved.
 
 ---
 
-## 12. Phase 4 so far: the plan is an object
+## 12. Phase 4: the plan is an object
 
-Two of phase 4's four pieces are in. The Line shape, the language that reads it and the validation that
-refuses it (`plan/clauses.js`, `plan/targeting.js`, `plan/select.js`, `catalog.js`), and storage
-(`scenario.js`, `planScenarioModel.js`, five routes). 54 tests. The recorder and replay-diff are not
-started.
-
+Three of phase 4's four pieces landed first. The Line shape, the language that reads it and the
+validation that refuses it (`plan/clauses.js`, `plan/targeting.js`, `plan/select.js`, `catalog.js`),
+storage (`scenario.js`, `planScenarioModel.js`, five routes), and the recorder (`plan/recorder.js`,
+plus the take log in `planRecorderStore` that `resolveTurn` writes to). Replay-diff is section 14; the
+editor is not started.
 ### What the probe's findings became
 
 `actionsLeftAtMost` is in the clause list, because phase 0 could not write its own finisher plan
@@ -786,8 +786,143 @@ bottom. Saying so beats letting it show up as a turn that did nothing in 1000 ru
 
 ---
 
-## 13. Decisions I have assumed, and would rather you confirmed
+## 13. Phase 5, and the five things that were quietly wrong
 
+Shipped: `combatant.js`, `runScenario`, `aggregate.js` and `POST /api/plans/run`. The loop runs, the
+readout has numbers in it, and the numbers are counts.
+
+### The timing held
+
+1000 runs of a fighter against a moderate level 4 creature, on the real engine rather than the probe's
+approximation of it: **1.7 seconds, 9,097 resolves a second**, against phase 0's 8,895. The synchronous
+request stands, and there is room between the default 1000 runs and the 2000 cap. The wall-clock budget
+is therefore a ceiling on a pathological scenario, not a limit anyone should meet, and when it is hit
+the batch returns what finished and says how many were asked for. Runs are independent, so 640 of them
+is a smaller sample rather than a wrong one.
+
+### Five things the loop found, and what they have in common
+
+None of them was visible from a played fight. That is the point worth keeping: every one produced a
+readout that looked exactly like a correct one.
+
+| Found | What it did | Fix |
+| --- | --- | --- |
+| `normaliseLine` dropped `bonuses` | The recorder wrote them onto a drafted line, storage stripped them, and `act.js` then resolved every line with none. The bonuses live in `localStorage.battleSession`, are not saved with a battle and are not in the recap, so nothing else in the app holds them. | `bonuses` on the normalised line, plus a numeric walk in `planProblems`: a bonus that is not a number reaches the resolver as one and leaves it as NaN, which reads as an attack that always misses. |
+| `conditionLandings` read the end of the fight | Only conditions still standing when the run stopped were counted. Frightened steps down at the end of the frightened creature's turn, so a Demoralize that landed in round 1 was invisible by round 3, and "did that prone actually land" was unanswerable. | `takeAction` diffs the effects it found against the effects it left and emits what it added; the run accumulates those. |
+| The line table was keyed by the bare line id | Ids are unique inside one plan and nowhere else, and the recorder names them after the action, so two slots both carrying a rapier both call it "rapier" and the table reported one row that was the sum of two creatures. | `lineKey(slotId, lineId)`, exported from `select.js` so the run and the aggregate compose the same key. |
+| The flanking off-guard was named off the clock | `drawForTurn` applied off-guard through `manageOffGuard` with no `newId`, so it fell back to `Date.now()`. Two runs of the same seed produced the same fight with different ids in it, which is exactly what a diff between two arms has to name. | `idFactory(runPrefix({ runIndex, round, actorId, actionIndex: "flank" }))`, and a test that reproducibility holds down to the ids rather than only down to the numbers. |
+| The resolver did not return the degree it rolled | `outcomeKey` is on every entry and reaches the log, and the log is off in the hot loop, so a thousand runs could count how often a line fired and not whether it landed. Those are different questions and the second is most of what the mode is for. | `outcomeByTarget` on the resolver's return, counted per line in the run record. A pinned line reports its pin, so both paths read the same field. |
+
+### What the aggregate refuses to let a caller do
+
+The censoring finding from phase 0 is now structural rather than advisory. `damageTaken` and `downedIn`
+are on the same object, so a readout that prints one has the other in its hand: damage taken piles up
+at exactly the creature's maximum hit points, and without the count of runs it went down in, the 98
+fights it lost read as fights where it merely had a bad day.
+
+Two more of the same kind. A run stopped by the round cap ends *at* the cap, so it is counted in
+`outcomes.unfinished` and left out of the rounds distribution, because folding it in reports a fight
+that was still going as a fight that took ten rounds. And the line table is built from the plan rather
+than from what the runs happened to touch, so a line that never fired gets a row saying so: a line
+absent from the table is indistinguishable from a line the author never wrote.
+
+`assumptionsHeld` was not in either document and is worth its place. It reports what the board actually
+did against what was declared: a flanking chance of 0.5 that came out at 0.48 over 1750 turn-draws is a
+check nobody needed, and one that came out at 0.2 because the creature kept dying in round 2 is the
+sort of thing that halves an answer without saying so.
+
+### One unit worth knowing about
+
+`spent`, `illegal`, `guardFailed` and `unanswered` count **selection passes**, not turns. A
+`once: "perEncounter"` line is re-read and passed over on every action for the rest of the fight, so a
+line that fired 985 times reports `spent` in the thousands. That is consistent with the other three
+buckets and it is the number `select.js` can produce without knowing about turns, but the column needs
+a label that says so or it reads as a line that was refused more often than it was taken.
+
+### Deferred, and why
+
+**The joint prior** (planMode section 7) is not here. Counting how often the pinned lines all land the
+way they were pinned needs a second batch with the pins removed, run paired against the first, and
+paired runs are the machinery phase 8 is. The pins themselves are in the premises block already, so
+what is missing is the number beside them rather than the fact that they were declared.
+
+**Replay-diff and the editor** were the rest of phase 4. Replay-diff is the strongest test that a
+recording is complete, because anything the plan forgot shows up as a diff, and it was worth doing
+before the editor rather than after: the editor is where authoring mistakes start, and a validator that
+has never been checked against a real fight is a validator nobody should trust. It is section 14, and
+the editor is what is left.
+---
+
+## 14. Replay-diff, and the thing that cannot be pinned
+
+Shipped, and it closes phase 4 bar the editor: `plan/replay.js`, `trace` and `pinFor` on `runOnce`, a
+caller's pin on `takeAction`, `POST /api/plans/replay`, and 23 tests. The recorder learned to write
+down two things it was not keeping.
+
+The claim it makes is narrow on purpose. A recording is a sequence and a plan is a priority list, so a
+plan that replays perfectly describes **one** fight faithfully, and whether it describes any others is
+what the thousand runs are for. What it does test is the drafter, which nothing else could: every gate
+`recorder.js` infers is a claim about why an action happened, and a claim like that is unfalsifiable
+from the recording it came out of.
+
+### The dice can be pinned and the damage cannot, which changed the verdict
+
+Choose mode does not roll: it resolves every degree deterministically at the average and hands them
+over for someone to pick. So a pinned step is applied at its degree with **average** damage, the
+replayed fight drifts from the recorded one in hit points, and it ends when its own hit points run out
+rather than when the recording's did. That is not a bug to fix from here. A played fight records what a
+roll came to and nobody writes down the die behind it, so the degree is as much of a fight as exists to
+pin.
+
+What it costs is the obvious verdict. "Did the plan reproduce the fight" folds two questions together,
+and the tail one is not about the plan, so there are two: `complete`, which is the strict claim, and
+`decisionsMatched`, which is the same claim over the steps both fights have. The second is the one
+worth acting on and the first is the one worth printing beside it.
+
+The fixture fight, for the record: 17 actions over 3 rounds, drafted from its own trace, replayed
+`complete` including the tail. The drift is real and it is not usually decisive.
+
+### Three things the recording was not keeping
+
+**The degree.** Phase 5 found the resolver did not return the degree it rolled and put `outcomeByTarget`
+on it; the same gap was one layer up and nobody noticed, because `battleController` destructured the
+result without it. And in choose mode the degree exists nowhere on the server at all: the resolver
+rolled nothing and a person picked, so the recording now takes it from the click.
+
+The distinction that mattered is three states rather than two. A take recorded before this has no
+degrees; an automatic action rolled nothing and correctly has none; and from the replay's side they
+look identical unless the empty case is written down. So an absent field is a gap in the recording,
+worth a caveat, and an empty one is an action with nothing to pin, worth nothing at all.
+
+**Who was targeted, in terms a scenario knows.** A fight names its creatures off the clock and a slot
+names the sheet they were built from, so the join is the character id and the take was only keeping the
+creature's. Which makes the join ambiguous in exactly one case, two slots holding the same sheet, and
+that is a fight against two identical ogres: refused rather than guessed, because attributing the wrong
+ogre's Strike reports a divergence in the plan for a reason that is entirely the replay's own.
+
+**Initiative had to stop being rolled.** An order rolled fresh reorders every step after the first and
+reports a whole fight as divergent for a reason that is not the plan, so the replay holds the order the
+recording acted in and raises the round cap to fit it. Both are premises of the replay and both are
+printed with it.
+
+### The check that earns its place
+
+Not the action name: the answers. A Finisher and a plain Strike are one weapon answered two ways, so a
+draft that lost the answer replays as an ordinary Strike with the right name on it, and nothing about
+the action would say so. That is the substitution the whole mode exists to prevent, and it is the one
+divergence in the list that a person reading a log would not catch.
+
+### One thing the validator had to learn
+
+`planProblems` returns the guarded-last-line note in the same list as its errors, which is right for an
+author about to store a plan and wrong for a replay about to run one: the drafter attaches gates, so
+most drafted plans carry that note and every one of them would have been refused. It is now the one
+entry a caller can turn off, and a replay runs with it off. The general shape is worth keeping in mind
+for the editor, which will want the opposite setting and the whole list.
+
+---
+
+## 15. Decisions I have assumed, and would rather you confirmed
 1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
    server-held session with the client as a view, which is a much larger change and buys the loop

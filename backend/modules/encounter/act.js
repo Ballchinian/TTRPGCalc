@@ -127,7 +127,7 @@ function spendFor({ actor, line, module, riderOption }) {
     Returns the new combatant list and what happened, which is what the run record is built from. The
     caller owns the state; nothing here mutates anything it was handed.
 */
-export function takeAction({ state, actor, line, module, targets, runIndex = 0, actionIndex = 0 }) {
+export function takeAction({ state, actor, line, module, targets, runIndex = 0, actionIndex = 0, pin = null }) {
     const payload = buildPayload({ line, module, actor, targets });
     if (!payload) return { combatants: state.combatants, events: [], took: false };
 
@@ -135,10 +135,16 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
     /*
         A pin is a premise rather than a random variable, so it resolves in choose mode and is applied
         at the degree the author named. Everything else rolls.
-    */
-    const pinned = !!line.pin;
-    const diceMode = pinned ? "choose" : "luck";
 
+        The caller may pin in place of the line, which is what a replay does: there the degree comes
+        from the fight being replayed rather than from the plan. It is a degree per target as well as
+        a bare one, because two creatures caught by one spell do not have to roll the same save, and a
+        map is expected to cover every target it is handed: one it misses has nothing applied to it.
+    */
+    const pinnedTo = pin ?? line.pin ?? null;
+    const pinned = !!pinnedTo;
+    const degreeFor = (targetId) => (typeof pinnedTo === "string" ? pinnedTo : pinnedTo?.[targetId] ?? null);
+    const diceMode = pinned ? "choose" : "luck";
     const bonuses = line.bonuses ?? {};
     const defensiveBySource = Object.fromEntries(targets.map(t => [t.sourceID, bonuses.defensive?.[t.sourceID] ?? {}]));
 
@@ -176,8 +182,7 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
             critical failure, a Trip that puts the tripper down), so the two are split.
         */
         for (const perTarget of result.pendingOutcomes ?? []) {
-            const effects = perTarget.resolvedOutcomes?.[line.pin] ?? [];
-            const onActor = effects.filter(e => e.target === "activeActor");
+            const effects = perTarget.resolvedOutcomes?.[degreeFor(perTarget.id)] ?? [];            const onActor = effects.filter(e => e.target === "activeActor");
             const onTarget = effects.filter(e => e.target !== "activeActor");
             const before = byId.get(perTarget.id);
             if (before) {
@@ -249,8 +254,7 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
             cost, damage, rawDamage, pinned, landed,
             //A pin is the degree by definition, so the two paths report the same field
             outcomes: pinned
-                ? Object.fromEntries(targets.map(t => [t.id, line.pin]))
-                : (result.outcomeByTarget ?? {}),
-        }],
+                ? Object.fromEntries(targets.map(t => [t.id, degreeFor(t.id)]).filter(([, degree]) => degree))
+                : (result.outcomeByTarget ?? {}),        }],
     };
 }

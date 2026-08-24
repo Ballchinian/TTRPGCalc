@@ -51,9 +51,13 @@ const planFor = (plansBySlot, combatant) => plansBySlot[slotOf(combatant)] ?? { 
 /*
     One fight. `runIndex` addresses the dice, so the same scenario at the same seed replays exactly and
     two scenarios at the same seed share their rolls where they overlap.
+
+    Two options only a replay passes, and both are off in the hot loop. `trace` keeps the ordered list
+    of what was done, which is the one thing an aggregate over a thousand runs never wants and a diff
+    against one played fight is entirely made of. `pinFor` is asked, before each action, what degree
+    that action came to in the fight being replayed, so the dice stop being a reason two fights differ.
 */
-export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, runIndex = 0 }) {
-    const outRule = scenario.outRule ?? OUT_RULES.ZERO_HP;
+export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, runIndex = 0, trace = false, pinFor = null }) {    const outRule = scenario.outRule ?? OUT_RULES.ZERO_HP;
     const roundCap = scenario.roundCap ?? 10;
 
     let round = 1;
@@ -81,6 +85,8 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
         passedOver: {},
         conditionLandings: [],
         assumptionDraws: {},
+        //Only a replay asks for this: an ordered list is what a diff is made of and what a mean is not
+        ...(trace ? { trace: [] } : {}),
     };
     //Read by the targeting rules that ask what the fight has done so far
     const damageByActor = {};
@@ -136,14 +142,32 @@ export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, run
                     break;
                 }
 
+                /*
+                    The degree this action came to in the fight being replayed, if there is one. Asked
+                    per action rather than written onto the plan, because the plan is the thing under
+                    test and a pin written into it would be a plan nobody authored.
+                */
+                const pin = pinFor?.({
+                    actorId, slotId: slotOf(actor), round, actionIndex: spent,
+                    line: chosen.line, targets: chosen.targets,
+                }) ?? null;
+
                 const taken = takeAction({
                     state, actor, line: chosen.line, module: chosen.module, targets: chosen.targets,
-                    runIndex, actionIndex: spent,
+                    runIndex, actionIndex: spent, pin,
                 });
                 if (!taken.took) break;
 
                 live = taken.combatants;
                 record.lineFirings[chosen.key] = (record.lineFirings[chosen.key] ?? 0) + 1;
+
+                record.trace?.push({
+                    round, actorId, slotId: slotOf(actor), lineId: chosen.line.id, key: chosen.key,
+                    action: chosen.line.action, answers: chosen.line.answers ?? {},
+                    targetSlotIds: chosen.targets.map(t => slotOf(t)),
+                    pinnedTo: pin ?? chosen.line.pin ?? null,
+                    outcomes: taken.events[0]?.outcomes ?? {},
+                });
 
                 for (const event of taken.events) {
                     for (const [targetId, dealt] of Object.entries(event.damage)) {

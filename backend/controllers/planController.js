@@ -6,7 +6,7 @@ import { normaliseScenario, scenarioProblems } from "../modules/encounter/scenar
 import { makeCatalog } from "../modules/encounter/catalog.js";
 import { runScenario } from "../modules/encounter/run.js";
 import { aggregate } from "../modules/encounter/aggregate.js";
-
+import { replayDiff } from "../modules/encounter/plan/replay.js";
 /*
     Everything a plan line may carry, for one actor in one state. The deciding is in
     modules/encounter/planOptions.js so it can be tested without a database; this fetches what that
@@ -138,11 +138,49 @@ export const deleteScenario = async (req, res) => {
 };
 
 /*
-    A thousand fights from one request.
+    The scenario a run or a replay is of, with the characters and the actions to build it out of.
 
     The request sends ids, never payloads: two full character sheets plus foes would run at the app's
     50kb body limit, and the same owner scope the live resolver refetches under is kept by fetching
     here rather than by trusting what was posted (planModeDesign D6).
+*/
+const loadScenario = async ({ userID, scenarioId, posted }) => {
+    let source = posted;
+    if (typeof scenarioId === "string") {
+        const doc = await PlanScenario.findOne({ _id: scenarioId, ownerID: userID }).lean();
+        if (!doc) return { error: { status: 404, body: { message: "Scenario not found" } } };
+        source = doc.data;
+    }
+    if (!source) return { error: { status: 400, body: { message: "Send a scenarioId or a scenario" } } };
+
+    const scenario = normaliseScenario(source);
+    const slots = [...scenario.heroes, ...scenario.foes];
+
+    /*
+        One database read for the whole batch, not one per resolve. The live path refetches the action
+        per resolve so a client cannot inject a payload into the resolver; twenty thousand resolves
+        cannot each do that, so the scope is kept and the reads are not.
+    */
+    const [characters, ownedActions] = await Promise.all([
+        Character.find({ _id: { $in: slots.map(s => s.characterId).filter(Boolean) }, playerID: userID }).lean(),
+        Action.find({ playerID: userID }).lean(),
+    ]);
+
+    //Actions belong to the player rather than to a character, so every slot reads the same shelf
+    const catalog = makeCatalog({
+        weapons: ownedActions.filter(a => a.category === "weapon"),
+        spells: ownedActions.filter(a => a.category === "spell"),
+    });
+
+    return {
+        scenario,
+        charactersById: Object.fromEntries(characters.map(ch => [ch._id.toString(), ch])),
+        catalogsBySlot: Object.fromEntries(slots.map(s => [s.id, catalog])),
+    };
+};
+
+/*
+    A thousand fights from one request.
 
     The caps are the server's and they are reported rather than clamped. A run silently cut from 5000
     to 2000 is a different answer than the one asked for, and nothing on the readout would say so.
@@ -151,37 +189,11 @@ export const runPlan = async (req, res) => {
     try {
         const { scenarioId, scenario: posted, keepRun = null } = req.body ?? {};
 
-        let source = posted;
-        if (typeof scenarioId === "string") {
-            const doc = await PlanScenario.findOne({ _id: scenarioId, ownerID: req.userID }).lean();
-            if (!doc) return res.status(404).json({ message: "Scenario not found" });
-            source = doc.data;
-        }
-        if (!source) return res.status(400).json({ message: "Send a scenarioId or a scenario" });
+        const loaded = await loadScenario({ userID: req.userID, scenarioId, posted });
+        if (loaded.error) return res.status(loaded.error.status).json(loaded.error.body);
+        const { scenario, charactersById, catalogsBySlot } = loaded;
 
-        const scenario = normaliseScenario(source);
-        const slots = [...scenario.heroes, ...scenario.foes];
-
-        /*
-            One database read for the whole batch, not one per resolve. The live path refetches the
-            action per resolve so a client cannot inject a payload into the resolver; twenty thousand
-            resolves cannot each do that, so the scope is kept and the reads are not.
-        */
-        const [characters, ownedActions] = await Promise.all([
-            Character.find({ _id: { $in: slots.map(s => s.characterId).filter(Boolean) }, playerID: req.userID }).lean(),
-            Action.find({ playerID: req.userID }).lean(),
-        ]);
-        const charactersById = Object.fromEntries(characters.map(ch => [ch._id.toString(), ch]));
-
-        //Actions belong to the player rather than to a character, so every slot reads the same shelf
-        const catalog = makeCatalog({
-            weapons: ownedActions.filter(a => a.category === "weapon"),
-            spells: ownedActions.filter(a => a.category === "spell"),
-        });
-        const catalogsBySlot = Object.fromEntries(slots.map(s => [s.id, catalog]));
-
-        const problems = scenarioProblems(scenario, { catalogsBySlot });
-        if (problems.length) return res.status(400).json({ message: "Scenario is not runnable", problems });
+        const problems = scenarioProblems(scenario, { catalogsBySlot });        if (problems.length) return res.status(400).json({ message: "Scenario is not runnable", problems });
 
         const batch = runScenario({
             scenario, charactersById, catalogsBySlot,
@@ -201,5 +213,39 @@ export const runPlan = async (req, res) => {
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Failed to run the scenario" });
+    }
+};
+
+/*
+    One fight, replayed against the recording it came from.
+
+    A diagnostic rather than a run, and priced like one: a single fight, so it carries no run limiter
+    and an author fixing a plan a line at a time can ask it as often as they ask for a resolve.
+
+    The takes are the only thing in plan mode a client sends as data rather than as an id, and they are
+    read as three things: which slot acted, what it was asked for, and what its rolls came to. Nothing
+    in them reaches the resolver except through a line the plan validator has already walked, which is
+    what the numeric check on the recorded bonuses is for.
+*/
+export const replayPlan = async (req, res) => {
+    try {
+        const { scenarioId, scenario: posted, takes = [] } = req.body ?? {};
+
+        const loaded = await loadScenario({ userID: req.userID, scenarioId, posted });
+        if (loaded.error) return res.status(loaded.error.status).json(loaded.error.body);
+
+        /*
+            The scenario's own storage rules are not checked here, and deliberately: a replay is
+            usually of a scenario mid-authoring, whose slots carry no plan at all because the whole
+            point is to draft one from the recording. What is checked is every plan it is about to
+            fire, which replayDiff does itself.
+        */
+        const result = replayDiff({ ...loaded, takes });
+        if (!result.ran) return res.status(400).json({ message: "Nothing to replay", problems: result.problems });
+
+        return res.json(result);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to replay the recording" });
     }
 };
