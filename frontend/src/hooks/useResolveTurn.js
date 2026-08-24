@@ -252,7 +252,19 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
             //this would quietly resolve as a different action
             bonuses: { offensive: offensiveBonuses, defensive: characterDefensiveBonuses },
             targetIds: targetCharacters.map(t => t.id),
-            //How much of the turn was left, which is what says whether a line was only ever taken last
+            /*
+                The same creatures under the ids a scenario knows them by. A fight names its creatures
+                off the clock and a slot names the sheet they were built from, so this is the only join
+                between a recording and the scenario it gets replayed in.
+            */
+            targetSourceIDs: targetCharacters.map(t => t.sourceID),
+            /*
+                What each roll came to, which is what a replay pins so the dice stop being a reason the
+                replayed fight and the played one differ. Present and empty for an action that rolls
+                nothing; absent entirely on a take recorded before this was kept, and the replay tells
+                those two apart.
+            */
+            outcomes: data.outcomeByTarget ?? {},            //How much of the turn was left, which is what says whether a line was only ever taken last
             actionsLeftBefore: (activeActor.actionsRemaining ?? []).filter(Boolean).length,
         });
 

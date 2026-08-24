@@ -125,8 +125,7 @@ export const resolveAction = async (req, res) => {
         //Round is client state and only used to stamp condition provenance; clamped so a bad value can't be stored
         const safeRound = Number.isFinite(round) ? Math.max(1, Math.min(999, Math.trunc(round))) : null;
 
-        const { updatedActiveActor, updatedTargetCharacters, log, pendingOutcomes, actionStats } = resolveActionHelper(
-            activeActor, targetCharacters, resolvedAction, diceMode, safeOffensiveBonuses, safeDefensiveBonuses,
+        const { updatedActiveActor, updatedTargetCharacters, log, pendingOutcomes, actionStats, outcomeByTarget } = resolveActionHelper(            activeActor, targetCharacters, resolvedAction, diceMode, safeOffensiveBonuses, safeDefensiveBonuses,
             { round: safeRound, actionName: resolvedActionName },
         );
 
@@ -144,9 +143,15 @@ export const resolveAction = async (req, res) => {
             updatedTargetCharacters,
             log,
             actionStats,
+            /*
+                The degree each target's roll came to. The log has carried it as prose since there was
+                a log, and the plan recorder needs it as a field: a replay pins a recorded fight to the
+                degrees it rolled, and nothing else the response carries says what they were. Empty in
+                choose mode, where nothing has been rolled yet and the picking is still to come.
+            */
+            outcomeByTarget,
             ...(pendingOutcomes && { pendingOutcomes }),
-        });
-    } catch (err) {
+        });    } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Failed to resolve action" });
     }

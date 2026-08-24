@@ -30,6 +30,23 @@ export const usePlanRecorderStore = create(
                 takes: [...state.takes, take].slice(-MAX_TAKES),
             })),
 
+            /*
+                The degree a choose-mode action settled on, written back onto the take that asked for
+                it. Choose resolves nothing on the server: it hands back what each degree would do and
+                a person picks, so the fight's actual outcome exists nowhere until the pick is made,
+                and a replay with nothing to pin rolls fresh dice under a diff that reads as though it
+                had not. Luck and avg come back resolved and record theirs at the same time as the rest.
+            */
+            recordOutcome: (targetId, degree) => set(state => {
+                const last = state.takes[state.takes.length - 1];
+                if (!last || !targetId || !degree) return {};
+                return {
+                    takes: [
+                        ...state.takes.slice(0, -1),
+                        { ...last, outcomes: { ...(last.outcomes ?? {}), [targetId]: degree } },
+                    ],
+                };
+            }),
             clearTakes: () => set({ takes: [] }),
         }),
         {
