@@ -12,6 +12,7 @@ import {
 import { buildRecapEntry } from './buildRecapEntry';
 import { queueCritSpecPrompts } from './critSpecPrompts';
 import { usePlanRecorderStore } from '../store/planRecorderStore';
+
 //The outcomes that count as landing a Strike, mirroring the resolver's own list
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
 
@@ -146,6 +147,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         spendRidersOnHit(effects, applyKey, recapContext);
         //The one place a chosen degree exists: the resolver rolled nothing, so the recording takes it here
         usePlanRecorderStore.getState().recordOutcome(targetId, applyKey);
+
         //Update that target's log line to show the chosen outcome
         const updatedLines = (log.lines || []).map(line => {
             if (!line.isChoosePending || line.targetId !== targetId) return line;

@@ -418,6 +418,7 @@ a fight already played is the ninety seconds that does not.
   picked with two.
 
 ## POST `/api/plans/replay`
+
 Run a plan once against the fight it was recorded from, with the dice pinned to what that fight rolled,
 and report every step where the two disagree.
 
@@ -461,6 +462,7 @@ others is what `/run` is for.
 * One fight rather than a thousand, so it is not held to the run limiter.
 
 ## GET `/api/plans/scenarios`
+
 Every scenario the requester owns, as metadata: name, notes, seed, schema version and when it changed.
 The plans themselves are not loaded, so a scenario can be identified from the list without them.
 

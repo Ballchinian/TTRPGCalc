@@ -1,8 +1,10 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
-    planOptions, runPlan, replayPlan, draftFromFight,    listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
+    planOptions, runPlan, replayPlan, draftFromFight,
+    listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
 } from "../controllers/planController.js";
+
 const router = express.Router();
 
 /*

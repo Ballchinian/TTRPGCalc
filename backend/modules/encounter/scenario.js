@@ -90,7 +90,8 @@ export function scenarioProblems(scenario, { catalogsBySlot = null } = {}) {
 
     const slotIds = new Set(slots.map(s => s.id));
     const seenSlots = new Set();
-    for (const slot of slots) {        const where = slot.id ?? "(a slot with no id)";
+    for (const slot of slots) {
+        const where = slot.id ?? "(a slot with no id)";
         if (!slot.id) problems.push("every slot needs an id: it is what a comparison holds still");
         else if (seenSlots.has(slot.id)) problems.push(`two slots share the id "${slot.id}"`);
         seenSlots.add(slot.id);

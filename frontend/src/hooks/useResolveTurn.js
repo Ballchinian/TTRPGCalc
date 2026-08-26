@@ -264,7 +264,8 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                 nothing; absent entirely on a take recorded before this was kept, and the replay tells
                 those two apart.
             */
-            outcomes: data.outcomeByTarget ?? {},            //How much of the turn was left, which is what says whether a line was only ever taken last
+            outcomes: data.outcomeByTarget ?? {},
+            //How much of the turn was left, which is what says whether a line was only ever taken last
             actionsLeftBefore: (activeActor.actionsRemaining ?? []).filter(Boolean).length,
         });
 

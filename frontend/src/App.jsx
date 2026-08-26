@@ -18,7 +18,8 @@ import CharacterDesign from './components/CharacterDesign/CharacterDesign';
 import BattleCalculator from './components/BattleCalculator/BattleCalculator';
 import BattleManager from './components/BattleSimulator/BattleManager';
 import RecapPage from './components/Recap/RecapPage';
-import PlanMode from './components/PlanMode/PlanMode.jsx';import SavedBattles from './components/SavedBattles/SavedBattles';
+import PlanMode from './components/PlanMode/PlanMode.jsx';
+import SavedBattles from './components/SavedBattles/SavedBattles';
 import SharedBattle from './components/SavedBattles/SharedBattle.jsx';
 import ExampleBattle from './components/Example/ExampleBattle.jsx';
 import Guide from './components/Guide/Guide.jsx';
@@ -80,7 +81,8 @@ function App() {
             <Route path="/battle-calculator" element={wrap(<BattleCalculator />)} />
             <Route path="/battle-calculator/battle-simulator" element={wrap(<BattleManager />)} />
             <Route path="/battle-calculator/battle-simulator/recap" element={wrap(<RecapPage />)} />
-            <Route path="/plan-mode" element={wrap(<PlanMode />)} />            <Route path="/saved-battles" element={wrap(<SavedBattles />)} />
+            <Route path="/plan-mode" element={wrap(<PlanMode />)} />
+            <Route path="/saved-battles" element={wrap(<SavedBattles />)} />
             <Route path="*" element={<div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}><h2>404: Page not found</h2></div>} />
         </Routes>
         </ErrorBoundary>

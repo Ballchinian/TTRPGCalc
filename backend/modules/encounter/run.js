@@ -57,7 +57,8 @@ const planFor = (plansBySlot, combatant) => plansBySlot[slotOf(combatant)] ?? { 
     against one played fight is entirely made of. `pinFor` is asked, before each action, what degree
     that action came to in the fight being replayed, so the dice stop being a reason two fights differ.
 */
-export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, runIndex = 0, trace = false, pinFor = null }) {    const outRule = scenario.outRule ?? OUT_RULES.ZERO_HP;
+export function runOnce({ scenario, combatants, plansBySlot, catalogsBySlot, runIndex = 0, trace = false, pinFor = null }) {
+    const outRule = scenario.outRule ?? OUT_RULES.ZERO_HP;
     const roundCap = scenario.roundCap ?? 10;
 
     let round = 1;

@@ -112,7 +112,8 @@ export function selectLine({ plan, state, actor, catalog, passedOver = null }) {
     before it spends a thousand fights on it. Returns a list rather than throwing on the first, because
     an author fixing one problem at a time is an author fixing four problems in four round trips.
 */
-export function planProblems(plan, { catalog = null, actor = null, advisories = true } = {}) {    const problems = [];
+export function planProblems(plan, { catalog = null, actor = null, advisories = true } = {}) {
+    const problems = [];
     const lines = plan?.lines;
     if (!Array.isArray(lines)) return ["a plan is a list of lines"];
     if (lines.length === 0) problems.push("a plan with no lines does nothing at all");
@@ -169,6 +170,7 @@ export function planProblems(plan, { catalog = null, actor = null, advisories = 
     if (advisories && last && (last.when ?? []).length > 0) {
         problems.push("the last line has a condition on it, so some turns will end with actions unspent");
     }
+
     return problems;
 }
 

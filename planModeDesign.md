@@ -742,6 +742,7 @@ validation that refuses it (`plan/clauses.js`, `plan/targeting.js`, `plan/select
 storage (`scenario.js`, `planScenarioModel.js`, five routes), and the recorder (`plan/recorder.js`,
 plus the take log in `planRecorderStore` that `resolveTurn` writes to). Replay-diff is section 14; the
 editor is not started.
+
 ### What the probe's findings became
 
 `actionsLeftAtMost` is in the clause list, because phase 0 could not write its own finisher plan
@@ -988,7 +989,9 @@ fear question and the class question actually get answered rather than merely be
 
 ---
 
-## 16. Decisions I have assumed, and would rather you confirmed1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
+## 16. Decisions I have assumed, and would rather you confirmed
+
+1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
    server-held session with the client as a view, which is a much larger change and buys the loop
    nothing. Assumed: stateless.

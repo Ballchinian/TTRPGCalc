@@ -145,6 +145,7 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
     const pinned = !!pinnedTo;
     const degreeFor = (targetId) => (typeof pinnedTo === "string" ? pinnedTo : pinnedTo?.[targetId] ?? null);
     const diceMode = pinned ? "choose" : "luck";
+
     const bonuses = line.bonuses ?? {};
     const defensiveBySource = Object.fromEntries(targets.map(t => [t.sourceID, bonuses.defensive?.[t.sourceID] ?? {}]));
 
@@ -182,7 +183,8 @@ export function takeAction({ state, actor, line, module, targets, runIndex = 0, 
             critical failure, a Trip that puts the tripper down), so the two are split.
         */
         for (const perTarget of result.pendingOutcomes ?? []) {
-            const effects = perTarget.resolvedOutcomes?.[degreeFor(perTarget.id)] ?? [];            const onActor = effects.filter(e => e.target === "activeActor");
+            const effects = perTarget.resolvedOutcomes?.[degreeFor(perTarget.id)] ?? [];
+            const onActor = effects.filter(e => e.target === "activeActor");
             const onTarget = effects.filter(e => e.target !== "activeActor");
             const before = byId.get(perTarget.id);
             if (before) {

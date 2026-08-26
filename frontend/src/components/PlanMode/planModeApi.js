@@ -4,13 +4,6 @@ import { BACKEND_BASE_URL } from "../../config";
 const BASE = `${BACKEND_BASE_URL}/plans`;
 
 /*
-    Mirror of the recorder's own cap (frontend/src/store/planRecorderStore.js, and held again on the
-    server), which refuses past it either way. This copy only drives what the page says about a
-    recording that may have been trimmed.
-*/
-export const MAX_TAKES = 400;
-
-/*
     A refusal from plan mode is a list rather than a sentence, because an author fixing one problem at
     a time is an author making four round trips. So the error carries the list where there is one, and
     every caller here is expected to show it whole.

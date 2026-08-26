@@ -8,7 +8,9 @@ import { runScenario } from "../modules/encounter/run.js";
 import { aggregate } from "../modules/encounter/aggregate.js";
 import { replayDiff, MAX_TAKES } from "../modules/encounter/plan/replay.js";
 import { draftPlan } from "../modules/encounter/plan/recorder.js";
-import { planProblems } from "../modules/encounter/plan/select.js";/*
+import { planProblems } from "../modules/encounter/plan/select.js";
+
+/*
     Everything a plan line may carry, for one actor in one state. The deciding is in
     modules/encounter/planOptions.js so it can be tested without a database; this fetches what that
     needs, scoped to the requester the same way resolveAction scopes its refetch.
@@ -83,6 +85,7 @@ export const draftFromFight = async (req, res) => {
     be identified without loading its plans, and a cap per user so one account cannot fill the
     collection.
 */
+
 const MAX_SCENARIOS = 50;
 
 const listable = (doc) => ({
@@ -240,7 +243,8 @@ export const runPlan = async (req, res) => {
         if (loaded.error) return res.status(loaded.error.status).json(loaded.error.body);
         const { scenario, charactersById, catalogsBySlot } = loaded;
 
-        const problems = scenarioProblems(scenario, { catalogsBySlot });        if (problems.length) return res.status(400).json({ message: "Scenario is not runnable", problems });
+        const problems = scenarioProblems(scenario, { catalogsBySlot });
+        if (problems.length) return res.status(400).json({ message: "Scenario is not runnable", problems });
 
         const batch = runScenario({
             scenario, charactersById, catalogsBySlot,

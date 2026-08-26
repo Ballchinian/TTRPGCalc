@@ -104,7 +104,8 @@ describe("what a scenario is refused for", () => {
         assert.deepEqual(problemsOf({ heroes: [slot("striker", { plan: aimed })] }), []);
     });
 
-    test("a plan longer than a plan is refused", () => {        const lines = Array.from({ length: LIMITS.lines + 1 }, (_, i) => ({
+    test("a plan longer than a plan is refused", () => {
+        const lines = Array.from({ length: LIMITS.lines + 1 }, (_, i) => ({
             id: `l${i}`, action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP",
         }));
         assert.ok(problemsOf({ heroes: [slot("striker", { plan: { lines } })] })
