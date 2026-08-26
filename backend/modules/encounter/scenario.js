@@ -88,9 +88,9 @@ export function scenarioProblems(scenario, { catalogsBySlot = null } = {}) {
         problems.push(`the round cap has to be between 1 and ${LIMITS.roundCap}`);
     }
 
+    const slotIds = new Set(slots.map(s => s.id));
     const seenSlots = new Set();
-    for (const slot of slots) {
-        const where = slot.id ?? "(a slot with no id)";
+    for (const slot of slots) {        const where = slot.id ?? "(a slot with no id)";
         if (!slot.id) problems.push("every slot needs an id: it is what a comparison holds still");
         else if (seenSlots.has(slot.id)) problems.push(`two slots share the id "${slot.id}"`);
         seenSlots.add(slot.id);
@@ -101,8 +101,20 @@ export function scenarioProblems(scenario, { catalogsBySlot = null } = {}) {
         }
         const catalog = catalogsBySlot?.[slot.id] ?? null;
         for (const problem of planProblems(slot.plan, { catalog })) problems.push(`${where}: ${problem}`);
-    }
 
+        /*
+            A line aiming at a slot nobody filled resolves to nobody, and nothing downstream can say so:
+            in the line table it reads as a line that was illegal in all thousand runs, which is what a
+            line aimed at a creature that keeps dying looks like too. targetingProblem cannot catch it,
+            because a line does not know which scenario it is in.
+        */
+        for (const line of slot.plan?.lines ?? []) {
+            const aim = line.targeting;
+            if (aim?.rule === "namedSlot" && aim.slotId && !slotIds.has(aim.slotId)) {
+                problems.push(`${where}: ${line.id ?? "a line"} aims at "${aim.slotId}", which is nobody in this scenario`);
+            }
+        }
+    }
     //Every assumption is a probability except the range increment, which is which increment
     for (const [key, perSlot] of Object.entries(scenario.assumptions ?? {})) {
         for (const [slotId, value] of Object.entries(perSlot ?? {})) {

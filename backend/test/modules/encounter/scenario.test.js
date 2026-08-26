@@ -82,8 +82,29 @@ describe("what a scenario is refused for", () => {
         assert.ok(problems.length > 2, "an author should be able to fix everything in one pass");
     });
 
-    test("a plan longer than a plan is refused", () => {
-        const lines = Array.from({ length: LIMITS.lines + 1 }, (_, i) => ({
+    /*
+        A line does not know which scenario it is in, so targetingProblem cannot catch this and the run
+        cannot either: aiming at nobody resolves to nobody, and in the line table that is indistinguishable
+        from a line that was illegal in all thousand runs.
+    */
+    test("a line aiming at a slot nobody filled is refused, and the slot is named", () => {
+        const aimed = { lines: [{
+            id: "focus", action: { name: "Rapier", type: "weapon" },
+            targeting: { rule: "namedSlot", slotId: "foe-2" },
+        }] };
+        assert.ok(problemsOf({ heroes: [slot("striker", { plan: aimed })] })
+            .some(p => /aims at "foe-2", which is nobody in this scenario/.test(p)));
+    });
+
+    test("a line aiming at a slot that is filled is left alone", () => {
+        const aimed = { lines: [{
+            id: "focus", action: { name: "Rapier", type: "weapon" },
+            targeting: { rule: "namedSlot", slotId: "foe-1" },
+        }] };
+        assert.deepEqual(problemsOf({ heroes: [slot("striker", { plan: aimed })] }), []);
+    });
+
+    test("a plan longer than a plan is refused", () => {        const lines = Array.from({ length: LIMITS.lines + 1 }, (_, i) => ({
             id: `l${i}`, action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP",
         }));
         assert.ok(problemsOf({ heroes: [slot("striker", { plan: { lines } })] })
