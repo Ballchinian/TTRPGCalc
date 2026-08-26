@@ -922,8 +922,73 @@ for the editor, which will want the opposite setting and the whole list.
 
 ---
 
-## 15. Decisions I have assumed, and would rather you confirmed
-1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
+## 15. The editor, and the copy of the rules it did not grow
+
+Shipped, and phase 4 is closed: `components/PlanMode/` (the page, the slot card, the line row, the
+condition builder, the readout and the diff view), `planModeStore.js`, `POST /api/plans/draft`, a
+route and a nav entry, and 47 tests. The readout is phase 5's other half, built here because an editor
+with no run button is a pane that cannot answer anything.
+
+### The editor imports the engine, and it costs 11kb
+
+The obvious build is a dropdown listing the clauses, another listing the targeting rules, and a
+validator that decides what to grey out. That is a third copy of the rules beside the two
+`classFeatures.js` files, and it drifts the same way, except that its drift shows up as a plan that
+quietly means something else rather than as a visible bug.
+
+Measured instead of assumed: importing `plan/clauses.js`, `plan/targeting.js` and `planProblems` into
+the frontend bundle costs **11.3kb raw, 3.5kb gzipped**, on a bundle already past a megabyte. The whole
+mode's UI came to 52kb of it. So the editor's controls are built out of the engine's own lists and it
+refuses exactly what the server refuses, with the same function.
+
+What could not come across is the catalog, which is a database read, so the action picker is served by
+`POST /api/plans/options` as planMode section 11 called for. That is the right split anyway: legality
+depends on what the player owns, and the vocabulary does not.
+
+`planVocabulary.test.js` is what keeps it honest. Every test in `TESTS` and `RUN_TESTS` has to have a
+label and a field spec, and the editor may not offer anything the engine lacks. Add a clause to the
+language and the frontend suite fails until the editor can author it, which is the same guard the
+deleted eligibility parity test used to be, pointed at the authoring surface.
+
+### Three things the editor made the server do properly
+
+**A line may aim at nobody.** `targetingProblem` checks that a `namedSlot` names a slot and cannot
+check that the slot exists, because a line does not know which scenario it is in. So a plan aimed at a
+slot the author later deleted resolved to nobody and reported in the line table as illegal in all
+thousand runs, which is what a line aimed at a creature that keeps dying looks like too. Now
+`scenarioProblems` catches it and names the slot.
+
+**The validator's advisory had to stop being an error.** Already recorded in section 14, and the editor
+is the caller that wants the opposite setting: it shows the guarded-last-line note, and the replay does
+not.
+
+**Drafting needed its own route.** Replay drafts internally, but it refuses a recording it cannot line
+up with the whole scenario, and drafting is what happens *before* there is a scenario. `POST
+/api/plans/draft` is scoped to one character and filters the recording to their share of it.
+
+### What the editor refuses to decide
+
+The store holds lines partial and posts them that way, because `normaliseLine` exists to fill in what
+an author has not said. A line with no `once` is a line whose author has not answered that question,
+and the editor inventing `null` on their behalf is how a plan comes to mean something nobody wrote.
+The same rule drives the answers control: an unanswered question renders as "not answered", marked
+invalid, rather than pre-filled with the registry's default. The registry has a default and the live
+modal uses it; the plan does not, because the run refuses an unanswered line by name and that refusal
+is worth more than the convenience.
+
+Removing a slot does take its assumptions and its place in a fixed initiative order with it. A chance
+left behind under an id nobody occupies would be printed in the premises of every later run as a
+declared assumption about a creature that is not in the fight.
+
+### What is left
+
+The editor is phase 4's last piece, so phases 0 to 5 are done bar the doors. Phase 6 is the default
+plans, and the readout still wants what phase 8 brings: compare and ablate buttons, which is where the
+fear question and the class question actually get answered rather than merely being runnable.
+
+---
+
+## 16. Decisions I have assumed, and would rather you confirmed1. **The live simulator stays turn-by-turn over HTTP after phase 3.** The engine is stateless per call,
    exactly as `POST /api/battles` is today, and the store keeps the battle. The alternative is a
    server-held session with the client as a view, which is a much larger change and buys the loop
    nothing. Assumed: stateless.
