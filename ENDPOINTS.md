@@ -382,8 +382,42 @@ Run a scenario as many times as it asks for, and report what came back.
   on one request.
 * Damage taken is censored at a creature's own hit points, so it is always read beside `downedIn`.
 
-## POST `/api/plans/replay`
+## POST `/api/plans/draft`
 
+Turn a played fight into a draft priority list for one character.
+
+This is where the app's plans come from and it is the editor's front door. Authoring twelve lines from
+a blank pane is the forty five minutes that makes the whole mode a cul-de-sac; being handed a list off
+a fight already played is the ninety seconds that does not.
+
+### Input
+
+* `characterId`, one of the requester's own
+* `takes`: the recorder's log of the fight, whole. The ones this character did not take are ignored,
+  because they are somebody else's plan.
+
+### Returns
+
+* `plan`: the drafted lines, each carrying the state gate that explains why it fired, in the order the
+  actions were first taken
+* `notes`: what the drafter declined to decide, attached to the line it is about
+* `of`: how many of the recorded actions were this character's, so a draft off two of them says so
+* `problems`: what the validator makes of the result, reported rather than refused
+* `draft: true`, because a draft presented as a recording invites the misreading that a run will
+  reproduce the fight
+
+### Notes
+
+* It drafts, it does not record. Each distinct action becomes one line with the gate derived from what
+  that action does (Rage becomes "if not already raging", Demoralize becomes "if the target is not
+  already frightened"), and a `roundIs` clause only where nothing about the state explains the timing.
+  A sequence cannot survive a thousand divergent runs, so what is kept is the set of things done and
+  the reasons behind them, never their positions.
+* `once` and targeting are offered in `notes` rather than applied. A `once` flag guessed wrong silently
+  changes what the plan means, and one fight against one creature says nothing about who you would have
+  picked with two.
+
+## POST `/api/plans/replay`
 Run a plan once against the fight it was recorded from, with the dice pinned to what that fight rolled,
 and report every step where the two disagree.
 

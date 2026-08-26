@@ -1,8 +1,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
-    planOptions, runPlan, replayPlan,
-    listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
+    planOptions, runPlan, replayPlan, draftFromFight,    listScenarios, getScenario, createScenario, updateScenario, deleteScenario,
 } from "../controllers/planController.js";
 const router = express.Router();
 
@@ -22,6 +21,8 @@ const runLimiter = rateLimit({
 //What a plan line may legally carry, for this actor in this state
 router.post("/options", planOptions);
 
+//A played fight turned into a draft list, which is where an author starts rather than a blank pane
+router.post("/draft", draftFromFight);
 //N runs of a scenario, in process, one request
 router.post("/run", runLimiter, runPlan);
 

@@ -6,8 +6,9 @@ import { normaliseScenario, scenarioProblems } from "../modules/encounter/scenar
 import { makeCatalog } from "../modules/encounter/catalog.js";
 import { runScenario } from "../modules/encounter/run.js";
 import { aggregate } from "../modules/encounter/aggregate.js";
-import { replayDiff } from "../modules/encounter/plan/replay.js";
-/*
+import { replayDiff, MAX_TAKES } from "../modules/encounter/plan/replay.js";
+import { draftPlan } from "../modules/encounter/plan/recorder.js";
+import { planProblems } from "../modules/encounter/plan/select.js";/*
     Everything a plan line may carry, for one actor in one state. The deciding is in
     modules/encounter/planOptions.js so it can be tested without a database; this fetches what that
     needs, scoped to the requester the same way resolveAction scopes its refetch.
@@ -31,11 +32,57 @@ export const planOptions = async (req, res) => {
 };
 
 /*
+    A played fight, drafted into a priority list.
+
+    This is where the app's plans come from, and it is the editor's front door: authoring twelve lines
+    from a blank pane is the forty five minutes that makes the whole mode a cul-de-sac, and being
+    handed a list off a fight already played is the ninety seconds that does not.
+
+    Scoped to one character rather than to a scenario, because drafting is what happens before there is
+    a scenario. The recording is one fight and everything in it that this character did not do is
+    somebody else's plan, so the takes are filtered to theirs and the rest ignored.
+*/
+export const draftFromFight = async (req, res) => {
+    try {
+        const { characterId, takes = [] } = req.body ?? {};
+        if (typeof characterId !== "string") return res.status(400).json({ message: "Missing characterId" });
+        if (!Array.isArray(takes) || takes.length === 0) {
+            return res.status(400).json({ message: "Nothing was recorded, so there is nothing to draft from" });
+        }
+        if (takes.length > MAX_TAKES) {
+            return res.status(400).json({ message: `At most ${MAX_TAKES} recorded actions` });
+        }
+
+        const character = await Character.findOne({ _id: characterId, playerID: req.userID }).lean();
+        if (!character) return res.status(404).json({ message: "Character not found" });
+
+        const ownedActions = await Action.find({ playerID: req.userID }).lean();
+        const catalog = makeCatalog({
+            weapons: ownedActions.filter(a => a.category === "weapon"),
+            spells: ownedActions.filter(a => a.category === "spell"),
+        });
+
+        const mine = takes.filter(t => t.actorSourceID === characterId);
+        const draft = draftPlan(mine, { catalog, classOption: character.classOption ?? null });
+
+        return res.json({
+            ...draft,
+            //How much of the recording was this character's, so a draft off two actions says so
+            of: mine.length,
+            //Reported rather than refused: a draft is offered to an author, who is the one who fixes it
+            problems: planProblems(draft.plan, { catalog, advisories: false }),
+        });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Failed to draft a plan" });
+    }
+};
+
+/*
     Scenario storage. Mirrors savedBattleController's shape: a metadata-only listing so a scenario can
     be identified without loading its plans, and a cap per user so one account cannot fill the
     collection.
 */
-
 const MAX_SCENARIOS = 50;
 
 const listable = (doc) => ({
