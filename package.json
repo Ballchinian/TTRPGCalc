@@ -1,0 +1,11 @@
+{
+  "name": "ttrpgcalc",
+  "private": true,
+  "scripts": {
+    "lint": "biome lint --diagnostic-level=error",
+    "lint:all": "biome lint --max-diagnostics=none"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}
