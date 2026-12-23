@@ -53,6 +53,13 @@ function Navbar({ onLogout }) {
                     </Nav.Link>
 
                     <Nav.Link
+                        onClick={() => navigate("/battle-calculator/battle-simulator/worth-it")}
+                        style={linkStyle}
+                    >
+                        Is It Worth It?
+                    </Nav.Link>
+
+                    <Nav.Link
                         onClick={() => navigate("/character-selection")}
                         style={linkStyle}
                     >
