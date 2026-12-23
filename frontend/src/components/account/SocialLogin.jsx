@@ -15,13 +15,13 @@ const Divider = () => (
     </div>
 );
 
-function SocialLogin({ onLogin }) {
+function SocialLogin({ onLogin, remember = false }) {
     const navigate = useNavigate();
     const [error, setError] = useState("");
 
     const exchange = async (provider, access_token) => {
         try {
-            const { ok, data } = await signInWith(`/${provider}`, { access_token });
+            const { ok, data } = await signInWith(`/${provider}`, { access_token, remember });
             if (!ok || !data.success) { setError(data.message || "Sign-in failed."); return; }
             setToken(data.accessToken);
             onLogin?.();

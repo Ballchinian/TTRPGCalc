@@ -43,7 +43,7 @@ export const googleLogin: RequestHandler<unknown, unknown, Body> = async (req, r
         }
         //An unverified email could link this sign-in to an account its owner never proved is theirs
         if (!profile.email || !profile.emailVerified) return refuse(res, 401, "Google account email is not verified");
-        return await answerSignedIn(res, await findOrLinkUser("googleId", profile));
+        return await answerSignedIn(req, res, await findOrLinkUser("googleId", profile));
     } catch (err) {
         console.error(err);
         return refuse(res, 500, "Google sign-in failure");
@@ -67,7 +67,7 @@ export const facebookLogin: RequestHandler<unknown, unknown, Body> = async (req,
         }
         //Facebook leaves the email out unless it was granted, and without one no account can be matched safely
         if (!profile.email) return refuse(res, 401, "Facebook didn't share an email. Please use another sign-in method.");
-        return await answerSignedIn(res, await findOrLinkUser("facebookId", profile));
+        return await answerSignedIn(req, res, await findOrLinkUser("facebookId", profile));
     } catch (err) {
         console.error(err);
         return refuse(res, 500, "Facebook sign-in failure");

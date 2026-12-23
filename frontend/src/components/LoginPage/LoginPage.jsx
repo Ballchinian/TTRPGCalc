@@ -30,16 +30,15 @@ async function requestReset() {
     }
 }
 
-function LoginForm({ onSubmit }) {
-    const [remember, setRemember] = useState(true);
+function LoginForm({ onSubmit, remember, setRemember }) {
     return (
         <Formik initialValues={{ email: "", password: "" }} validationSchema={loginSchema} onSubmit={onSubmit}>
             {({ handleSubmit, isSubmitting }) => (
                 <Form noValidate onSubmit={handleSubmit}>
                     <AccountField name="email" label="Email" type="email" placeholder="Enter your email" autoComplete="username" />
                     <AccountField name="password" label="Password" type="password" placeholder="Enter your password" autoComplete="current-password" />
-                    <div className="d-flex align-items-center justify-content-between mb-3 small">
-                        <Form.Check type="checkbox" id="rememberMe" label="Remember me" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small">
+                        <Form.Check type="checkbox" id="rememberMe" label="Remember me for 30 days" checked={remember} onChange={e => setRemember(e.target.checked)} />
                         <PlainButton style={linkStyle} onClick={requestReset}>Forgot Password?</PlainButton>
                     </div>
                     <Button type="submit" variant="success" className="w-100" disabled={isSubmitting}>Sign In</Button>
@@ -51,9 +50,10 @@ function LoginForm({ onSubmit }) {
 
 function LoginPage({ onLogin }) {
     const navigate = useNavigate();
+    const [remember, setRemember] = useState(false);
     const signIn = async (credentials, { setErrors }) => {
         try {
-            const { data } = await signInWith("/login", credentials);
+            const { data } = await signInWith("/login", { ...credentials, remember });
             if (!data.success) { setErrors({ email: "Incorrect email or password" }); return; }
             setToken(data.accessToken);
             onLogin?.();
@@ -70,8 +70,8 @@ function LoginPage({ onLogin }) {
                 <Card.Body className="p-4">
                     <h1 className="text-center mb-1" style={titleStyle}>TTRPG Calculator</h1>
                     <p className="text-center small mb-4">{APP_TAGLINE}</p>
-                    <LoginForm onSubmit={signIn} />
-                    <SocialLogin onLogin={onLogin} />
+                    <LoginForm onSubmit={signIn} remember={remember} setRemember={setRemember} />
+                    <SocialLogin onLogin={onLogin} remember={remember} />
                     <div className="text-center small mt-3">
                         <Link to="/register" className="text-reset">New here? <span style={linkStyle}>Create an account</span></Link>
                     </div>

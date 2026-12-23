@@ -6,7 +6,7 @@ This document describes the TTRPG Combat Calculator backend API. All routes are 
 
 Endpoints marked with 🔒 require a **Bearer access token** in the `Authorization` header.
 
-The token is obtained from `/api/auth/login` and refreshed via `/api/auth/refresh`. The authentication and session routes additionally rely on an httpOnly **refresh-token cookie**. Authentication and import routes are rate limited.
+The token is obtained from `/api/auth/login` and refreshed via `/api/auth/refresh`. The authentication and session routes additionally rely on an httpOnly **session cookie**. Authentication and import routes are rate limited.
 
 ---
 
@@ -32,11 +32,17 @@ Create a new account.
 
 Authenticate with email and password.
 
+### Input
+
+* Email
+* Password
+* `remember`: `true` keeps the login for 30 days, anything else for 12 hours or until the browser closes
+
 ### Returns
 
 * Access token
 * User (name, email)
-* Sets the httpOnly refresh-token cookie
+* Sets the httpOnly session cookie, and ends the login it replaces
 
 ### Notes
 
@@ -51,6 +57,7 @@ Sign in with Google. The client obtains a Google access token and posts it here.
 ### Input
 
 * `access_token`: the Google access token, or `credential`: a Google ID token (JWT)
+* `remember`: as for `/api/auth/login`
 
 ### Effects
 
@@ -61,7 +68,7 @@ Sign in with Google. The client obtains a Google access token and posts it here.
 
 * Access token
 * User (name, email)
-* Sets the httpOnly refresh-token cookie
+* Sets the httpOnly session cookie, and ends the login it replaces
 
 ### Notes
 
@@ -76,6 +83,7 @@ Sign in with Facebook. The client obtains a Facebook user access token (via the 
 ### Input
 
 * `access_token`: the Facebook user access token
+* `remember`: as for `/api/auth/login`
 
 ### Effects
 
@@ -86,7 +94,7 @@ Sign in with Facebook. The client obtains a Facebook user access token (via the 
 
 * Access token
 * User (name, email)
-* Sets the httpOnly refresh-token cookie
+* Sets the httpOnly session cookie, and ends the login it replaces
 
 ### Notes
 
@@ -96,11 +104,12 @@ Sign in with Facebook. The client obtains a Facebook user access token (via the 
 
 ## POST `/api/auth/refresh`
 
-Exchange the refresh-token cookie for a new access token.
+Exchange the session cookie for a new access token.
 
 ### Effects
 
-* Rotates the refresh token
+* Replaces the session token. The old one works until the new one is used, so a lost reply or a second tab does not end the login
+* Never extends the login
 * Returns a fresh access token
 
 ---
@@ -111,8 +120,8 @@ Invalidate the current session.
 
 ### Effects
 
-* Clears the server-side refresh token
-* Clears the refresh-token cookie
+* Deletes the session on the server
+* Clears the session cookie
 
 ---
 
@@ -143,7 +152,7 @@ Complete a password reset.
 ### Effects
 
 * Updates the password
-* Invalidates all active sessions
+* Ends every login of the account
 
 ---
 

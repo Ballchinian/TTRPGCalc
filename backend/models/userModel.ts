@@ -8,8 +8,6 @@ export interface StoredUser {
     facebookId?: string;
     resetToken?: string | null;
     resetTokenExpiry?: Date | null;
-    refreshToken?: string | null;
-    refreshTokenExpiry?: Date | null;
 }
 
 export type UserDocument = HydratedDocument<StoredUser>;
@@ -25,22 +23,14 @@ const userSchema = new mongoose.Schema<StoredUser>({
     facebookId: { type: String },
     //resetToken is for password change
     resetToken: { type: String, select: false },
-    resetTokenExpiry: { type: Date, select: false },
-    //refreshToken is for jwt refresh
-    refreshToken: { type: String, select: false },
-    refreshTokenExpiry: { type: Date, select: false }
+    resetTokenExpiry: { type: Date, select: false }
 }, { timestamps: true });
 
 //Sparse indexes so null tokens don't consume index space for inactive users
-userSchema.index({ refreshToken: 1 }, { sparse: true });
 userSchema.index({ resetToken: 1 }, { sparse: true });
 //Unique+sparse: one account per provider id, but users without that provider are exempt
 userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 userSchema.index({ facebookId: 1 }, { unique: true, sparse: true });
-/*
-    No TTL index on refreshTokenExpiry: MongoDB TTL deletes whole documents, not fields. Expiry is
-    enforced at query time via { refreshTokenExpiry: { $gt: Date.now() } }.
-*/
 
 const User = mongoose.model("User", userSchema);
 export default User;
