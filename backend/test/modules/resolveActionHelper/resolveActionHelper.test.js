@@ -72,8 +72,6 @@ const resolve = (mode, a, targets, actionData, options = {}) =>
 
 const hpOf = result => result.updatedTargetCharacters[0].stats.currentHealth;
 
-//--- One-sided conditions through the whole path ---
-
 test("resolveActionHelper: an off-guard aimed at this attacker lowers the AC it rolls against", () => {
     const feinted = target({ effects: [{ slug: "off-guard", value: 1, against: ["a1"], duration: { type: "manual" } }] });
     //AC 22 becomes 20 for a1, so a +14 Strike gains two points of expected damage
@@ -87,8 +85,6 @@ test("resolveActionHelper: a Strike spends the off-guard that was bought against
     const spender = strike({ consumesTargetConditions: [{ targetId: "t1", slug: "off-guard" }] });
     assert.deepEqual(resolve("avg", actor(), [feinted], spender).updatedTargetCharacters[0].effects, []);
 });
-
-//--- Being unseen, which makes the creature you attack off-guard to you ---
 
 test("resolveActionHelper: a hidden attacker's target is off-guard to it", () => {
     const sneak = actor({ effects: [{ slug: "hidden", value: 1, duration: { type: "manual" } }] });
@@ -122,8 +118,6 @@ test("resolveActionHelper: a real off-guard applied while unseen still lands on 
     assert.ok(!stuck.some(e => e._derived), "and it is the real one, not the derived one");
 });
 
-//--- Conditions a Strike consumes outright ---
-
 test("resolveActionHelper: a condition the Strike consumes is gone whether it hit or missed", () => {
     const monk = actor({ effects: [{ slug: "inner-upheaval", value: 1, duration: { type: "currentTurn" } }] });
     const spender = strike({ consumesConditions: ["inner-upheaval"] });
@@ -141,8 +135,6 @@ test("resolveActionHelper: other conditions on the actor are left where they are
     const out = resolve("avg", monk, [target()], strike({ consumesConditions: ["inner-upheaval"] }));
     assert.deepEqual(out.updatedActiveActor.effects.map(e => e.slug), ["rage"]);
 });
-
-//--- Once-per-turn riders spent by the Strike that lands ---
 
 //A Strike carrying a rider tagged with the id it retires, as injectStrikeAugments would leave it
 const strikeWithRider = () => strike({
@@ -170,8 +162,6 @@ test("resolveActionHelper: choose mode leaves the spend to the commit, which kno
     const result = resolve("choose", actor(), [target()], strikeWithRider());
     assert.equal(result.updatedActiveActor.spentRiders, undefined);
 });
-
-//--- Damage reaching HP ---
 
 test("resolveActionHelper: takes the expected damage off the target's health", () => {
     const result = resolve("avg", actor(), [target()], strike());
@@ -251,8 +241,6 @@ test("resolveActionHelper: leaves the characters it was given untouched", () => 
     assert.deepEqual(original.effects, []);
 });
 
-//--- Healing ---
-
 test("resolveActionHelper: healing restores health but never past the maximum", () => {
     const heal = strike({
         name: "Heal",
@@ -274,8 +262,6 @@ test("resolveActionHelper: healing restores health but never past the maximum", 
     nearlyFull.stats.currentHealth = 59;
     assert.equal(hpOf(resolve("avg", actor(), [nearlyFull], heal)), 60, "no overheal past the maximum");
 });
-
-//--- Conditions and their provenance ---
 
 test("resolveActionHelper: applies the condition of the outcome it resolved", () => {
     //Athletics +12 against Reflex DC 19 makes success the most likely outcome, which trips the target
@@ -317,8 +303,6 @@ test("resolveActionHelper: a target immune to the condition's trait does not gai
     const result = resolve("avg", actor(), [fearless], scare);
     assert.ok(!result.updatedTargetCharacters[0].effects.some(e => e.slug === "frightened"));
 });
-
-//--- Persistent damage ---
 
 const persistentStrike = () => strike({
     name: "Acid Splash",
@@ -362,8 +346,6 @@ test("resolveActionHelper: persistent damage carries the provenance of the actio
     assert.equal(source.appliedRound, 2);
 });
 
-//--- The multiple attack penalty carries back to the actor ---
-
 test("resolveActionHelper: an attack advances the actor's attack counter", () => {
     assert.equal(resolve("avg", actor(), [target()], strike()).updatedActiveActor.mapAttacks, 1);
     assert.equal(resolve("avg", actor({ mapAttacks: 1 }), [target()], strike()).updatedActiveActor.mapAttacks, 2);
@@ -375,8 +357,6 @@ test("resolveActionHelper: a second attack lands for less, because it is rolled 
     const secondHp = hpOf(resolve("avg", actor({ mapAttacks: 1 }), [target()], strike()));
     assert.ok(secondHp > firstHp, "the penalised attack should do less damage");
 });
-
-//--- Conditions in play change the result ---
 
 test("resolveActionHelper: a frightened target takes more from the same attack", () => {
     const scared = target({ effects: [{ slug: "frightened", value: 2, duration: { type: "decrement" } }] });
@@ -398,8 +378,6 @@ test("resolveActionHelper: the condition in play is attributed in the returned s
     assert.equal(row.instanceId, "f-1");
     assert.ok(row.damageGain > 0);
 });
-
-//--- What comes back to the frontend ---
 
 test("resolveActionHelper: returns a log and per-target stats by default", () => {
     const result = resolve("avg", actor(), [target()], strike());

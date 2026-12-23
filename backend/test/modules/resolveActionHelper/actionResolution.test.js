@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { createDamageBudget, applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
 import { applyDamageToPools, tempHPAbsorbed } from "../../../utility/hpPools.js";
 
-//--- applyDamageModifiers: PF2e resistance / weakness / immunity ---
-
 test("applyDamageModifiers: passes damage through untouched with no modifiers", () => {
     assert.equal(applyDamageModifiers(10, "fire", {}), 10);
 });
@@ -59,8 +57,6 @@ test("getDamageModInfo: reports the modifier entries that were applied", () => {
     //A category immunity reads as an immunity in the damage chip, same as a type one
     assert.deepEqual(getDamageModInfo(8, "piercing", { immunities: ["precision"] }, "precision"), [{ kind: "immunity", delta: -8 }]);
 });
-
-//--- conditionResolution: add/remove, stacking, hierarchy, immunity ---
 
 const charWith = (effects = []) => ({ id: 1, effects, immunities: [], stats: { currentHealth: 50 } });
 
@@ -134,8 +130,6 @@ test("conditionResolution: removeCondition strips the effect", () => {
     assert.ok(!out.effects.some(e => e.slug === "frightened"));
 });
 
-//--- conditionResolution: provenance stamped on applied conditions ---
-
 const provenance = {
     actor: { id: "wizard-1", name: "Ezren", side: "hero" },
     round: 2,
@@ -188,8 +182,6 @@ test("conditionResolution: an equal or lower reapplication leaves credit with th
     assert.equal(src.instanceId, firstId, "the instance is unchanged, only the duration refreshes");
 });
 
-//--- tempHPAbsorbed: the amount a temp HP pool keeps off real HP ---
-
 test("tempHPAbsorbed: reports only what the pool could soak, never more than the damage", () => {
     assert.equal(tempHPAbsorbed({ tempHP: 10, currentHealth: 50 }, 4), 4);
     assert.equal(tempHPAbsorbed({ tempHP: 3, currentHealth: 50 }, 12), 3);
@@ -208,8 +200,6 @@ test("tempHPAbsorbed: shrugs off missing or negative input", () => {
     assert.equal(tempHPAbsorbed(null, 5), 0);
     assert.equal(tempHPAbsorbed({ tempHP: 5 }, -3), 0);
 });
-
-//--- createDamageBudget: resistance is spent once per damage instance, not once per effect ---
 
 test("createDamageBudget: effects of one type in one instance share a single resistance", () => {
     const char = { resistances: [{ damageType: "slashing", value: 5 }] };

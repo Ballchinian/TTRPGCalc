@@ -8,7 +8,6 @@ import { OAuth2Client } from "google-auth-library";
 import dotenv from "dotenv";
 dotenv.config();
 
-//Converts 7 days into miliseconds for token expiry
 const REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
 
 //Verifies Google ID tokens. The audience is checked against our own client id on every verify call.
@@ -41,7 +40,6 @@ const EMAIL_FROM = process.env.EMAIL_FROM || process.env.SMTP_USER || process.en
 //Store a sha256 hash of tokens in DB so a DB breach can't be used to hijack sessions
 const hashToken = (raw) => crypto.createHash("sha256").update(raw).digest("hex");
 
-//Signs a short-lived access token for the given user
 const signAccessToken = (user) => jwt.sign(
     { userID: user._id, email: user.email },
     process.env.JWT_SECRET, { expiresIn: "15m" }
@@ -56,7 +54,6 @@ const rotateRefreshToken = async (user) => {
     return raw;
 };
 
-//Sets an httpOnly refresh token cookie on the response
 const setRefreshCookie = (res, token) =>
     res.cookie("refreshToken", token, {
         httpOnly: true,
@@ -264,7 +261,7 @@ export const requestResetPassword = async(req, res) => {
         //Raw token goes in email link; hash goes in DB so a breach can't be used to reset accounts
         const rawToken = crypto.randomBytes(32).toString("hex");
         user.resetToken = hashToken(rawToken);
-        user.resetTokenExpiry = new Date(Date.now() + 3600000); //1 hour TTL
+        user.resetTokenExpiry = new Date(Date.now() + 3600000);
 
         try {
             await user.save();
@@ -299,7 +296,6 @@ export const confirmResetPassword = async (req, res) => {
     }
 
     try {
-        //$gt: token expiry must be in the future
         const user = await User.findOne({
             resetToken: hashToken(token),
             resetTokenExpiry: { $gt: Date.now() },
@@ -329,7 +325,6 @@ export const refresh = async (req, res) => {
         const { refreshToken } = req.cookies;
         if (!refreshToken) return res.status(401).json({ message: "No refresh token" });
 
-        //$gt: token expiry must be in the future
         const user = await User.findOne({
             refreshToken: hashToken(refreshToken),
             refreshTokenExpiry: { $gt: Date.now() },

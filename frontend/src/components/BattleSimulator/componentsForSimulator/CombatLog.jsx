@@ -9,7 +9,6 @@ const cardStyle = {
     backgroundColor: "rgba(255,255,255,0.05)",
     border: "1px solid rgba(255,255,255,0.1)",
 };
-//Sub-component static styles
 const popoverBodyStyle = { backgroundColor: "var(--app-panel)", color: "white", fontSize: "12px", maxWidth: "260px", padding: "8px 10px" };
 const conditionUnderlineStyle = { borderBottom: "1px dotted rgba(255,255,255,0.7)", cursor: "help" };
 const damageUnderlineStyle = { borderBottom: "1px dotted rgba(255,150,100,0.8)", cursor: "help" };
@@ -236,13 +235,11 @@ function CombatLog() {
                             </div>
                         )}
 
-                        {/* Body line: always shown */}
                         <div style={bodyStyle}>
                             {line.name}:{" "}
                             {line.bodyParts ? <BodyParts parts={line.bodyParts} showDamageModifiers={true} /> : line.body}
                         </div>
 
-                        {/* Outcomes toggle + collapsible section */}
                         {line.outcomes && (() => {
                             const isChoosable = line.isChoosePending && pendingAction?.mode === "choose";
                             //Auto-open for choose mode; otherwise respect manual toggle

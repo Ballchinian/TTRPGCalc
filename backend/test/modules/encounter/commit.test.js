@@ -26,8 +26,6 @@ const apply = (start, effects, opts) => applyEffectsToChar(start, effects, conte
 const slugs = (c) => c.effects.map(e => e.slug);
 const valueOf = (c, slug) => c.effects.find(e => e.slug === slug)?.value;
 
-//--- hit points ---
-
 describe("damage and healing", () => {
     test("damage comes off, temp HP first", () => {
         const start = char({ stats: { currentHealth: 40, maxHealth: 40, tempHP: 5 } });
@@ -57,8 +55,6 @@ describe("damage and healing", () => {
         assert.equal(apply(start, [{ type: "tempHP", value: 12 }]).stats.tempHP, 12);
     });
 });
-
-//--- the hierarchy, which is the half that only lived on the frontend ---
 
 describe("a condition meeting one already there", () => {
     test("the higher level stands", () => {
@@ -107,8 +103,6 @@ describe("persistent damage as a condition", () => {
     });
 });
 
-//--- off-guard, which is a ledger rather than a condition ---
-
 describe("off-guard follows what grants it", () => {
     test("applying prone makes the creature off-guard and records why", () => {
         const after = apply(char(), [addCondition("prone")]);
@@ -151,8 +145,6 @@ describe("off-guard follows what grants it", () => {
     });
 });
 
-//--- provenance and the clocks the resolver cannot fill in ---
-
 describe("what a condition is stamped with", () => {
     test("who applied it, in which round, with which action", () => {
         const source = apply(char(), [addCondition("frightened", 2)]).effects[0].source;
@@ -186,8 +178,6 @@ describe("what a condition is stamped with", () => {
         assert.equal(after.effects.find(e => e.slug === "off-guard").consumedByIncomingStrike, true);
     });
 });
-
-//--- the luck and avg path ---
 
 describe("committing what the resolver already applied", () => {
     test("turn-relative durations are hydrated on the way in", () => {

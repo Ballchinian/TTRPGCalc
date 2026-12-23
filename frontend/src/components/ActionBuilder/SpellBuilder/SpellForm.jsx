@@ -6,7 +6,6 @@ import AddDamage from "./AddDamage";
 import { SPELL_TRADITIONS } from "../../../data/spellTraditions";
 import { SPELL_RANKS, rankLabel, isCantrip } from "../../../data/spellRanks";
 
-//Static tier lists defined at module level to avoid recreating them on every render
 const AC_TIERS = [
     { identity: "criticalSuccess", label: "Crit Success" },
     { identity: "success", label: "Success" },
@@ -88,7 +87,6 @@ function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, hand
                 )}
             </Form.Group>}
 
-            {/* Action Point Cost */}
             <Form.Group>
                 <Form.Label style={{ textAlign: "center", width: "100%" }}>Action Point Cost</Form.Label>
                 <div className="d-flex justify-content-center mb-4">
@@ -108,7 +106,6 @@ function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, hand
                 </div>
             </Form.Group>
 
-            {/* Save Type and Targeting */}
             <Form.Group as={Row} className="mb-4">
                 <Col md={6}>
                     <Form.Label>Save Type</Form.Label>
@@ -142,7 +139,6 @@ function SpellForm({ spellData, setSpellData, traitDefs, handleSpellChange, hand
                 </Col>
             </Form.Group>
 
-            {/* Tradition */}
             <Form.Group className="mb-4">
                 <Form.Label>Tradition</Form.Label>
                 <div>

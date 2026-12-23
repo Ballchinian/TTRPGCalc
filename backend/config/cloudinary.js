@@ -1,4 +1,3 @@
-//cloudinary v2: current stable SDK
 import { v2 as cloudinary } from "cloudinary";
 import multer from "multer";
 //dotenv must be called here because this module loads before server.js finishes configuring env
@@ -11,7 +10,6 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-//Reject non-image MIME types before upload
 const fileFilter = (_req, file, cb) => {
     const allowed = ["image/jpeg", "image/png"];
     if (allowed.includes(file.mimetype)) cb(null, true);
@@ -21,7 +19,6 @@ const fileFilter = (_req, file, cb) => {
 //Keep the upload in memory; we stream the buffer to Cloudinary ourselves rather than via a storage adapter
 export const parser = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter });
 
-//Streams an image buffer to Cloudinary and resolves with the hosted secure URL
 export const uploadToCloudinary = (buffer) =>
     new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(

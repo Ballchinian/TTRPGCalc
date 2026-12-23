@@ -28,8 +28,6 @@ const draft = (takes, classOption = swashbuckler) => draftPlan(takes, { catalog,
 const idsOf = (result) => result.plan.lines.map(l => l.id);
 const lineNamed = (result, id) => result.plan.lines.find(l => l.id === id);
 
-//--- what the drafter reads off an action ---
-
 describe("the conditions an action applies", () => {
     test("a roll-based action's conditions are read across all its outcomes, once each", () => {
         const applied = conditionsAppliedBy({
@@ -52,8 +50,6 @@ describe("the conditions an action applies", () => {
         assert.deepEqual(conditionsAppliedBy(rapier), []);
     });
 });
-
-//--- the gates, derived rather than named ---
 
 describe("the gate that explains why an action fired", () => {
     test("Demoralize is gated on the target not already being frightened", () => {
@@ -85,8 +81,6 @@ describe("the gate that explains why an action fired", () => {
     });
 });
 
-//--- drafting, not recording ---
-
 describe("what survives the playing", () => {
     test("each distinct action becomes one line, in the order first taken", () => {
         const result = draft([take("Demoralize"), strike(), strike({ round: 2 }), take("Demoralize", { round: 3 })]);
@@ -115,8 +109,6 @@ describe("what survives the playing", () => {
     });
 });
 
-//--- the round clause, which is a position in disguise ---
-
 describe("a round clause is the last resort", () => {
     test("an action taken once in round 1 with nothing else to explain it gets one, and is flagged", () => {
         const result = draft([strike()]);
@@ -134,8 +126,6 @@ describe("a round clause is the last resort", () => {
         assert.deepEqual(lineNamed(result, "rapier").when, []);
     });
 });
-
-//--- what it declines to decide ---
 
 describe("what is offered rather than applied", () => {
     test("once is never set by the drafter, only suggested", () => {

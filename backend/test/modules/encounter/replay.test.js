@@ -100,8 +100,6 @@ const take = ({
     outcomes, actionsLeftBefore: 3,
 });
 
-//--- the claim the whole thing exists to make ---
-
 describe("a plan replays the fight it was drafted from", () => {
     test("every decision the two fights share is the same decision", () => {
         const scenario = scenarioOf();
@@ -136,8 +134,6 @@ describe("a plan replays the fight it was drafted from", () => {
     });
 });
 
-//--- the pinning, which is what stops the dice being a reason two fights differ ---
-
 describe("the dice are pinned to what the fight rolled", () => {
     test("each replayed step is applied at the degree the recording says it came to", () => {
         const scenario = scenarioOf();
@@ -167,8 +163,6 @@ describe("the dice are pinned to what the fight rolled", () => {
         assert.ok(result.caveats.some(c => /damage is not pinned/.test(c)));
     });
 });
-
-//--- what a divergence is, and how it reads ---
 
 describe("what the plan did that the player did not", () => {
     test("a different action is named as both of itself", () => {
@@ -235,8 +229,6 @@ describe("what the plan did that the player did not", () => {
     });
 });
 
-//--- the premises the replay holds still ---
-
 describe("what the replay refuses to let vary", () => {
     /*
         Initiative is the recording's rather than a fresh roll. An order rolled again reorders every
@@ -275,8 +267,6 @@ describe("what the replay refuses to let vary", () => {
         assert.ok(result.caveats.some(c => /flanking is drawn at 0.5/.test(c)), result.caveats.join("\n"));
     });
 });
-
-//--- what it refuses ---
 
 describe("a replay that cannot mean anything is refused", () => {
     test("nothing recorded is nothing to replay against", () => {
@@ -333,8 +323,6 @@ describe("a replay that cannot mean anything is refused", () => {
         assert.ok(result.problems.some(p => /foe-1/.test(p)));
     });
 });
-
-//--- what it hands back about the draft ---
 
 describe("what a replay says about the drafter", () => {
     test("the plans it drafted are named, so a clean diff is not read as a clean author", () => {

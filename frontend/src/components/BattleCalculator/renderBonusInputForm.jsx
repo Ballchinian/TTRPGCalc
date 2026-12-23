@@ -52,7 +52,6 @@ const renderBonusInput = (type, category, bonusType, mode, bonusController) => {
                 value={value}
                 onChange={(e) => {
                     const newValue = e.target.value;
-                    //Delegate updates to the appropriate handler
                     if (mode === "offensive") {
                         handleOffensiveChange(type, category, bonusType, newValue, setOffensiveBonuses);
                     } else {

@@ -32,8 +32,6 @@ function conditionSourcesWithLevel(breakdown, characterEffects) {
     )];
 }
 
-//Three focused analysis helpers
-
 //Returns a conditionImpact object if conditions shifted the outcome, otherwise null
 function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetCharacters, activeActor) {
     const dcContribution = conditionContribution(dcBreakdown);
@@ -248,8 +246,6 @@ function buildRollOutcome(entry, isSave, modBreakdown, offGuardShift) {
     //outcomeKey is already roller's POV (target's POV for saves) - no flip needed
     return { outcomeKey: entry.outcomeKey, diceResult: entry.diceResult, avgOutcomeKey, thresholds, offGuardBenefit: offGuardShift, mapPenalty, isSave, diceTooltip, healingTooltip, avgDamage: entry.avgDamage, avgHealing: entry.avgHealing };
 }
-
-//Main export
 
 //Returns { [targetId]: { conditionImpacts, counterfactualImpacts, rollOutcome } }
 //rng: the run's damage stream, so the hypothetical dice a counterfactual rolls reproduce with the fight

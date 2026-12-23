@@ -42,8 +42,6 @@ const turnEnd = (combatants, opts = {}) =>
 const roundEnd = (combatants, opts = {}) =>
     endRound({ combatants, round: 1, rng: ALWAYS_FAILS, ...opts });
 
-//--- what ending a turn does to the creature leaving it ---
-
 describe("ending a turn", () => {
     test("its persistent damage lands", () => {
         const { combatants } = turnEnd([hero({ effects: [burning(5)] }), foe()]);
@@ -103,8 +101,6 @@ describe("ending a turn", () => {
     });
 });
 
-//--- the round end does not tick anyone twice ---
-
 describe("the boundary between a turn end and a round end", () => {
     test("a creature that took its turn is left alone by the round end", () => {
         const afterTurn = turnEnd([hero({ effects: [burning(5)] }), foe()]).combatants;
@@ -140,8 +136,6 @@ describe("the boundary between a turn end and a round end", () => {
     });
 });
 
-//--- the round counter and the per-round resets ---
-
 describe("what a round end resets", () => {
     test("it advances the round", () => {
         assert.equal(roundEnd([hero(), foe()]).round, 2);
@@ -161,8 +155,6 @@ describe("what a round end resets", () => {
         assert.equal(hpOf(combatants, "f1"), 37);
     });
 });
-
-//--- durations ---
 
 describe("durations at the round end", () => {
     const withEffect = (effect) => roundEnd([hero({ effects: [effect] }), foe()]).combatants;
@@ -207,8 +199,6 @@ describe("durations at the round end", () => {
     });
 });
 
-//--- persistent damage against defences ---
-
 describe("persistent damage against resistance and weakness", () => {
     const burn = (overrides) => roundEnd([hero({ effects: [burning(5)], ...overrides }), foe()]).combatants;
 
@@ -248,8 +238,6 @@ describe("persistent damage against resistance and weakness", () => {
         assert.equal(hpOf(roundEnd([char, foe()]).combatants, "h1"), 0);
     });
 });
-
-//--- the action economy ---
 
 describe("actions lost to slowed and stunned", () => {
     const withCondition = (effect) => find(roundEnd([hero({ effects: [effect] }), foe()]).combatants, "h1");
@@ -313,8 +301,6 @@ describe("actions lost to slowed and stunned", () => {
     });
 });
 
-//--- off-guard, which has no duration of its own ---
-
 describe("off-guard follows the conditions that grant it", () => {
     const offGuard = { slug: "off-guard", value: 1, duration: { type: "manual" } };
     const slugsOf = (char) => char.effects.map(e => e.slug);
@@ -362,8 +348,6 @@ describe("off-guard follows the conditions that grant it", () => {
     });
 });
 
-//--- the hidden bought on a promise ---
-
 describe("taking an obvious action", () => {
     const hidden = (instanceId = "hid-1") => ({
         slug: "hidden", value: 1, endsOnObviousAction: true,
@@ -403,8 +387,6 @@ describe("taking an obvious action", () => {
         assert.deepEqual(find(combatants, "h1").effects, []);
     });
 });
-
-//--- the start of a turn ---
 
 describe("starting a turn", () => {
     const applied = (type, actorId, appliedRound = 1) => ({
@@ -458,8 +440,6 @@ describe("starting a turn", () => {
         assert.deepEqual(expiring, []);
     });
 });
-
-//--- spending them ---
 
 test("spendActions takes them off the end, the way the card does", () => {
     const { combatants } = spendActions({ combatants: [hero()], actorId: "h1", cost: 2 });

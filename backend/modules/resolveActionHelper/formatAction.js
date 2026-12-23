@@ -142,7 +142,6 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         });
     };
 
-    //Two distinct resolution paths depending on diceMode
     const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold, incapacitation, rollAdjust) => {
         return targetValueList.map(({ id, name, targetLevel, targetDC, rollModifier }) => {
             /*
@@ -424,11 +423,9 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
 
     switch (module.type) {
 
-        //Automatic actions, no roll required
         case "automatic":
             return { entries: resolveAutomaticAction(heightened), newMapAttacks: null };
 
-        //All roll-based actions: weapons, most spells, and global skill/attack actions
         case "roll": {
             const check = module.check;
 

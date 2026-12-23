@@ -68,8 +68,6 @@ const run = ({ scenario = scenarioOf(), combatants = [fighter(), ogre()], plans,
     runIndex,
 });
 
-//--- it ends, which nothing in the app could do before ---
-
 describe("a run terminates", () => {
     test("a fight between two creatures ends with one of them out", () => {
         const record = run();
@@ -100,8 +98,6 @@ describe("a run terminates", () => {
         assert.deepEqual(record.lineFirings, {});
     });
 });
-
-//--- reproducibility, which is what makes a distribution debuggable ---
 
 describe("the same seed is the same fight", () => {
     test("two runs at the same index are identical down to the hit points", () => {
@@ -139,8 +135,6 @@ describe("the same seed is the same fight", () => {
         assert.deepEqual(idsOf(flanked()), first);
     });
 });
-
-//--- the line table ---
 
 describe("what the run records about the plan", () => {
     test("every firing is counted against the line that fired", () => {
@@ -230,8 +224,6 @@ describe("what the run records about the plan", () => {
     });
 });
 
-//--- the assumptions, which are the board ---
-
 describe("the declared assumptions", () => {
     test("flanking at zero and at one are different fights", () => {
         const without = run({ scenario: scenarioOf({ assumptions: { flanking: { striker: 0 } } }) });
@@ -275,8 +267,6 @@ describe("the declared assumptions", () => {
     });
 });
 
-//--- the bonuses, which nothing else in the app keeps ---
-
 describe("the bonuses on a line", () => {
     const bonused = (offensive) => ({ lines: [normaliseLine({
         id: "strike", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP",
@@ -309,8 +299,6 @@ describe("the bonuses on a line", () => {
     });
 });
 
-
-//--- a thousand of them ---
 
 describe("running a scenario as many times as it asked for", () => {
     const sheet = (name, hp, ac) => ({

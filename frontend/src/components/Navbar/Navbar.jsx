@@ -18,7 +18,6 @@ function Navbar({ onLogout }) {
         >
             <Container className="d-flex justify-content-between align-items-center">
                 
-                {/*Brand / Title*/}
                 <h4 
                     style={{
                         color: "white",
@@ -32,7 +31,6 @@ function Navbar({ onLogout }) {
                     TTRPG Calculator
                 </h4>
 
-                {/*Nav Links*/}
                 <Nav className="ms-auto">
                     <Nav.Link 
                         onClick={() => navigate("/home")} 
@@ -100,7 +98,6 @@ function Navbar({ onLogout }) {
     );
 }
 
-//Shared link styling
 const linkStyle = {
     color: "white",
     margin: "0 10px",

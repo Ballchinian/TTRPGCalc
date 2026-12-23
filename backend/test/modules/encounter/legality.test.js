@@ -38,8 +38,6 @@ const bow = { name: "Shortbow", category: "weapon", group: "bow", traits: [{ nam
 
 const optionIds = (rider) => (rider?.options ?? []).map(o => o.id);
 
-//--- rider eligibility: the rule the swashbuckler question turns on ---
-
 test("eligibleStrikeRider: no panache means no choice to put to anyone", () => {
     assert.equal(eligibleStrikeRider(swashbuckler(), rapier), null);
 });
@@ -67,8 +65,6 @@ test("eligibleStrikeRider: a class with no rider is never asked", () => {
     assert.equal(eligibleStrikeRider({ classOption: { feature: "rogue" }, effects: [] }, longsword), null);
 });
 
-//--- the action economy ---
-
 test("actionCostOf: a rider's own cost replaces the Strike's", () => {
     assert.equal(actionCostOf({ weapon: longsword }), 1);
     assert.equal(actionCostOf({ weapon: longsword, riderOption: { actionCost: 2 } }), 2);
@@ -86,8 +82,6 @@ test("canSpendActions: counts what is left rather than what there was", () => {
 test("canAffordCast: an untracked pool never stops anyone", () => {
     assert.equal(canAffordCast({ resources: undefined }, { kind: "slot", rank: 1 }), true);
 });
-
-//--- legalityOf, which is what both the editor and the loop call ---
 
 test("legalityOf: a Finisher with no panache is refused, and says which rule refused it", () => {
     const out = legalityOf({
@@ -147,8 +141,6 @@ test("legalityOf: an action with every target gone is refused", () => {
     const out = legalityOf({ actor: fighter(), action: { name: "Longsword", type: "weapon" }, weapon: longsword, targets: [] });
     assert.equal(out.code, REFUSAL.NO_LEGAL_TARGET);
 });
-
-//--- flat checks, read off the effect modules rather than a served copy ---
 
 test("gatingFlatChecks: grabbed puts a check on a spell, because casting is manipulate", () => {
     const grabbed = fighter({ effects: [{ slug: "grabbed", value: 1 }] });

@@ -68,8 +68,6 @@ const seeded = (seed, runIndex, round = 1) => ({
 const resolve = (actionData, options, a = actor(), t = [target()]) =>
     resolveActionHelper(a, t, { actionData }, "luck", {}, {}, options);
 
-//--- the same seed is the same fight ---
-
 test("the same seed resolves the same action identically, ids included", () => {
     const first = resolve(strike(), seeded(7, 0));
     const second = resolve(strike(), seeded(7, 0));
@@ -89,8 +87,6 @@ test("a different run index is a different fight", () => {
         resolve(strike(), seeded(7, runIndex, i + 1)).updatedTargetCharacters[0].stats.currentHealth);
     assert.notDeepEqual(rolls(0), rolls(1));
 });
-
-//--- the pairing the comparison rests on ---
 
 test("a Demoralize spent before a Strike does not move the Strike's dice", () => {
     /*
@@ -140,8 +136,6 @@ test("two builds in the same slot roll the same dice, which is what a class comp
     assert.equal(rollFor(swashbuckler), rollFor(fighter));
 });
 
-//--- live play is untouched ---
-
 test("with no rng the resolver still rolls, and rolls differently each time", () => {
     const healths = new Set();
     for (let i = 0; i < 40; i++) {
@@ -155,8 +149,6 @@ test("with no id factory a condition still gets a unique instance id", () => {
     const b = resolve(demoralize, { round: 1 }).updatedTargetCharacters[0].effects[0]?.source?.instanceId;
     if (a && b) assert.notEqual(a, b);
 });
-
-//--- the stats path draws dice too, and it has to reproduce with the fight ---
 
 test("the same seed produces the same counterfactual dice, not only the same fight", () => {
     const first = resolve(strike(), seeded(7, 0));

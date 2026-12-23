@@ -1,5 +1,4 @@
 
-//Returns the primary damage effect from a weapon's success outcome
 function primaryDmgEffect(dbAction) {
     return dbAction.outcomes?.success?.effects?.find(e => e.type === "damage") ?? null;
 }

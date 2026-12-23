@@ -67,7 +67,6 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     });
     const adjustedActiveActor = applyStatChanges(offensiveBonuses, tempActiveActor, soleOpponentId);
 
-    //Step 2: Get the action into a format to resolve
     const { entries: actionInfo, newMapAttacks } = formatAction(diceMode, adjustedActiveActor, adjustedTargetCharacters, action, options);
 
     /*
@@ -78,7 +77,6 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         ? options.rng.for(slotOf(tempActiveActor), PURPOSES.DAMAGE).next
         : Math.random;
 
-    //Step 3: Resolve the action itself (damage, healing, conditions)
     let mutableActiveActor = newMapAttacks !== null
         ? { ...adjustedActiveActor, mapAttacks: newMapAttacks }
         : adjustedActiveActor;

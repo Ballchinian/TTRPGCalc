@@ -31,7 +31,6 @@ const INITIAL_OFFENSIVE_BONUSES = {
     },
 };
 
-//Default values for all defensive bonuses
 const INITIAL_DEFENSIVE_BONUSES = {
     ac: { circumstance: 0, item: 0, status: 0 },
     fortitude: { circumstance: 0, item: 0, status: 0 },
@@ -44,9 +43,7 @@ function BattleCalculator() {
 
     const [selectedPlayerID, setSelectedPlayerID] = useState(null);
     const [selectedPlayerName, setSelectedPlayerName] = useState("Choose Player");
-    //Weapon, DC
     const [selectedConditionAttack, setSelectedConditionAttack] = useState("Select attack type");
-    //AC, Fortitude, Reflex, Will
     const [selectedConditionDefence, setSelectedConditionDefence] = useState("Select defence type");
     const [selectedSpells, setSelectedSpells] = useState([]);
     const [selectedWeapons, setSelectedWeapons] = useState([]);
@@ -130,7 +127,6 @@ function BattleCalculator() {
     }, [databaseCharacters]);
 
     function handleGoToSimulator() {
-        //Clear previous battle log via the store action
         useBattleStore.getState().setLog({});
         navigate("/battle-calculator/battle-simulator");
     }
@@ -162,7 +158,6 @@ function BattleCalculator() {
         }
     }
 
-    //Reset just the spells (independent from weapons)
     function handleResetSpells() {
         setSelectedSpells([]);
         if (action.selected && selectedSpells.includes(action.selected)) setSelectedAction("", "", "");
@@ -202,10 +197,8 @@ function BattleCalculator() {
     return (
         <div className="d-flex flex-column align-items-center">
             {fetchError && <p className="text-danger">Failed to load characters or actions. Please refresh the page.</p>}
-            {/* Player dropdown: always visible */}
             <Dropdown
                 onSelect={(nextPlayer) => {
-                    //Save current player before switching
                     if (selectedPlayerID) {
                         const session = readBattleSession();
                         session[selectedPlayerID] = { selectedWeapons, selectedSpells, offensiveBonuses, defensiveBonuses };
@@ -220,7 +213,6 @@ function BattleCalculator() {
                     const char = databaseCharacters.find(c => String(c.charID) === String(nextPlayer));
                     setSelectedPlayerName(char ? char.charName : "Choose Player");
 
-                    //Load the new player's saved data
                     const session = readBattleSession();
                     if (session[nextPlayer]) {
                         setSelectedWeapons(session[nextPlayer].selectedWeapons ?? []);
@@ -240,7 +232,6 @@ function BattleCalculator() {
                 <Dropdown.Toggle variant="primary" style={dropdownToggleStyle}>
                     {selectedPlayerName}
                 </Dropdown.Toggle>
-                {/*Lists all characters to select from*/}
                 <Dropdown.Menu>
                     {databaseCharacters.map(({ charID, charName }) =>(
                         <Dropdown.Item eventKey={charID} key={charID}>{charName}</Dropdown.Item>
@@ -254,11 +245,9 @@ function BattleCalculator() {
             >
                 ↪ Go to fight!
             </Button>
-            {/* Only show the rest once a player is chosen */}
             {selectedPlayerID && (
                 <div className="d-flex flex-column align-items-center w-100">
                     <div className="d-flex justify-content-center w-100">
-                        {/* Left column: attack */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Offensive Stats</h2>
                             {/*Select the offensive stat, with Reset pushed to the far right of the same row.
@@ -283,11 +272,9 @@ function BattleCalculator() {
                             />
                         </Card>
 
-                        {/* Middle column: arsenal */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Select Arsenal</h2>
 
-                            {/*Weapons: heading + own Reset, selected list, then modal picker*/}
                             <div className="d-flex justify-content-between align-items-center gap-3 mb-1">
                                 <p className="mb-0">Weapons</p>
                                 <Button size="sm" variant="outline-danger" onClick={handleResetWeapons}>
@@ -309,7 +296,6 @@ function BattleCalculator() {
                                 + Add Weapon
                             </Button>
 
-                            {/*Spells: heading + own Reset, selected list, then modal picker*/}
                             <div className="d-flex justify-content-between align-items-center gap-3 mb-1">
                                 <p className="mb-0">Spells</p>
                                 <Button size="sm" variant="outline-danger" onClick={handleResetSpells}>
@@ -349,7 +335,6 @@ function BattleCalculator() {
                             />
                         </Card>
 
-                        {/* Right column: defence */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Defensive Stats</h2>
                             {/*Select the defensive stat, with Reset pushed to the far right of the same row.

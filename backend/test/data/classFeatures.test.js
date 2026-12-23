@@ -96,8 +96,6 @@ test("getFeatureActions: a class hands over exactly the actions it grants", () =
     assert.deepEqual(getFeatureActions({ feature: "wizard" }), [], "a focus pool grants no action of its own");
 });
 
-//--- The two new shapes the added classes needed ---
-
 test("hydrateFeatureAction: a dice config field fills a number slot", () => {
     const action = { effects: [{ type: "healing", number: "$fontHealDice" }] };
     const out = hydrateFeatureAction(action, { config: { fontHealDice: { numRolled: 2, diceRolled: 8 } } });

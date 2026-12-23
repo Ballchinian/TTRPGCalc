@@ -59,8 +59,6 @@ const startedAt = Date.now();
     console.log("  not modelled: reactions, persistent damage, flat checks, the board except as a flanking chance");
     console.log("  the foe's numbers approximate the creature building table and have not been checked against it");
 
-    //--- 1. Does the fear move the needle ---
-
     const fearBase = runMany(arm(fighter, FIGHTER_FEAR_PLAN));
     const fearGone = runMany(arm(fighter, withoutLine(FIGHTER_FEAR_PLAN, "fear-demoralize")));
 
@@ -104,15 +102,11 @@ const startedAt = Date.now();
     console.log(`  Demoralize fired ${spamBase.reduce((t, r) => t + (r.lineFirings["fear-demoralize"] ?? 0), 0)} times over ${runs} runs, against ${runs} with the immunity`);
     console.log(`  the two answers agree on sign and differ ${(spamRounds.mean / fearRounds.mean).toFixed(1)}x in size`);
 
-    //--- 2. Is the distribution worth recovering ---
-
     console.log(heading("2. The shape of the fight"));
     console.log("  rounds:");
     console.log(histogram(roundsOf(fearBase), { bins: cap }));
     console.log("  hero damage taken:");
     console.log(histogram(heroTaken(fearBase)));
-
-    //--- 3. Does the class gap survive its own error bars, and the flanking sweep ---
 
     console.log(heading("3. Swashbuckler against fighter, swept over flanking"));
     const sweep = [0, 0.5, 1];
@@ -143,8 +137,6 @@ const startedAt = Date.now();
     console.log("  the swashbuckler's line table at flanking 50%:");
     console.log(lineTable(gaps[1].swash, SWASH_PLAN));
 
-    //--- 4. What the loop costs ---
-
     const elapsed = Date.now() - startedAt;
     const allRecords = [...fearBase, ...fearGone, ...gaps.flatMap(g => [...g.swash, ...g.fight])];
     const resolves = allRecords.reduce((s, r) => s + r.resolves, 0);
@@ -154,8 +146,6 @@ const startedAt = Date.now();
     console.log(`  ${allRecords.length} runs, ${resolves} resolves, ${elapsed} ms`);
     console.log(`  ${(1000 / perResolve).toFixed(0)} resolves a second, so 20,000 of them is ${(perResolve * 20000 / 1000).toFixed(2)} s`);
     console.log(`  a 1000 run scenario averages ${mean(allRecords.map(r => r.resolves)).toFixed(1)} resolves a run`);
-
-    //--- The criteria, written before the numbers ---
 
     console.log(heading("Kill criteria"));
     const fearDead = Math.abs(fearRounds.mean) < 0.2 && fearRounds.lo <= 0 && fearRounds.hi >= 0;

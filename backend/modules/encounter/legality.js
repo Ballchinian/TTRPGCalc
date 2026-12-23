@@ -92,8 +92,6 @@ export function actionCostOf({ riderOption = null, weapon = null, module = null 
     return 1;
 }
 
-//--- the flat checks, which gate an action rather than answer a question about it ---
-
 /*
     Two traits are implied rather than listed on the action: "spell" for anything cast, so stupefied
     can disrupt it, and "attack" for weapons, whose attack trait is required and so never worth
@@ -147,8 +145,6 @@ export function targetFlatChecks(targets, attackerId = null) {
         return worst ? [{ id: t.id, side: t.side, name: t.name, source: worst.source, dc: worst.dc }] : [];
     });
 }
-
-//--- the one entry point ---
 
 /*
     Whether this actor may take this action, now, with these answers. `weapon` and `module` are the

@@ -31,8 +31,6 @@ test("keptRoll: fortune keeps the higher face and misfortune the lower", () => {
     assert.equal(keptRoll(null, [9]), 9);
 });
 
-//--- The reweighted die the averaged modes read ---
-
 test("faceWeights: an unadjusted die is flat", () => {
     const { weights, total } = faceWeights(null);
     assert.equal(total, D20);
@@ -57,8 +55,6 @@ test("faceWeights: fortune leans on the high faces and misfortune on the low one
     assert.equal(misfortune[20], 1);
     for (let face = 1; face <= D20; face++) assert.equal(fortune[face], misfortune[D20 + 1 - face]);
 });
-
-//--- What that does to a check ---
 
 test("likelihoodTable: fortune raises the hit rate, misfortune lowers it", () => {
     const plain = likelihoodTable(20, 5, MULTIPLIER_TABLE, 20, 0, null);

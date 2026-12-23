@@ -34,7 +34,6 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
 
     setError("");
 
-    //Validation
     const activeActor = getCharByRef(target.activeActor);
     //Always read fresh character data from parties, selectedTargetCharacters are
     //selection-state snapshots and go stale after endRound or other store updates
@@ -85,7 +84,6 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         return;
     }
 
-    //Build action payload
     let actionData = null;
     let actionType = action.selectedType || null;
     if (actionType === "weapon") {
@@ -156,7 +154,6 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         .filter(Boolean);
     const currentRound = round ?? 1;
 
-    //Resolve with backend
     try {
         const res = await apiFetch(`${BACKEND_BASE_URL}/battles`, {
             method: "POST",
