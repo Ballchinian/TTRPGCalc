@@ -1,7 +1,5 @@
-import dotenv from "dotenv";
-dotenv.config({ quiet: true });
-
-import express from "express";
+import "./config/env.ts";
+import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import mongoose from "mongoose";
@@ -18,16 +16,10 @@ import importRoutes from "./routes/importRoutes.ts";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-//Railway (and most PaaS hosts) sit one reverse-proxy hop in front of the app. Without this, req.ip
-//resolves to the proxy's address for every request, so express-rate-limit buckets all users together
-//(one shared limit) and warns about the X-Forwarded-For header. Trust exactly one hop, not `true`
-//(the permissive setting express-rate-limit flags as spoofable).
+//Railway puts one proxy in front of the app. Without this every visitor shares one rate limit, and `true` could be spoofed.
 app.set("trust proxy", 1);
 
-//Defense-in-depth security headers (nosniff, frameguard, HSTS, referrer-policy, hide X-Powered-By).
-//CSP and the cross-origin isolation headers are disabled here: the API only serves JSON (its
-//XSS-relevant CSP lives on the frontend host, frontend/public/_headers), and COEP/CORP would block
-//the separate frontend origin and cross-origin Cloudinary image loads.
+//The API only serves JSON, to a frontend on another origin, so these three would protect nothing or block it
 app.use(helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
@@ -38,8 +30,7 @@ const allowedOrigins = [
     FRONTEND_BASE_URL,
     "http://localhost:3000",
     "http://localhost:5173",
-].filter(Boolean);
-
+];
 
 app.use(cors({
     origin: (origin, callback) => {
@@ -49,7 +40,6 @@ app.use(cors({
     credentials: true
 }));
 
-//50 KB cap prevents oversized single-action resolve payloads
 app.use(jsonBody("50kb"));
 app.use(cookieParser());
 
@@ -59,17 +49,17 @@ app.use("/api/characters", tokenVerification, characterRoutes);
 app.use("/api/battles", tokenVerification, battleRoutes);
 app.use("/api/import", tokenVerification, importRoutes);
 
-//Catch-all 404: returns JSON instead of Express default HTML
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 
-//Global error handler: catches any error passed to next(err) from route handlers
-app.use((err, _req, res, _next) => {
+//Express only treats a handler as the error one when it takes four arguments
+const answerError: ErrorRequestHandler = (err, _req, res, _next) => {
     console.error(err);
     res.status(err.status ?? 500).json({ error: err.message ?? "Internal server error" });
-});
+};
+app.use(answerError);
 
-//Connect to MongoDB: exit on failure so a process manager can restart
-mongoose.connect(process.env.MONGO_URI)
+//Exits on failure so that Railway restarts it
+mongoose.connect(process.env.MONGO_URI ?? "")
     .then(() => {
         console.log("MongoDB connected");
         app.listen(PORT, (err) => {
