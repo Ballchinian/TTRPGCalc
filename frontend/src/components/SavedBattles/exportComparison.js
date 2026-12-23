@@ -1,5 +1,6 @@
 import { buildComparisonTable } from "./comparisonTable";
-import { describeDiceModes, METRIC_VIEWS } from "./battleSnapshot";
+import { METRIC_VIEWS } from "./battleComparison";
+import { describeDiceModes } from "./recapMetrics";
 
 /*
     Taking a comparison out of the app: a table to paste into a spreadsheet, or the underlying figures

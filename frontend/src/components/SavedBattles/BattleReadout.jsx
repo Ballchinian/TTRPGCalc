@@ -1,5 +1,6 @@
 import { Card, Table } from "react-bootstrap";
-import { previewBattle, summarizeRecap, migrateSnapshot, describeDiceModes } from "./battleSnapshot";
+import { previewBattle, summarizeRecap, describeDiceModes } from "./recapMetrics";
+import { migrateSnapshot } from "./snapshotMigration";
 import { METRICS, PREVENTED_METRICS } from "./comparisonTable";
 
 /*

@@ -4,7 +4,7 @@ import { DURATION_DEFS } from "../../data/durationDefs";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
 import { NEUTRAL_ORIGINS } from "../../data/conditionOrigins";
 import { TOGGLE_GROUPS, RECAP_PRESETS } from "../../data/recapViews";
-import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleSnapshot";
+import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleComparison";
 
 /*
     The rules the engine actually applies, said inside the app. All of this was in the README, where

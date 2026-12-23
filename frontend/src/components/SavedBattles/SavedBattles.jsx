@@ -6,11 +6,10 @@ import {
     shareSavedBattle, unshareSavedBattle, shareLinkFor,
     MAX_SAVED_BATTLES, MAX_TAGS, parseTags,
 } from "./savedBattlesApi";
-import {
-    restoreBattle, summarizeRecap, migrateSnapshot,
-    comparisonWarnings, previewBattle, describeDiceModes, hasUnsavedChanges,
-    METRIC_VIEWS, COMPARABILITY_SETTINGS,
-} from "./battleSnapshot";
+import { restoreBattle, hasUnsavedChanges } from "./battleSnapshot";
+import { comparisonWarnings, METRIC_VIEWS, COMPARABILITY_SETTINGS } from "./battleComparison";
+import { summarizeRecap, previewBattle, describeDiceModes } from "./recapMetrics";
+import { migrateSnapshot } from "./snapshotMigration";
 import { buildComparisonTable } from "./comparisonTable";
 import { comparisonToCSV, comparisonToJSON, battleToJSON, downloadFile, safeFilename } from "./exportComparison";
 import { useBattleStore } from "../../store/battleStore";
