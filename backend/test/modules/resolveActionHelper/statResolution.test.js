@@ -25,8 +25,6 @@ const character = (effects = []) => ({
 
 const cond = (slug, value, duration = { type: "manual" }) => ({ slug, value, duration });
 
-//--- Speed, which nothing spends but several conditions shorten ---
-
 test("applyStatChanges: encumbered takes its penalty off Speed as well as off Dexterity", () => {
     //Two modifiers on one module: -1 status to Dexterity-based rolls, -10 status feet of Speed
     const laden = applyStatChanges({}, character([cond("encumbered", 1)]));
@@ -39,8 +37,6 @@ test("applyStatChanges: a circumstance and a status penalty to Speed both land",
     const both = applyStatChanges({}, character([cond("encumbered", 1), cond("dirty-trick", 1)]));
     assert.equal(getStat(both.stats, "speed"), 5);
 });
-
-//--- One-sided conditions, which face a named creature rather than the room ---
 
 test("applyStatChanges: a one-sided condition only counts against the creature it names", () => {
     const feinted = character([{ ...cond("off-guard", 1), against: ["feinter"] }]);
@@ -65,8 +61,6 @@ test("applyStatChanges: Bon Mot penalises Perception and Will and leaves the oth
     assert.equal(getStat(quipped.stats, "fortitude"), 10);
 });
 
-//--- Cover, whose degrees do not all reach the same stats ---
-
 test("applyStatChanges: lesser cover is worth a point of AC and nothing else", () => {
     //Not even enough to Hide behind, which is why the Stealth bonus starts at standard cover
     const out = applyStatChanges({}, character([cond("cover", 1)]));
@@ -89,8 +83,6 @@ test("applyStatChanges: greater cover carries its whole bonus everywhere", () =>
     assert.equal(getStat(out.stats, "stealth"), 9);
 });
 
-//--- applyStatChanges: no input, no change ---
-
 test("applyStatChanges: leaves every stat alone when there are no bonuses or effects", () => {
     const out = applyStatChanges({}, character());
     assert.deepEqual(out.stats.attributes, character().stats.attributes);
@@ -105,8 +97,6 @@ test("applyStatChanges: does not mutate the character it was given", () => {
     assert.equal(original.stats.saves.will, 12);
     assert.equal(original.stats.perception, 6);
 });
-
-//--- Which stats a condition reaches ---
 
 test("applyStatChanges: frightened penalises every check and every DC by its value", () => {
     const out = applyStatChanges({}, character([cond("frightened", 2)]));
@@ -226,8 +216,6 @@ test("applyStatChanges: a condition with no stat modifier changes nothing", () =
     assert.deepEqual(out.stats.saves, character().stats.saves);
 });
 
-//--- Stacking rules ---
-
 test("applyStatChanges: two penalties of the same type do not stack, the larger one applies", () => {
     //frightened 3 and clumsy 1 are both status penalties to AC
     const out = applyStatChanges({}, character([cond("frightened", 3), cond("clumsy", 1)]));
@@ -274,8 +262,6 @@ test("applyStatChanges: a negative manual bonus is read as a penalty of that typ
     assert.equal(out.stats.attributes.ac, 18);
 });
 
-//--- The breakdown the tooltips and the attribution maths read ---
-
 test("applyStatChanges: records each contribution with its source, size and type", () => {
     const out = applyStatChanges({ ac: { item: 1 } }, character([cond("frightened", 2), cond("off-guard", 1)]));
     const ac = out._breakdown.ac;
@@ -302,8 +288,6 @@ test("applyStatChanges: the breakdown names only the source that actually applie
     assert.deepEqual(sources, ["frightened"]);
 });
 
-//--- Offensive bonus reshaping ---
-
 test("applyStatChanges: a weapon attack bonus reaches both attack stats", () => {
     const out = applyStatChanges({ weapon: { attack: { item: 1 } } }, character());
     assert.equal(out.stats.attributes.strHit, 13);
@@ -322,8 +306,6 @@ test("applyStatChanges: a bonus to a stat the character does not have is ignored
     assert.deepEqual(out.stats.attributes, character().stats.attributes);
     assert.equal(out.stats.notAStat, undefined);
 });
-
-//--- statAccess: the flat-name-to-namespace mapping the above writes through ---
 
 test("getStat: finds a stat in any namespace, and at the top level", () => {
     const { stats } = character();

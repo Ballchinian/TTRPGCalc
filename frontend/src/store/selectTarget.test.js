@@ -2,9 +2,8 @@ import { describe, test, expect, beforeEach } from "vitest";
 import { useBattleStore } from "./battleStore";
 
 /*
-    Picking targets used to cost three clicks a time: enter the mode, click the card, leave it. A
-    click with no mode set now lands on the target list whenever the selected action takes targets,
-    so the mode buttons are the exception rather than the path. Choosing the active actor is
+    A click on a card with no mode set lands on the target list whenever the selected action takes
+    targets, so the mode buttons are the exception rather than the path. Choosing the active actor is
     deliberately left out of that: it resets the previous actor's MAP, which a stray click must not do.
 */
 

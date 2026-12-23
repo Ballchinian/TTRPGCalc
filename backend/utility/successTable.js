@@ -29,21 +29,18 @@ export default function successTable(targetDC, rollModifier, diceResult, critThr
     }
     else if (diceResult === 1) degreeOfSuccess--;
 
-    //Crit Failure
     if (total <= targetDC - CRIT_MARGIN) {
-        if (degreeOfSuccess === -1) degreeOfSuccess = 0; //Cant have a value worse than crit failure
+        if (degreeOfSuccess === -1) degreeOfSuccess = 0;
         outcomeIndex = 0;
     }
     //Failure: strictly below DC, meeting the DC exactly is a success
     else if (total < targetDC) {
         outcomeIndex = 1;
     }
-    //Crit Success
     else if (total >= targetDC + CRIT_MARGIN) {
-        if (degreeOfSuccess === 1) degreeOfSuccess = 0; //Cant have a value better than crit success
+        if (degreeOfSuccess === 1) degreeOfSuccess = 0;
         outcomeIndex = 3;
     }
-    //Success
     else {
         outcomeIndex = 2;
     }

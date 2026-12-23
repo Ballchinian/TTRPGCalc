@@ -82,8 +82,7 @@ export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, m
 
 export const avgOfDice = (number, multiplier = 1) => Math.floor(exactAvgOfDice(number, multiplier));
 
-//Avg mode tags the effect with avgMultiplier; luck/choose modes use a plain multiplier. Centralises
-//the "are we averaging?" decision that was previously duplicated inline as `avgMultiplier !== undefined`.
+//Avg mode tags the effect with avgMultiplier; luck and choose modes use a plain multiplier
 export const resolveDiceAmount = (number, info, rng = Math.random) =>
     info.avgMultiplier !== undefined
         ? avgOfDice(number, info.avgMultiplier)

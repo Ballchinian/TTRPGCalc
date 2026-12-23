@@ -48,8 +48,6 @@ const longbow = () => rapier({ name: "Longbow", group: "bow", traits: [{ name: "
 const ridersOn = (module, key) => (module.outcomes[key]?.effects ?? []).filter(e => e._classRider);
 const riderFrom = (module, key, source) => ridersOn(module, key).find(e => e._augment?.source === source);
 
-//--- Conditions that add Strike damage ---
-
 test("injectStrikeAugments: Rage adds its damage to a hit and doubles it on a critical", () => {
     const raging = actor({ effects: [{ slug: "rage", value: 2, duration: { type: "manual" } }] });
     const out = injectStrikeAugments(rapier(), raging, [targetChar()]);
@@ -158,8 +156,6 @@ test("injectStrikeAugments: leaves anything that is not a weapon alone", () => {
     assert.equal(injectStrikeAugments(spell, raging, [targetChar()]), spell);
 });
 
-//--- Riders gated by the target rather than the actor ---
-
 test("injectStrikeAugments: Sneak Attack applies only against an off-guard target", () => {
     const rogue = actor({ classOption: { feature: "rogue", config: { sneakDice: { numRolled: 1, diceRolled: 6 } } } });
     const offGuard = targetChar([{ slug: "off-guard", value: 1 }]);
@@ -228,8 +224,6 @@ test("injectStrikeAugments: a rider with nothing configured is skipped rather th
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [offGuard]), "success"), []);
 });
 
-//--- Inner Upheaval, whose two halves have to leave together ---
-
 test("injectStrikeAugments: Inner Upheaval names itself for consumption by the Strike it buys", () => {
     const monk = actor({ effects: [{ slug: "inner-upheaval", value: 1, duration: { type: "currentTurn" } }] });
     const out = injectStrikeAugments(rapier(), monk, [targetChar()]);
@@ -242,8 +236,6 @@ test("injectStrikeAugments: a condition nothing consumes leaves the action unmar
     const raging = actor({ effects: [{ slug: "rage", value: 2 }] });
     assert.equal(injectStrikeAugments(rapier(), raging, [targetChar()]).consumesConditions, undefined);
 });
-
-//--- Devise a Stratagem, which changes the attack roll as well as the damage ---
 
 const devised = (extra = {}) => actor({ effects: [{ slug: "devised", value: 2, ...extra }] });
 
@@ -277,8 +269,6 @@ test("injectStrikeAugments: a Strike the stratagem never reached does not spend 
     //A greatsword is neither agile nor finesse, so swinging one leaves the stratagem for the rapier
     assert.equal(injectStrikeAugments(greatsword(), devised(), [targetChar()]).consumesConditions, undefined);
 });
-
-//--- The chosen rider (Swashbuckler) ---
 
 const swashbuckler = (overrides = {}) => actor({
     effects: [{ slug: "panache", value: 1, duration: { type: "manual" } }],
@@ -344,8 +334,6 @@ test("a chosen rider and a passive augment both apply to the same Strike", () =>
     assert.deepEqual(sources, ["panache", "rage"]);
 });
 
-//--- Actions that grant a condition on their outcome ---
-
 test("injectGrants: a bravado action grants panache on the outcomes that call for it", () => {
     const trip = {
         outcomes: {
@@ -375,8 +363,6 @@ test("injectGrants: a class with no grant of its own is untouched", () => {
     assert.equal(injectGrants(module, "Trip", barbarian), module);
     assert.equal(injectGrants(module, "Trip", actor()), module);
 });
-
-//--- Per-character numbers filled into a shared action template ---
 
 test("hydrateFeatureAction: fills the character's own figures into the Rage action", () => {
     const classOption = { feature: "barbarian", config: { rageDamage: 3, rageTempHP: 15 } };

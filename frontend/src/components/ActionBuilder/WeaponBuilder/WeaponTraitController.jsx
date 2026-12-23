@@ -34,7 +34,7 @@ export default function WeaponTraitDetails({ weaponData, setWeaponData, traitDef
             //New format: keyed object { damageType: "Fire" } or { element: "Fire", diceRolled: "1d6" }
             if (typeof trait.data === "object" && !Array.isArray(trait.data))
                 return `${trait.label} (${Object.values(trait.data).join(" ")})`;
-            //Legacy scalar/array formats
+            //Traits stored as a bare value or an array rather than a keyed object
             if (Array.isArray(trait.data)) return `${trait.label} (${trait.data.join(" ")})`;
             return `${trait.label} (${trait.data})`;
         });

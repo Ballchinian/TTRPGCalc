@@ -11,9 +11,7 @@ const saves = ["fortitude", "reflex", "will"];
 const STAT_EXPANSIONS = {
     //everything you roll (attacks + skills + saves)
     checks: [...allSkills, ...saves, "strHit", "dexHit"],
-    //skill checks only
     skills: allSkills,
-    //saving throws only
     saves: saves,
     //everything opponents roll against
     dcs: ["ac", "dc"],
@@ -24,13 +22,9 @@ const STAT_EXPANSIONS = {
     strDamage: ["str"],
     //Constitution-based rolls; the character sheet has no Constitution check, so this is the Fortitude save
     conChecks: ["fortitude"],
-    //Dexterity-based checks, saves, attack rolls, and AC
     dexChecks: ["ac", "acrobatics", "stealth", "thievery", "reflex", "dexHit"],
-    //Intelligence-based skill checks
     intChecks: ["arcana", "crafting", "occultism", "society"],
-    //Wisdom-based skill checks and Will save
     wisChecks: ["medicine", "nature", "perception", "religion", "survival", "will"],
-    //Charisma-based skill checks
     chaChecks: ["deception", "diplomacy", "intimidation", "performance"],
 };
 

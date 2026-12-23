@@ -8,10 +8,8 @@ import { NavLink } from 'react-router-dom';
 import './Homepage.css';
 
 /*
-    The questions the app is built to answer, in the order they get asked. The page led with "a simple
-    calculator for tabletop RPG players" for a long time, which describes the least interesting part
-    of it: anybody can add dice up, and nobody else will tell you what the Fear you cast in round 1
-    was worth by round 3.
+    The questions the app is built to answer, in the order they get asked. They lead the page because
+    anybody can add dice up, and nobody else will say what a Fear cast in round 1 was worth by round 3.
 */
 const ANSWERS = [
     {

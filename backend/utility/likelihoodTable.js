@@ -3,7 +3,6 @@ import { faceWeights } from "../modules/actions/fortune.js";
 
 //PF2e: beating or missing the DC by this margin upgrades/downgrades outcome by one degree
 const CRIT_MARGIN = 10;
-//d20 face count used to convert raw iteration counts to probabilities
 const D20_FACES = 20;
 //The one face that upgrades regardless of the total, unlike a lowered critThreshold
 const NATURAL_TWENTY = 20;
@@ -16,7 +15,7 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
     let totalAvgMultiplier = 0;
     const { weights, total: weightTotal } = faceWeights(rollAdjust);
 
-    //This is the number we need to meet on a d20, negative means better chance to hit
+    //The number needed on the d20; negative means the modifier alone beats the DC
     const targetNumber = targetDC - rollModifier;
     for (let roll = 1; roll <= D20_FACES; roll++) {
         let degreeOfSuccess = 0;
@@ -26,20 +25,16 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
         }
         else if (roll === 1) degreeOfSuccess--;
         let outcomeIndex = 0;
-        //criticalFailure
         if (targetNumber - roll >= CRIT_MARGIN) {
             //nat-20 still upgrades from crit failure to failure; nat-1 cannot go below crit failure
             if (degreeOfSuccess === -1) degreeOfSuccess = 0;
             outcomeIndex = 0;
-        //Failure
         } else if (targetNumber - roll > 0) {
             outcomeIndex = 1;
-        //Crit Success
         } else if (targetNumber - roll <= -CRIT_MARGIN) {
             //nat-1 still degrades from crit success to success; nat-20 cannot go above crit success
             if (degreeOfSuccess === 1) degreeOfSuccess = 0;
             outcomeIndex = 3;
-        //Success
         } else {
             outcomeIndex = 2;
         }

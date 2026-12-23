@@ -24,10 +24,8 @@ function BattleSimulator() {
             <PersistentCheckNotification />
             <NichePromptPanel />
 
-            {/* Sticky left panel: round control, action selection, combat log */}
             <LeftPanel />
 
-            {/* Right side: character grids */}
             <div className="sim-board d-flex flex-column align-items-center">
 
                 {isEmpty && <EmptyBoard />}

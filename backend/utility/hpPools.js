@@ -1,6 +1,7 @@
-//PF2e temporary Hit Points: damage depletes temp HP before real HP, and temp HP from a new
-//source doesn't stack - you keep the higher pool. These helpers are pure (no mutation) and are
-//mirrored on the frontend in frontend/src/utils/hpPools.js - keep the two in sync.
+/*
+    PF2e temporary Hit Points: damage depletes temp HP before real HP, and temp HP from a new source
+    does not stack, the higher pool stands.
+*/
 
 //Applies `amount` of damage to a stats object's pools (temp HP first, then currentHealth).
 //Returns the post-damage { tempHP, currentHealth } (currentHealth floored at 0); does not mutate.

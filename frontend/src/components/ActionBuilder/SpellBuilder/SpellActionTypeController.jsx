@@ -52,7 +52,6 @@ function SpellActionTypeController({ identity, label, setEffectsByTier, effectsB
                 EffectLine={EffectLine}
             />
 
-            {/* Compact carousel selector */}
             <Carousel
                 activeIndex={index}
                 onSelect={setIndex}

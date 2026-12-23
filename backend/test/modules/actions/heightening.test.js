@@ -25,8 +25,6 @@ const spell = (overrides = {}) => ({
 
 const firstDamage = (mod, key = "failure") => mod.outcomes[key].effects.find(e => e.type === "damage");
 
-//--- Which rank a cast happens at ---
-
 test("resolveCastRank: a spell is cast at the rank it is written at unless a higher one is asked for", () => {
     assert.equal(resolveCastRank(spell({ rank: 3 }), undefined, 10), 3);
     assert.equal(resolveCastRank(spell({ rank: 3 }), 6, 10), 6);
@@ -51,8 +49,6 @@ test("baseRank: a cantrip is written at 1st, which is what it heightens from", (
     assert.equal(baseRank({}), 1);
 });
 
-//--- How many steps that is worth ---
-
 test("heighteningSteps: counts one step per rank for a Heightened (+1) spell", () => {
     assert.equal(heighteningSteps(spell({ rank: 1 }), 1), 0);
     assert.equal(heighteningSteps(spell({ rank: 1 }), 4), 3);
@@ -69,8 +65,6 @@ test("heighteningSteps: a Heightened (+2) spell only steps every other rank", ()
 test("heighteningSteps: never goes negative when a spell is somehow read below its rank", () => {
     assert.equal(heighteningSteps(spell({ rank: 5 }), 2), 0);
 });
-
-//--- Where the extra dice land ---
 
 test("withHeightening: extra dice of the spell's own size grow its damage in every outcome", () => {
     const out = withHeightening(spell(), 2);
@@ -126,8 +120,6 @@ test("withHeightening: a class rider attached to the spell is left out of the gr
     assert.equal(effects[0].number.numRolled, 1, "the rider is somebody else's dice");
     assert.equal(effects[1].number.numRolled, 6);
 });
-
-//--- When nothing should happen ---
 
 test("withHeightening: casting at the written rank changes nothing", () => {
     const s = spell();

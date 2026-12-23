@@ -42,7 +42,7 @@ export function useCharacterCardActions(character) {
         [globalEffects]
     );
 
-    //Mirrors the no-mode branch of selectTarget: a click lands on the target list without entering a mode
+    //The same rule selectTarget applies with no mode set: a click lands on the target list without entering a mode
     const canTargetDirectly = !target.mode && (action.targetType === "single" || action.targetType === "aoe");
 
     const everyone = [...parties.heroes, ...parties.foes];
@@ -292,14 +292,12 @@ export function useCharacterCardActions(character) {
     };
 
     return {
-        //UI state
         addingEffect, setAddingEffect,
         pendingEffect, setPendingEffect,
         stackEdit, setStackEdit,
         counteracting, setCounteracting, resolveCounteract,
         counteractActor: activeActorLive,
         MAX_STACK,
-        //Derived
         isActiveActor: target.activeActor?.id === character.id,
         isTargetCharacters: target.selectedTargetCharacters?.some(t => t.id === character.id) ?? false,
         isOffGuard: (character.effects || []).some(e => e.slug === OFF_GUARD),
@@ -309,9 +307,7 @@ export function useCharacterCardActions(character) {
         hasActiveActor: !!target.activeActor,
         filteredEffects,
         otherCombatants,
-        //Store actions exposed for JSX use
         selectTarget, deleteCharacterFromList,
-        //Handlers
         handleSelectEffect, handleConfirmEffect, handleChangedEffect,
         handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleOffGuardOriginChange, handleActionClick,
         handleRefillResources,

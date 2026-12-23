@@ -35,7 +35,6 @@ const heighteningSchema = new mongoose.Schema(
     { _id: false }
 );
 
-//For weapon traits
 const traitSchema = new mongoose.Schema(
     {
         name: { type: String, required: true },
@@ -55,7 +54,6 @@ const durationSchema = new mongoose.Schema(
     { _id: false }
 );
 
-//Need to cover for damage, healing, and conditions (add/remove)
 const effectSchema = new mongoose.Schema(
     {
         type: {

@@ -5,7 +5,6 @@ import { parser, uploadToCloudinary } from "../config/cloudinary.js";
 
 const router = express.Router();
 
-//Upload image to Cloudinary, return the resulting URL
 router.post("/upload", (req, res, next) => {
     parser.single("image")(req, res, async (err) => {
         //Return 400 for multer errors (file type, file size) instead of propagating to global handler
@@ -15,7 +14,7 @@ router.post("/upload", (req, res, next) => {
         if (err) return next(err);
         if (!req.file) return res.status(400).json({ error: "No file uploaded" });
         try {
-            //memoryStorage gives us req.file.buffer; stream it to Cloudinary for the hosted URL
+            //memoryStorage leaves the file on req.file.buffer
             const url = await uploadToCloudinary(req.file.buffer);
             res.json({ url });
         } catch (uploadErr) {

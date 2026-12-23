@@ -6,7 +6,6 @@ function ActionBuilderShell({ title, choices, nameValue, onNameChange, onSelect,
 
     return (
         <div className="action-builder mt-5" style={{ display: "flex", justifyContent: "center", maxWidth: "320px", margin: "0 auto" }}>
-            {/* Add */}
             <Card className="flex-column" style={{ display: divVisibility ? "none" : "flex" }}>
                 <h2 className="text-center">Add {title}</h2>
                 <Form>
@@ -33,7 +32,6 @@ function ActionBuilderShell({ title, choices, nameValue, onNameChange, onSelect,
                 </Form>
             </Card>
 
-            {/* Edit */}
             <Card className="flex-column" style={{ display: divVisibility ? "flex" : "none" }}>
                 <h2 className="text-center mb-4">Change {title}</h2>
                 <Form>

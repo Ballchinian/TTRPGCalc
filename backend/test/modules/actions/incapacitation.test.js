@@ -49,8 +49,6 @@ test("incapacitationShift: a target with no level recorded is left alone rather 
     assert.equal(shift({ castRank: 1, targetLevel: undefined }), 0);
 });
 
-//--- What the shift does once it reaches the tables ---
-
 test("successTable: a positive shift moves the roller one degree in their favour", () => {
     //15 against DC 20 is a failure; the shift makes it a success
     assert.equal(successTable(20, 5, 10, 20, 0), "failure");

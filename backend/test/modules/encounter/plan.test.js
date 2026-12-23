@@ -54,8 +54,6 @@ const pick = (lines, actor, combatants, passedOver) =>
 //A row in the line table is addressed by the slot that read the list as well as by the line
 const key = (lineId) => lineKey("striker", lineId);
 
-//--- the read itself ---
-
 describe("reading the list", () => {
     test("the first line whose guard holds is the one that fires", () => {
         const actor = swash({ effects: panache });
@@ -100,8 +98,6 @@ describe("reading the list", () => {
     });
 });
 
-//--- once ---
-
 describe("the once flag", () => {
     test("a perTurn line fires once and is spent for the rest of the turn", () => {
         const actor = swash();
@@ -125,8 +121,6 @@ describe("the once flag", () => {
     });
 });
 
-//--- the rule that a plan never gets a silent default ---
-
 describe("an unanswered question holds the line back", () => {
     test("a Strike with a rider available and no answer is refused, not defaulted", () => {
         const actor = swash({ effects: panache });
@@ -147,8 +141,6 @@ describe("an unanswered question holds the line back", () => {
     });
 });
 
-//--- the line table's own numbers ---
-
 test("the sink records why each line above the one that fired did not", () => {
     const actor = swash();
     const passedOver = {};
@@ -161,8 +153,6 @@ test("the sink records why each line above the one that fired did not", () => {
     assert.equal(passedOver[key("finisher")].illegal, 1);
     assert.equal(passedOver[key("plain")], undefined, "the line that fired is not passed over");
 });
-
-//--- clauses ---
 
 describe("clauses", () => {
     const ctx = (actor, targets = [], state = {}) => ({ actor, targets, state: stateOf([actor, ...targets], state) });
@@ -220,8 +210,6 @@ describe("clauses", () => {
         assert.equal(clauseHolds({ subject: "self", test: "vibes", arg: "good" }, ctx(swash())), false);
     });
 });
-
-//--- targeting ---
 
 describe("targeting", () => {
     const actor = swash();
@@ -287,8 +275,6 @@ describe("targeting", () => {
         assert.deepEqual(aim("randomEnemy", { rng }), ["f2"]);
     });
 });
-
-//--- what the editor refuses ---
 
 describe("what a plan has to be before it is stored", () => {
     const ok = { id: "a", action: { name: "Rapier", type: "weapon" }, targeting: "lowestHP" };

@@ -16,7 +16,7 @@ import { RECAP_TOGGLE_DEFAULTS } from './recapViews';
     two different combatants, and one instance is still paying out two rounds after it landed.
 
     Written at snapshot version 4. It is a recording, not live state, so it does not move to a newer
-    version when the shape changes: bump SNAPSHOT_VERSION (battleSnapshot.js) and this stays where it
+    version when the shape changes: bump SNAPSHOT_VERSION (snapshotMigration.js) and this stays where it
     is and gets migrated on load like any other battle saved that day.
 */
 const EXAMPLE_SNAPSHOT_VERSION = 4;

@@ -1,13 +1,9 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-//express: framework for building web applications in Node.js
 import express from "express";
-//cors: middleware to enable cross-origin requests
 import cors from "cors";
-//helmet: sets defense-in-depth HTTP security headers
 import helmet from "helmet";
-//mongoose: MongoDB object modeling tool for defining schemas
 import mongoose from "mongoose";
 import { tokenVerification } from "./middleware/tokenVerification.js";
 import cookieParser from "cookie-parser";

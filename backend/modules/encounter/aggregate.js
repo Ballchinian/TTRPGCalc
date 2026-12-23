@@ -1,24 +1,21 @@
 /*
-    What a thousand runs come back as.
+    What a thousand runs come back as. Three rules shape it.
 
-    Three rules, and all three came out of what phase 0 measured rather than out of taste.
-
-    A mean is not a distribution. Rounds ran 1 to 9 with the mode at 3 and an interquartile range of 2,
-    so a party that wins six fights in ten and a party whose average fight looks like a win are not the
-    same party, and no mean can tell them apart. Hence the histogram, and enough of it to show a
-    two-humped fight for what it is.
+    A mean is not a distribution. A party that wins six fights in ten and a party whose average fight
+    looks like a win are not the same party, and no mean can tell them apart. Hence the histogram, and
+    enough of it to show a two-humped fight for what it is.
 
     A frequency is a count. "Prone landed in 431 of 1000 runs", never 43.1% of a prone, because half a
     condition is not a thing that happens.
 
     Damage taken is censored, not merely spread: it piles up at exactly the creature's maximum hit
-    points, because a dead hero stops taking damage. So it never travels alone. Every damage-taken
-    figure carries the number of runs that creature went down in, or it reads as though the party in
-    the 312 fights where it died merely had a bad day.
+    points, because a dead hero stops taking damage. So every damage-taken figure carries the number of
+    runs that creature went down in, or it reads as though the party in the 312 fights where it died
+    merely had a bad day.
 
-    One more, from the probe's finding about Demoralize's missing immunity: the premises name the rules
-    that are NOT modelled as well as the assumptions that were declared. Every rule the engine does not
-    hold is a rule a plan is free to exploit, and a priority list is a very small optimiser.
+    The premises name the rules the engine does not model as well as the assumptions that were declared.
+    Every rule the engine does not hold is a rule a plan is free to exploit, and a priority list is a
+    very small optimiser.
 */
 
 import { premisesOf } from "./scenario.js";

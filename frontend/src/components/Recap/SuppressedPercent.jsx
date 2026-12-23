@@ -7,8 +7,8 @@ export const SUPPRESSED_PERCENT_REASON =
     "These results came from rolled or chosen outcomes, which are a single sample rather than an average.";
 
 /*
-    Stands in the place a percentage would have been. The percentage used to be dropped silently,
-    which reads as a missing number rather than a deliberate one.
+    Stands in the place a percentage would have been, because one left out silently reads as a missing
+    number rather than a deliberate one
 */
 function SuppressedPercent() {
     return (

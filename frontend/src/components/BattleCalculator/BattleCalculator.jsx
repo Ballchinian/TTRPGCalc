@@ -4,28 +4,18 @@ import { Card, Button, Dropdown } from "react-bootstrap";
 import { useBattleStore } from "../../store/battleStore";
 import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
+import { readBattleSession, writeBattleSession } from "../../utils/battleSession";
 import ItemPickerModal from "./ItemPickerModal";
 import { OffensiveInputForm, DefensiveInputForm } from "./renderBonusInputForm";
 
 const dropdownWrapStyle = { marginTop: "100px" };
 const dropdownToggleStyle = { fontSize: "40px" };
-/* padding is set explicitly: these cards place content directly in <Card> (no Card.Body), so they
-   need their own inner spacing now that the old app-wide `.card { padding:20px }` leak is scoped away */
+//These cards put their content straight in <Card> with no Card.Body, so nothing else pads it
 const cardStyle = { margin: "20px", padding: "20px" };
 const dropdownInnerStyle = { marginBottom: "20px" };
 /* listStylePosition:inside keeps the bullet within the card's padding (a bare <li> with no <ul>
    otherwise hangs its marker off the left edge); paddingLeft adds breathing room from the side. */
 const arsenalItemStyle = { cursor: "pointer", marginBottom: "8px", listStylePosition: "inside", paddingLeft: "0.75rem" };
-
-function readBattleSession() {
-    try { return JSON.parse(localStorage.getItem("battleSession") || "{}"); }
-    catch { return {}; }
-}
-
-function writeBattleSession(session) {
-    try { localStorage.setItem("battleSession", JSON.stringify(session)); }
-    catch { /* ignore */ }
-}
 
 //Default values for all offensive bonuses
 //weapon.attack applies to both strHit and dexHit; dc.attack applies to the spell DC stat
@@ -40,7 +30,6 @@ const INITIAL_OFFENSIVE_BONUSES = {
     },
 };
 
-//Default values for all defensive bonuses
 const INITIAL_DEFENSIVE_BONUSES = {
     ac: { circumstance: 0, item: 0, status: 0 },
     fortitude: { circumstance: 0, item: 0, status: 0 },
@@ -53,9 +42,7 @@ function BattleCalculator() {
 
     const [selectedPlayerID, setSelectedPlayerID] = useState(null);
     const [selectedPlayerName, setSelectedPlayerName] = useState("Choose Player");
-    //Weapon, DC
     const [selectedConditionAttack, setSelectedConditionAttack] = useState("Select attack type");
-    //AC, Fortitude, Reflex, Will
     const [selectedConditionDefence, setSelectedConditionDefence] = useState("Select defence type");
     const [selectedSpells, setSelectedSpells] = useState([]);
     const [selectedWeapons, setSelectedWeapons] = useState([]);
@@ -139,7 +126,6 @@ function BattleCalculator() {
     }, [databaseCharacters]);
 
     function handleGoToSimulator() {
-        //Clear previous battle log via the store action
         useBattleStore.getState().setLog({});
         navigate("/battle-calculator/battle-simulator");
     }
@@ -171,7 +157,6 @@ function BattleCalculator() {
         }
     }
 
-    //Reset just the spells (independent from weapons)
     function handleResetSpells() {
         setSelectedSpells([]);
         if (action.selected && selectedSpells.includes(action.selected)) setSelectedAction("", "", "");
@@ -183,8 +168,7 @@ function BattleCalculator() {
         }
     }
 
-    //Reset offensive bonuses to zero AND collapse the picker back to "Select attack type" so the
-    //attack/damage inputs minimise (mirrors the arsenal reset for state + session)
+    //Also collapses the picker back to "Select attack type", so the attack and damage inputs minimise
     function handleResetOffensive() {
         setOffensiveBonuses(INITIAL_OFFENSIVE_BONUSES);
         setSelectedConditionAttack("Select attack type");
@@ -196,7 +180,7 @@ function BattleCalculator() {
         }
     }
 
-    //Reset defensive bonuses to zero AND collapse the picker back to "Select defence type"
+    //Also collapses the picker back to "Select defence type"
     function handleResetDefensive() {
         setDefensiveBonuses(INITIAL_DEFENSIVE_BONUSES);
         setSelectedConditionDefence("Select defence type");
@@ -211,10 +195,8 @@ function BattleCalculator() {
     return (
         <div className="d-flex flex-column align-items-center">
             {fetchError && <p className="text-danger">Failed to load characters or actions. Please refresh the page.</p>}
-            {/* Player dropdown: always visible */}
             <Dropdown
                 onSelect={(nextPlayer) => {
-                    //Save current player before switching
                     if (selectedPlayerID) {
                         const session = readBattleSession();
                         session[selectedPlayerID] = { selectedWeapons, selectedSpells, offensiveBonuses, defensiveBonuses };
@@ -229,7 +211,6 @@ function BattleCalculator() {
                     const char = databaseCharacters.find(c => String(c.charID) === String(nextPlayer));
                     setSelectedPlayerName(char ? char.charName : "Choose Player");
 
-                    //Load the new player's saved data
                     const session = readBattleSession();
                     if (session[nextPlayer]) {
                         setSelectedWeapons(session[nextPlayer].selectedWeapons ?? []);
@@ -249,7 +230,6 @@ function BattleCalculator() {
                 <Dropdown.Toggle variant="primary" style={dropdownToggleStyle}>
                     {selectedPlayerName}
                 </Dropdown.Toggle>
-                {/*Lists all characters to select from*/}
                 <Dropdown.Menu>
                     {databaseCharacters.map(({ charID, charName }) =>(
                         <Dropdown.Item eventKey={charID} key={charID}>{charName}</Dropdown.Item>
@@ -263,11 +243,9 @@ function BattleCalculator() {
             >
                 ↪ Go to fight!
             </Button>
-            {/* Only show the rest once a player is chosen */}
             {selectedPlayerID && (
                 <div className="d-flex flex-column align-items-center w-100">
                     <div className="d-flex justify-content-center w-100">
-                        {/* Left column: attack */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Offensive Stats</h2>
                             {/*Select the offensive stat, with Reset pushed to the far right of the same row.
@@ -292,11 +270,9 @@ function BattleCalculator() {
                             />
                         </Card>
 
-                        {/* Middle column: arsenal */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Select Arsenal</h2>
 
-                            {/*Weapons: heading + own Reset, selected list, then modal picker*/}
                             <div className="d-flex justify-content-between align-items-center gap-3 mb-1">
                                 <p className="mb-0">Weapons</p>
                                 <Button size="sm" variant="outline-danger" onClick={handleResetWeapons}>
@@ -318,7 +294,6 @@ function BattleCalculator() {
                                 + Add Weapon
                             </Button>
 
-                            {/*Spells: heading + own Reset, selected list, then modal picker*/}
                             <div className="d-flex justify-content-between align-items-center gap-3 mb-1">
                                 <p className="mb-0">Spells</p>
                                 <Button size="sm" variant="outline-danger" onClick={handleResetSpells}>
@@ -358,7 +333,6 @@ function BattleCalculator() {
                             />
                         </Card>
 
-                        {/* Right column: defence */}
                         <Card style={cardStyle}>
                             <h2 className="text-center mb-4">Defensive Stats</h2>
                             {/*Select the defensive stat, with Reset pushed to the far right of the same row.

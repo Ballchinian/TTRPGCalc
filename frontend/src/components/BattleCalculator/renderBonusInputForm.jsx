@@ -5,9 +5,7 @@ import Form from "react-bootstrap/Form";
 //bonusType: circumstance|item|status
 //mode: offensive|defensive
 
-/* Self-contained list styling. These lists previously relied on a global `ol { margin:auto; padding:0 }`
-   / `li { margin:25px }` (from actionBuilder.css) that leaked app-wide; now that it's scoped, the bonus
-   list carries its own layout: no bullet, no default indent, modest spacing between the three inputs. */
+//Replaces the browser's own bullet and indent, with modest spacing between the three inputs
 const bonusListStyle = { listStyle: "none", paddingLeft: 0, margin: "0 0 12px" };
 const bonusItemStyle = { marginBottom: "10px" };
 
@@ -52,7 +50,6 @@ const renderBonusInput = (type, category, bonusType, mode, bonusController) => {
                 value={value}
                 onChange={(e) => {
                     const newValue = e.target.value;
-                    //Delegate updates to the appropriate handler
                     if (mode === "offensive") {
                         handleOffensiveChange(type, category, bonusType, newValue, setOffensiveBonuses);
                     } else {

@@ -59,8 +59,6 @@ test("the same action is offered once, not once per list it appears on", () => {
     assert.equal(names.length, new Set(names).size, "an action was listed twice");
 });
 
-//--- the state is what decides, which is the whole point of asking per line ---
-
 test("with no panache the Strike carries no rider question", () => {
     const questions = find(options(), "Rapier").questions.map(q => q.id);
     assert.ok(!questions.includes("strikeRider"), "there is no choice to offer without panache");

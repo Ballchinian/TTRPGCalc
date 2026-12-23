@@ -1,6 +1,7 @@
-/* Scoped to the character-design page. These were previously bare `p` / `h1` selectors that leaked
-   app-wide (huge 8vh headings and 20px paragraph margins everywhere). Scoping + shrinking them keeps
-   the design form compact, which is the whole point of the layout. */
+/*
+    Every selector here is scoped to the character design page: Vite injects this file app-wide, so a
+    bare p or h1 would restyle every other page.
+*/
 .character-design p {
     margin: 0 0 4px;
 }

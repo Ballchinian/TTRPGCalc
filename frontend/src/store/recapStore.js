@@ -33,9 +33,11 @@ export const useRecapStore = create(
                 };
             }),
 
-            //Attach a crit spec result to the entry for actionId. Falls back to the last entry of the
-            //round for recaps stored before entries carried an id, which is what this used to assume
-            //for every attachment: correct only while prompts resolve before the next action starts.
+            /*
+                Attaches a crit spec result to the entry for actionId. A recap stored without entry ids
+                falls back to the last entry of the round, which is only right when the prompt resolves
+                before the next action.
+            */
             appendCritSpec: (round, actionId, impact) => set(state => {
                 const entries = state.recapHistory[round];
                 if (!entries?.length) return state;

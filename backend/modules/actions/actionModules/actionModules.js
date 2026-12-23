@@ -5,7 +5,6 @@ import stand from "../stand.js";
 import escape from "../escape.js";
 import retort from "../retort.js";
 
-//list of all global actions available to the character
 export const actionModules = {
     Grapple: grapple,
     Trip: trip,

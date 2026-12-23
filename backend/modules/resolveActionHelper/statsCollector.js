@@ -32,8 +32,6 @@ function conditionSourcesWithLevel(breakdown, characterEffects) {
     )];
 }
 
-//Three focused analysis helpers
-
 //Returns a conditionImpact object if conditions shifted the outcome, otherwise null
 function analyzeConditionImpact(entry, isSave, dcBreakdown, modBreakdown, diceMode, targetCharacters, activeActor) {
     const dcContribution = conditionContribution(dcBreakdown);
@@ -249,8 +247,6 @@ function buildRollOutcome(entry, isSave, modBreakdown, offGuardShift) {
     return { outcomeKey: entry.outcomeKey, diceResult: entry.diceResult, avgOutcomeKey, thresholds, offGuardBenefit: offGuardShift, mapPenalty, isSave, diceTooltip, healingTooltip, avgDamage: entry.avgDamage, avgHealing: entry.avgHealing };
 }
 
-//Main export
-
 //Returns { [targetId]: { conditionImpacts, counterfactualImpacts, rollOutcome } }
 //rng: the run's damage stream, so the hypothetical dice a counterfactual rolls reproduce with the fight
 export function collectStats(actionInfo, diceMode, targetCharacters = [], activeActor = null, rng = Math.random) {
@@ -261,7 +257,7 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
     };
 
     for (const entry of actionInfo) {
-        //rawDamage/rawHealing and dice tooltips accumulate for ALL entry types (roll AND automatic)
+        //Counted for every entry type, automatic actions as well as rolls
         if (entry.id) {
             const tgt = ensure(entry.id);
             tgt.rawDamage += entry.rawDamage ?? 0;

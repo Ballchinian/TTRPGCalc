@@ -1,4 +1,4 @@
-import { actorRows, rescaleMetric } from "./battleSnapshot";
+import { actorRows, rescaleMetric } from "./battleComparison";
 
 /*
     The rows of the compare table, as data rather than as markup.

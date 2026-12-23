@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 
-/* Lightweight pan/zoom cropper (no external dependency). The user frames their picture inside a
-   fixed 4:5 viewport; on confirm we render the visible region to a 4:5 canvas and hand back a Blob,
-   so what gets uploaded is already cropped to the character-card aspect ratio (160x200 display). */
+/*
+    Pan and zoom cropper with no external dependency. The picture is framed inside a fixed 4:5 viewport,
+    and confirming renders the visible region to a 4:5 canvas and hands back a Blob, so what gets
+    uploaded is already cropped to the character card's aspect ratio (160x200 display).
+*/
 const FRAME_W = 200;          //on-screen crop frame, 4:5
 const FRAME_H = 250;
 const OUT_W = 320;            //exported resolution (2x the card so it stays crisp)

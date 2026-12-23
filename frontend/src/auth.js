@@ -8,10 +8,6 @@ export function setToken(token) {
     accessToken = token;
 }
 
-export function getToken() {
-    return accessToken;
-}
-
 //Decodes the current access token's payload to get the logged-in user's id (used to scope the
 //persisted battle to a user so switching accounts doesn't load the previous user's battle)
 export function getUserID() {

@@ -76,8 +76,6 @@ export const PROFICIENCY_KEYS = ["attack", "ac", "dc", "perception", "fortitude"
 
 export const emptyProficiencies = () => Object.fromEntries(PROFICIENCY_KEYS.map(k => [k, "untrained"]));
 
-export const emptyAbilities = () => Object.fromEntries(ABILITIES.map(a => [a, 0]));
-
 //No armour worn: no item bonus, and Dexterity reaches AC uncapped. 10 stands in for that cap,
 //since no PF2e character has a Dexterity modifier that high.
 export const NO_DEX_CAP = 10;

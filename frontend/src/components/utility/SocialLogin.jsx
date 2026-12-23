@@ -17,15 +17,14 @@ const facebookStyle = { ...socialBtnBase, background: '#1877F2' };
 const googleStyle = { ...socialBtnBase, background: '#DB4437' };
 
 /*
-    Custom "Login with X" buttons that drive the OAuth flows and hand the resulting token to the backend,
-    which verifies it, finds-or-creates the user, and returns our own access token + refresh cookie - the
-    same shape as a password login. Shared by the Login and Register pages. onLogin is the app's auth
-    handler; onError surfaces a message string.
+    Custom "Login with X" buttons that drive the OAuth flows and hand the resulting token to the
+    backend, which answers as it does for a password login. Shared by the Login and Register pages.
+    onLogin is the app's auth handler; onError surfaces a message string.
 */
 function SocialLogin({ onLogin, onError }) {
     const navigate = useNavigate();
 
-    //POSTs the provider token to our backend and, on success, completes login like a password sign-in
+    //Completes the login exactly as a password sign-in does
     const exchange = async (path, body) => {
         try {
             const res = await fetch(`${BACKEND_BASE_URL}${path}`, {

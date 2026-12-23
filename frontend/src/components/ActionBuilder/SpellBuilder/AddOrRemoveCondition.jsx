@@ -28,7 +28,6 @@ function AddOrRemoveCondition({ onConfirm, onCancel, isAdding }) {
         setAdjustByNumber(1); //always reset so stale value from prior effect can't exceed new maxLevel
         setMaxLevel(effect?.maxLevel || Infinity);
         setSelectedEffect(e.target.value);
-        //Clear validation error when user makes a selection
         if (errors.selectedEffect) setErrors({});
         const def = effect?.defaultDuration;
         setDurationType(def?.type ?? "manual");

@@ -1,7 +1,9 @@
-//Character stats are namespaced (Foundry-aligned): { attributes, saves, perception, skills }.
-//Resolution code refers to stats by flat NAME (e.g. "ac", "fortitude", "athletics"), so these
-//helpers map a name to its group. Names are unique across groups, so a search is unambiguous.
-//Runtime HP (currentHealth/maxHealth) and perception live at the top level.
+/*
+    Character stats are namespaced (Foundry-aligned): { attributes, saves, perception, skills }.
+    Resolution code refers to a stat by its flat name ("ac", "fortitude", "athletics"), and names are
+    unique across groups, so a search is unambiguous. Runtime HP (currentHealth/maxHealth) and
+    perception live at the top level.
+*/
 
 const STAT_GROUPS = ["attributes", "saves", "skills"];
 

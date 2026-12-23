@@ -1,19 +1,14 @@
 /*
-    What a resolved action actually does to a character.
+    What a resolved action actually does to a character. The resolver hands back a candidate result;
+    this is what decides which of it lands.
 
-    The resolver hands back a candidate result; this is what decides which of it lands. In luck and avg
-    mode the backend has already applied everything and only the turn-relative durations and the
-    off-guard ledger are left, which is a hundred mechanical lines. In choose mode nothing has been
-    applied yet, and this is where the condition hierarchy, the reapplication rules, the temp HP pool
-    and the off-guard sourcing live.
+    In luck and avg mode the resolver has applied everything and only the turn-relative durations and
+    the off-guard ledger are left. In choose mode nothing is applied yet, and this is where the
+    condition hierarchy, the reapplication rules, the temp HP pool and the off-guard sourcing live. A
+    pinned plan line is choose mode, so the loop depends on that half.
 
-    That second half is why this is here rather than in phase 5 with the rest of plan mode. A pinned
-    line is choose mode. The loop cannot pin anything until this path exists off the frontend, and the
-    premises block is built out of pins, so the whole readout depends on it.
-
-    Ported from frontend/src/utils/applyPendingAction.js with the store taken out: it read the game
-    data store for the off-guard list and wrote through updateCharacterInList, and both are arguments
-    now. Everything else is the same rules in the same order.
+    frontend/src/utils/applyPendingAction.js applies the same rules in the same order for live play.
+    Here the off-guard list and the character write arrive as arguments, so nothing touches a store.
 */
 
 import {

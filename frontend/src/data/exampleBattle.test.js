@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { exampleSnapshot } from "./exampleBattle";
-import { migrateSnapshot, summarizeRecap, previewBattle } from "../components/SavedBattles/battleSnapshot";
+import { summarizeRecap, previewBattle } from "../components/SavedBattles/recapMetrics";
+import { migrateSnapshot } from "../components/SavedBattles/snapshotMigration";
 import { contributionByActor } from "../components/Recap/recapContribution";
 import { traceCondition } from "../components/Recap/recapConditions";
 import { damageSourceSlices, damagePreventedSlices, sliceTotal } from "../components/Recap/chartSlices";

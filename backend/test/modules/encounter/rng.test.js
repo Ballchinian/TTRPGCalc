@@ -5,8 +5,6 @@ import { idFactory, runPrefix } from "../../../modules/encounter/ids.js";
 
 const draws = (stream, n) => Array.from({ length: n }, () => stream.d20());
 
-//--- reproducibility, which is the whole point of the phase ---
-
 test("roundStreams: the same address gives the same dice", () => {
     const a = roundStreams(7, 0, 1).for("striker", PURPOSES.ATTACK);
     const b = roundStreams(7, 0, 1).for("striker", PURPOSES.ATTACK);
@@ -32,8 +30,6 @@ test("roundStreams: asking for the same stream twice continues it rather than re
     const fresh = roundStreams(7, 0, 1).for("striker", PURPOSES.ATTACK);
     assert.deepEqual([first, second], draws(fresh, 2));
 });
-
-//--- the property the pairing rests on ---
 
 test("roundStreams: a purpose spending extra draws leaves the other purposes aligned", () => {
     /*
@@ -74,8 +70,6 @@ test("slotOf: two creatures in one slot share an address, which is what a class 
 test("slotOf: a creature with no slot addresses itself, so live play is unaffected", () => {
     assert.equal(slotOf({ id: "c1" }), "c1");
 });
-
-//--- ids ---
 
 test("idFactory: the same run produces the same ids in the same order", () => {
     const one = idFactory(runPrefix({ runIndex: 3, round: 2, actorId: "a1", actionIndex: 1 }));

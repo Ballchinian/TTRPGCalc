@@ -37,7 +37,6 @@ function CharacterSkills({ skills, renderStat, proficiencies, classFeature, leve
                     ↪ Hide Skills
                 </Button>
 
-                {/*Displays skills across more than one column*/}
                 <div
                     style={{
                         display: "grid",

@@ -3,17 +3,13 @@ import { apiFetch } from '../../../auth';
 import { BACKEND_BASE_URL } from "../../../config";
 import { useBattleStore } from '../../../store/battleStore';
 import { useGameDataStore } from '../../../store/gameDataStore';
+import { readBattleSession, writeBattleSession } from '../../../utils/battleSession';
 
 const sessionKey = (category) => category === "weapon" ? "selectedWeapons" : "selectedSpells";
 
-function readSession() {
-    try { return JSON.parse(localStorage.getItem("battleSession") || "{}"); }
-    catch { return {}; }
-}
-
 //Removes a deleted action from all characters' arsenals and clears it from the live store
 function cleanupBattleSession(actionName, category) {
-    const session = readSession();
+    const session = readBattleSession();
     const key = sessionKey(category);
     let changed = false;
     for (const charID in session) {
@@ -23,14 +19,14 @@ function cleanupBattleSession(actionName, category) {
             changed = true;
         }
     }
-    if (changed) localStorage.setItem("battleSession", JSON.stringify(session));
+    if (changed) writeBattleSession(session);
     const { action, setSelectedAction } = useBattleStore.getState();
     if (action.selected === actionName) setSelectedAction("", "", "");
 }
 
 //Renames an action across all characters' arsenals and updates the live store if it is selected
 function renameBattleSession(oldName, newName, category) {
-    const session = readSession();
+    const session = readBattleSession();
     const key = sessionKey(category);
     let changed = false;
     for (const charID in session) {
@@ -40,7 +36,7 @@ function renameBattleSession(oldName, newName, category) {
             changed = true;
         }
     }
-    if (changed) localStorage.setItem("battleSession", JSON.stringify(session));
+    if (changed) writeBattleSession(session);
     const state = useBattleStore.getState();
     if (state.action.selected === oldName) {
         useBattleStore.setState({ action: { ...state.action, selected: newName } });
@@ -84,7 +80,7 @@ export default function useActionBuilder({ initialData, category }) {
         try {
             const res = await apiFetch(`${BACKEND_BASE_URL}/actions/${id}`, { method: "DELETE" });
             if (!res?.ok) { setSaveError("Failed to delete. Please try again."); return; }
-            //Only clean up after the DELETE is confirmed to prevent stale localStorage on failure
+            //After the request succeeds, so a failed delete leaves the saved arsenals intact
             const action = choices.find(c => c._id === id);
             if (action) cleanupBattleSession(action.name, category);
             await fetchActions();
@@ -106,7 +102,7 @@ export default function useActionBuilder({ initialData, category }) {
                 body: JSON.stringify(payload)
             });
             if (!res?.ok) { setSaveError("Failed to save. Please try again."); return; }
-            //Only rename after PUT is confirmed to prevent stale localStorage on failure
+            //After the request succeeds, so a failed rename leaves the saved arsenals intact
             if (oldAction && oldAction.name !== payload.name) {
                 renameBattleSession(oldAction.name, payload.name, category);
             }

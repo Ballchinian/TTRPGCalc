@@ -35,7 +35,6 @@ router.get("/damageTypes", (_req, res) => res.json(DAMAGE_TYPES));
 //Immunity-only names (precision), served from the same place as the types so the two cannot drift
 router.get("/damageCategories", (_req, res) => res.json(DAMAGE_CATEGORIES));
 
-//Spells and weapons CRUD
 router.get("/", fetchActions);
 router.post("/", addAction);
 router.put("/:id", updateAction);

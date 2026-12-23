@@ -4,18 +4,12 @@ import { OUTCOME_LABELS } from "../../data/outcomeDefs";
 import { targetCounterfactuals } from "../../utils/buildRecapEntry";
 import SuppressedPercent from "./SuppressedPercent";
 
-//Static style for the inline condition-impact tooltip underline
 const dottedUnderline = { borderBottom: "1px dotted rgba(200,200,255,0.6)", cursor: "help" };
-//Row-level static styles
 const condImpactRowStyle = { fontSize: "0.8em", opacity: 0.75 };
 const counterfactualRowStyle = { fontSize: "0.8em", opacity: 0.6 };
-//Action row within actor summary
 const actionRowStyle = { fontSize: "0.85em" };
-//Recap damage tooltip underline
 const recapDmgUnderlineStyle = { borderBottom: "1px dotted rgba(255,150,100,0.6)", cursor: "help" };
-//Recap healing tooltip underline
 const recapHealUnderlineStyle = { borderBottom: "1px dotted rgba(100,220,130,0.6)", cursor: "help" };
-//Actor summary footer border
 const actorFooterStyle = { borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: "0.8em" };
 
 function bracketStr(parts) {
@@ -200,9 +194,10 @@ export function RoundSummary({ round, actions, toggles }) {
         return result;
     }, [actions]);
 
-    //Per-round, per-condition damage impact. Replaces the old collective "buffs" total, which summed
-    //combined conditionImpacts and so never reconciled with this per-condition (perConditionImpacts)
-    //breakdown. Same source as the session breakdown, so the round rows sum to the session totals.
+    /*
+        Per-round, per-condition damage impact, from the same source as the session breakdown, so the
+        round rows sum to the session totals
+    */
     const roundTotalDamage = useMemo(() => actions.reduce((s, e) => s + (e.totalDamage ?? 0), 0), [actions]);
     const roundConditionBreakdown = useMemo(() => {
         const map = {};

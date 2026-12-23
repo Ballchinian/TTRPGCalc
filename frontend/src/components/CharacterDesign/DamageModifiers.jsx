@@ -48,7 +48,6 @@ export function DamageModifiers({ damageTypes, damageCategories = [], resistance
     return (
         <>
             <Row className="gx-3">
-                {/* Resistances */}
                 <Col xs={4}>
                     <Card style={{ maxWidth: "215px" }}>
                         <CardBody>
@@ -69,7 +68,6 @@ export function DamageModifiers({ damageTypes, damageCategories = [], resistance
                     </Card>
                 </Col>
 
-                {/* Weaknesses */}
                 <Col xs={4}>
                     <Card style={{ maxWidth: "215px" }}>
                         <CardBody>
@@ -90,7 +88,6 @@ export function DamageModifiers({ damageTypes, damageCategories = [], resistance
                     </Card>
                 </Col>
 
-                {/* Immunities */}
                 <Col xs={4}>
                     <Card style={{ maxWidth: "215px" }}>
                         <CardBody>

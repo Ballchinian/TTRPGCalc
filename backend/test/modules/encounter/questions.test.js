@@ -43,8 +43,6 @@ const cantrip = { name: "Ray of Frost", category: "spell", rank: 0, traits: [] }
 
 const idsFor = (action, actor) => questionsFor(action, actor).map(q => q.id);
 
-//--- which question applies to what ---
-
 test("a weapon with a live rider is asked which Strike this is", () => {
     assert.ok(idsFor(rapier, swashbuckler()).includes("strikeRider"));
 });
@@ -96,8 +94,6 @@ test("a spent flourish is offered with its reason rather than dropped from the o
     assert.match(option.reason, /one flourish action per turn/);
 });
 
-//--- the rule that a plan never gets a silent default ---
-
 test("unansweredFor names what a line is missing rather than filling it in", () => {
     assert.deepEqual(unansweredFor(rapier, swashbuckler(), {}), ["strikeRider"]);
     assert.deepEqual(unansweredFor(rapier, swashbuckler(), { strikeRider: "finisher" }), []);
@@ -112,8 +108,6 @@ test("a derived question is never reported as missing, because nobody is being a
 test("an answer of false or zero counts as answered", () => {
     assert.deepEqual(unansweredFor(lance, swashbuckler({ effects: [] }), { movedBeforeStrike: false }), []);
 });
-
-//--- answers turn back into the request the resolver already reads ---
 
 test("rideAnswers builds the body the controller destructures", () => {
     const payload = rideAnswers({ strikeRider: "finisher", grip: "two", rangeIncrement: 3 }, rapier, swashbuckler());
@@ -130,8 +124,6 @@ test("a derived answer fills itself in, so no line has to carry it", () => {
 test("an already-shaped rider answer is passed through unchanged", () => {
     assert.deepEqual(rideAnswers({ strikeRider: { optionId: "normal" } }).strikeRider, { optionId: "normal" });
 });
-
-//--- the guard: an unregistered parameter fails the build, not the analysis ---
 
 test("every parameter the controller reads off the request body is registered", () => {
     /*

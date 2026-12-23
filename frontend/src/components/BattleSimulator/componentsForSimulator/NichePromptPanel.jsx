@@ -17,10 +17,6 @@ const containerStyle = {
 };
 const headerTitleStyle = { color: "rgba(220,160,60,0.95)", fontWeight: "600", fontSize: "14px", marginBottom: "2px" };
 const headerSubStyle = { color: "rgba(255,255,255,0.4)", fontSize: "12px", marginBottom: "10px" };
-const rowStyle = {
-    display: "flex", alignItems: "center", justifyContent: "space-between",
-    padding: "5px 0", borderTop: "1px solid rgba(255,255,255,0.07)",
-};
 const selectStyle = {
     width: "100%", padding: "4px 8px", fontSize: "13px",
     backgroundColor: "#2a2a3e", color: "white",

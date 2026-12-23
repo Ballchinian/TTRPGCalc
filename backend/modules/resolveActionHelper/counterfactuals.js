@@ -10,15 +10,13 @@ import {
 } from "./outcomeMaths.js";
 
 /*
-    What each roll would have done under one more debuff than it actually faced.
+    What each roll would have done under one more debuff than it actually faced. Every hypothesis is
+    imagined onto the target, so a condition only produces a row when it touches the side of the roll
+    the target owns: its AC on an attack, its saving throw on a spell.
 
-    Every hypothesis is imagined onto the target, so a condition only produces a row when it touches
-    the side of the roll the target owns: its AC on an attack, its saving throw on a spell. The
-    penalty and the bonus type are read from the effect module rather than written here, which is
-    what keeps a hypothetical and the real thing agreeing on what the condition is worth.
-
-    Adding a hypothesis is an entry in COUNTERFACTUALS. Nothing below is special-cased to off-guard,
-    which was the only case the engine modelled before this list existed.
+    The penalty and the bonus type are read from the effect module rather than written here, which is
+    what keeps a hypothetical and the real thing agreeing on what the condition is worth. Adding a
+    hypothesis is an entry in COUNTERFACTUALS, and nothing below is special-cased to off-guard.
 */
 
 export const COUNTERFACTUALS = [

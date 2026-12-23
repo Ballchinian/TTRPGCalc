@@ -43,7 +43,7 @@ function InitiativeTracker() {
     const [picking, setPicking] = useState(null);
     const [dragIndex, setDragIndex] = useState(null);
 
-    //Live lookup so we can grey out the dead and combatants removed since the roll
+    //Read live, so the dead and combatants removed since the roll are greyed out
     const liveById = new Map([...parties.heroes, ...parties.foes].map(c => [c.id, c]));
     const everyone = [...parties.heroes, ...parties.foes];
 

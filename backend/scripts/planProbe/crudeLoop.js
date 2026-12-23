@@ -48,8 +48,6 @@ const actionsLeft = (c) => c.actionsRemaining.filter(Boolean).length;
 const hasCondition = (c, slug) => (c.effects ?? []).some(e => e.slug === slug);
 const conditionValue = (c, slug) => (c.effects ?? []).find(e => e.slug === slug)?.value ?? 0;
 
-//--- targeting ---
-
 function resolveTargets(line, state, actor) {
     const enemies = state.combatants.filter(c => c.side !== actor.side && !isOut(c));
     switch (line.targeting) {
@@ -69,8 +67,6 @@ function resolveTargets(line, state, actor) {
     }
 }
 
-//--- clauses ---
-
 function clauseHolds(clause, state, actor, targets) {
     const subject = clause.subject === "target" ? targets[0] : actor;
     if (!subject) return false;
@@ -87,8 +83,6 @@ function clauseHolds(clause, state, actor, targets) {
         default:                   return false;
     }
 }
-
-//--- legality ---
 
 function riderOptionFor(actor, weapon, optionId) {
     const rider = getStrikeRider(actor.classOption);
@@ -134,8 +128,6 @@ function legalityOf(state, actor, line) {
     return { ok: true, cost, targets, module };
 }
 
-//--- the priority list read ---
-
 function select(plan, state, actor, record) {
     for (const line of plan.lines) {
         /*
@@ -157,8 +149,6 @@ function select(plan, state, actor, record) {
     }
     return null;
 }
-
-//--- taking one action ---
 
 function buildAction(line, actor, targets, legality) {
     if (line.action.type === "weapon") {
@@ -194,9 +184,8 @@ function takeAction(state, actor, line, legality, record) {
     }
 
     /*
-        No Math.random swap any more: phase 1 threaded the streams into the resolver, so the probe
-        hands them over the way the real engine will. That the run still reproduces is the check that
-        the threading missed nothing.
+        The probe hands the resolver its random streams the way the real engine does. That a run
+        reproduces is the check that no draw bypasses them.
     */
     const result = resolveActionHelper(
         structuredClone(actor),
@@ -281,8 +270,6 @@ function writeBack(state, updated) {
     });
 }
 
-//--- the turn and round boundaries ---
-
 function startTurn(state, actor) {
     const chance = state.assumptions.flanking?.[actor.id] ?? 0;
     const flank = chance > 0 && state.rng.for(slotOf(actor), PURPOSES.ASSUMPTION).next() < chance;
@@ -325,8 +312,6 @@ function endRound(state) {
 
 const sideIsOut = (state, side) => state.combatants.filter(c => c.side === side).every(isOut);
 const isOver = (state) => sideIsOut(state, "hero") || sideIsOut(state, "foe");
-
-//--- one run ---
 
 export function runOnce({ combatants, plans, assumptions, seed, runIndex, roundCap }) {
     const state = {
@@ -408,8 +393,6 @@ export function runOnce({ combatants, plans, assumptions, seed, runIndex, roundC
 
     return record;
 }
-
-//--- N runs ---
 
 export function runMany({ makeCombatants, plans, assumptions, seed, runs, roundCap = 10 }) {
     const records = [];

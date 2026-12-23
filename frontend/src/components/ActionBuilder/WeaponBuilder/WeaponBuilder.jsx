@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useGameDataStore } from "../../../store/gameDataStore";
 import parseDmgDie from "../utill/parseDmgDie";
 import WeaponForm from './WeaponForm';
@@ -42,13 +41,11 @@ function WeaponBuilder() {
         return `${numRolled}d${diceRolled}${bonusStr}${mod}`;
     }
 
-    //Handles changes to damage inputs, updates weaponData.damage
     function handleDamageChange(e) {
         const { name, value } = e.target;
         setWeaponData(prev => ({ ...prev, damage: { ...prev.damage, [name]: value } }));
     }
 
-    //Handles changes to all non-damage inputs, updates weaponData
     function handleWeaponChange(e) {
         const { name, value } = e.target;
         setWeaponData(prev => ({ ...prev, [name]: value }));

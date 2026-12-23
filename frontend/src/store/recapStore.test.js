@@ -4,7 +4,7 @@ import { useRecapStore, MAX_RECAP_ROUNDS, describeDroppedRounds } from "./recapS
 /*
     The recap is the record everything else in the app reads from, so an entry landing on the wrong
     action is a wrong attribution the user has no way to spot. Crit spec results arrive after their
-    action resolves and used to attach to whatever sat last in the round.
+    action resolves, possibly after the next one starts.
 */
 
 const entry = (actionId, actorName) => ({ actionId, actorName, actionName: "Strike", targets: [], totalDamage: 0 });

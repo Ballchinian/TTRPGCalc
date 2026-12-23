@@ -22,8 +22,10 @@ userSchema.index({ resetToken: 1 }, { sparse: true });
 //Unique+sparse: one account per provider id, but users without that provider are exempt
 userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 userSchema.index({ facebookId: 1 }, { unique: true, sparse: true });
-//NOTE: do NOT add a TTL index on refreshTokenExpiry, MongoDB TTL deletes entire documents, not fields.
-//Expiry is enforced at query time via { refreshTokenExpiry: { $gt: Date.now() } }.
+/*
+    No TTL index on refreshTokenExpiry: MongoDB TTL deletes whole documents, not fields. Expiry is
+    enforced at query time via { refreshTokenExpiry: { $gt: Date.now() } }.
+*/
 
 const User = mongoose.model("User", userSchema);
 export default User;

@@ -6,6 +6,7 @@ import { FaTrash } from 'react-icons/fa';
 import characterImageTemplate from "../../images/characterImages/blank character.png";
 import { apiFetch } from '../../auth';
 import { BACKEND_BASE_URL } from "../../config";
+import { forgetCharacterSession } from '../../utils/battleSession';
 import ImportCharacterModal from './ImportCharacterModal';
 
 function CharacterSelection() {
@@ -16,7 +17,6 @@ function CharacterSelection() {
     const [searchTerm, setSearchTerm] = useState(""); //Current search query
     const [showImport, setShowImport] = useState(false); //Pathbuilder import modal visibility
 
-    //Fetch all characters on first render
     useEffect(() => {
         async function fetchCharacters() {
             try {
@@ -55,18 +55,10 @@ function CharacterSelection() {
             const res = await apiFetch(`${BACKEND_BASE_URL}/characters/${characterID}`, { method: "DELETE" });
 
             if (res.ok) {
-                //Remove character from frontend lists
                 setCharacters(prev => prev.filter(c => c.id !== characterID));
                 setFilteredCharacters(prev => prev.filter(c => c.id !== characterID));
 
-                //Delete from battle session storage, keyed by MongoDB _id, not name
-                try {
-                    const battleSession = JSON.parse(localStorage.getItem("battleSession") || "{}");
-                    const updatedSessions = Object.fromEntries(
-                        Object.entries(battleSession).filter(([key]) => key !== characterID)
-                    );
-                    localStorage.setItem("battleSession", JSON.stringify(updatedSessions));
-                } catch { /* corrupt session data, leave as-is */ }
+                forgetCharacterSession(characterID);
                 setIndex(0);
             } else {
                 console.error("Failed to delete character");
@@ -85,7 +77,7 @@ function CharacterSelection() {
     const CARD_W = 180;   //card width (matches .character-card in the CSS)
     const CARD_GAP = 12;  //horizontal space between cards
     const STEP = CARD_W + CARD_GAP;
-    const VISIBLE = 4;    //cards shown at once
+    const VISIBLE = 4;
 
     const prev = () => {
         if (index > 0) setIndex(index - 1);
@@ -103,7 +95,6 @@ function CharacterSelection() {
                 gap: "100px"
             }}
         >
-            {/*search bar*/}
             <div style={{ width: "300px" }}>
                 <Form.Control
                     type="text"
@@ -112,7 +103,6 @@ function CharacterSelection() {
                     onChange={handleSearch}
                 />
             </div>
-            {/*character carousel*/}
             <div className="d-flex justify-content-center align-items-center">
                 <div className="d-flex">
 
@@ -165,7 +155,6 @@ function CharacterSelection() {
                     )}
                 </div>
             </div>
-            {/*bottom buttons*/}
             <div className="d-flex gap-3">
                 <Button
                     onClick={() => handleCharacterSelect("newCharacterIdentifier")}

@@ -1,11 +1,11 @@
 /*
     One condition application, followed from where it came from to everything it changed afterwards.
-    This is "what did that Fear three rounds ago actually do", stated literally: the recap already
-    keys damage attribution on the condition instance, so the whole history of one is recoverable.
+    This is "what did that Fear three rounds ago actually do", stated literally: the recap keys damage
+    attribution on the condition instance, so the whole history of one is recoverable.
 
-    What is NOT recoverable is when it wore off. Nothing records a condition being removed, only the
-    rolls it moved, so the trace says which rounds it changed a result in and never claims a
-    duration it cannot see.
+    When it wore off is not recoverable. Nothing records a condition being removed, only the rolls it
+    moved, so the trace says which rounds it changed a result in and never claims a duration it cannot
+    see.
 */
 
 export const instanceKeyOf = (impact) => impact.instanceId ?? `unattributed:${impact.conditionName}`;
