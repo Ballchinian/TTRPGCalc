@@ -1,5 +1,5 @@
-import { FRONTEND_BASE_URL } from "../config/mainConfig.js";
-import User from "../models/userModel.js";
+import { FRONTEND_BASE_URL } from "../config/mainConfig.ts";
+import User from "../models/userModel.ts";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
 import crypto from "crypto";

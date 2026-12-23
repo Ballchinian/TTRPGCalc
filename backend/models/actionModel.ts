@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 import { WEAPON_GROUPS } from "../data/weaponGroups.ts";
 import { SPELL_TRADITIONS } from "../data/spellTraditions.ts";
+import type { ActionModule } from "../types/action.ts";
+
+export interface StoredAction extends ActionModule {
+    playerID: mongoose.Types.ObjectId;
+    tradition?: string[];
+}
 
 //General number schema for dice (d12), num, 2d and modifier +2
 const bonusDiceSchema = new mongoose.Schema(
@@ -71,7 +77,7 @@ const effectSchema = new mongoose.Schema(
         condition: {
             type: String,
             validate: {
-                validator: function () {
+                validator: function (this: { type: string; condition?: string }) {
                     if (["addCondition", "removeCondition"].includes(this.type)) return !!this.condition;
                     return true;
                 },
@@ -120,7 +126,7 @@ const checkSchema = new mongoose.Schema(
     { _id: false }
 );
 
-const actionSchema = new mongoose.Schema({
+const actionSchema = new mongoose.Schema<StoredAction>({
     playerID: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",

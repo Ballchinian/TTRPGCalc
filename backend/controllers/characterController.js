@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Character from "../models/characterModel.js";
+import Character from "../models/characterModel.ts";
 
 const CLOUDINARY_RE = /^https:\/\/res\.cloudinary\.com\//;
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);

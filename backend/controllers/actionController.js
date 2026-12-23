@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Action from "../models/actionModel.js";
+import Action from "../models/actionModel.ts";
 
 const isValidId = (id) => id && mongoose.Types.ObjectId.isValid(id);
 
