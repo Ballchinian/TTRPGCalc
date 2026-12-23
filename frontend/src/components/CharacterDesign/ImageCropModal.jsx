@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Form } from "react-bootstrap";
+import DarkModal from "../utility/DarkModal";
+import DialogButtons from "../utility/DialogButtons";
 import { FRAME, MAX_ZOOM, cropToBlob, fitToFrame, moveTo, overhang, zoomTo } from "./cropGeometry";
 
 const frameStyle = {
@@ -59,20 +61,14 @@ function ImageCropModal({ src, onCancel, onConfirm }) {
         image.onload = () => setView(fitToFrame(image));
         image.src = src;
     }, [src]);
+    const footer = <DialogButtons onCancel={onCancel} confirm="Use image" onConfirm={() => cropToBlob(view, onConfirm)} disabled={!view} />;
 
     return (
-        <Modal show onHide={onCancel} centered>
-            <Modal.Header closeButton closeVariant="white"><Modal.Title>Crop image</Modal.Title></Modal.Header>
-            <Modal.Body>
-                <p className="text-center text-body-secondary small mb-3">Drag to reposition, or use the sliders.</p>
-                <CropFrame src={src} view={view} onMove={offset => setView(v => moveTo(v, offset))} />
-                <CropSliders view={view} onChange={setView} />
-            </Modal.Body>
-            <Modal.Footer>
-                <Button variant="outline-secondary" onClick={onCancel}>Cancel</Button>
-                <Button variant="success" onClick={() => cropToBlob(view, onConfirm)} disabled={!view}>Use image</Button>
-            </Modal.Footer>
-        </Modal>
+        <DarkModal show onHide={onCancel} title="Crop image" footer={footer}>
+            <p className="text-center text-body-secondary small mb-3">Drag to reposition, or use the sliders.</p>
+            <CropFrame src={src} view={view} onMove={offset => setView(v => moveTo(v, offset))} />
+            <CropSliders view={view} onChange={setView} />
+        </DarkModal>
     );
 }
 

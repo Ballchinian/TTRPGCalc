@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Button, Form } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import { WEAPON_GROUPS } from "../../data/weaponGroups";
 import { capitalise } from "../../utils/capitalise";
 import DarkModal from "../utility/DarkModal";
+import DialogButtons from "../utility/DialogButtons";
 import { addImportedWeapons } from "./addImportedWeapons";
 
 const rowStyle = { display: "flex", alignItems: "center", gap: "10px", padding: "8px 0", borderTop: "1px solid rgba(255,255,255,0.08)" };
@@ -49,12 +50,10 @@ function ImportWeaponsModal({ weapons, strMod, onDone }) {
         setBusy(false);
     };
     const footer = (
-        <>
-            <Button variant="outline-secondary" onClick={onDone} disabled={busy}>Skip</Button>
-            <Button variant="success" onClick={add} disabled={busy || chosen.length === 0}>
-                {busy ? "Adding..." : `Add ${chosen.length} weapon${chosen.length === 1 ? "" : "s"}`}
-            </Button>
-        </>
+        <DialogButtons
+            cancel="Skip" onCancel={onDone} busy={busy} disabled={chosen.length === 0} onConfirm={add}
+            confirm={busy ? "Adding..." : `Add ${chosen.length} weapon${chosen.length === 1 ? "" : "s"}`}
+        />
     );
 
     return (

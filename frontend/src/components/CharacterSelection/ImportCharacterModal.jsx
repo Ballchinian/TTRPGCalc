@@ -3,6 +3,7 @@ import { Button, ButtonGroup, Form } from "react-bootstrap";
 import { capitalise } from "../../utils/capitalise";
 import { RANK_IDS } from "../../utils/proficiency";
 import DarkModal from "../utility/DarkModal";
+import DialogButtons from "../utility/DialogButtons";
 import InputField from "../utility/InputField";
 import SelectField from "../utility/SelectField";
 import { readCode, readText } from "./readImport";
@@ -100,12 +101,7 @@ function ImportCharacterModal({ show, onHide, onImported }) {
         }
         setLoading(false);
     };
-    const footer = (
-        <>
-            <Button variant="outline-secondary" onClick={close} disabled={loading}>Cancel</Button>
-            <Button variant="success" onClick={importCharacter} disabled={loading}>{loading ? "Importing..." : "Import"}</Button>
-        </>
-    );
+    const footer = <DialogButtons onCancel={close} busy={loading} confirm={loading ? "Importing..." : "Import"} onConfirm={importCharacter} />;
 
     return (
         <DarkModal show={show} onHide={close} title="Import character" footer={footer}>

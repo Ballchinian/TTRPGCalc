@@ -4,6 +4,7 @@ import { combatantsOf } from "../../../store/battle/combatants";
 import { useBattleStore } from "../../../store/battleStore";
 import { useRewindStore } from "../../../store/rewindStore";
 import DarkModal from "../../utility/DarkModal";
+import DialogButtons from "../../utility/DialogButtons";
 
 function ResetBattleButton() {
     const [confirming, setConfirming] = useState(false);
@@ -15,12 +16,7 @@ function ResetBattleButton() {
         useRewindStore.getState().clearRewind();
         close();
     };
-    const footer = (
-        <>
-            <Button variant="secondary" onClick={close}>Keep this battle</Button>
-            <Button variant="danger" onClick={reset}>Reset battle</Button>
-        </>
-    );
+    const footer = <DialogButtons cancel="Keep this battle" onCancel={close} variant="danger" confirm="Reset battle" onConfirm={reset} />;
 
     return (
         <>

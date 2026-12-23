@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { combatantsOf } from "../../store/battle/combatants";
 import { useBattleStore } from "../../store/battleStore";
 import DarkModal from "../utility/DarkModal";
+import DialogButtons from "../utility/DialogButtons";
 import { loadExampleBattle } from "./loadExampleBattle";
 
 function LoadExampleCard() {
@@ -18,10 +19,10 @@ function LoadExampleCard() {
         else load();
     };
     const footer = (
-        <>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>Keep what I have</Button>
-            <Button variant="danger" onClick={load}>Load the example anyway</Button>
-        </>
+        <DialogButtons
+            cancel="Keep what I have" onCancel={() => setConfirming(false)}
+            variant="danger" confirm="Load the example anyway" onConfirm={load}
+        />
     );
 
     return (

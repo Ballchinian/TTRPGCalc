@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import DarkModal from "../../utility/DarkModal";
+import DialogButtons from "../../utility/DialogButtons";
 
 const ORDINALS = { 1: "st", 2: "nd", 3: "rd" };
 const incrementLabel = (n) => (n === 1 ? "1st (no penalty)" : `${n}${ORDINALS[n] ?? "th"} (-${2 * (n - 1)} to hit)`);
@@ -81,12 +82,7 @@ function AttackOptionsModal({ choices: { versatile, rider, jousting, grip, range
         damageType, moved, grip: hands, rangeIncrement: increment,
         riderOption: pickable.find(o => o.id === riderId) ?? null,
     });
-    const footer = (
-        <>
-            <Button variant="outline-light" onClick={onCancel}>Cancel</Button>
-            <Button variant="warning" onClick={confirm}>Confirm Attack</Button>
-        </>
-    );
+    const footer = <DialogButtons onCancel={onCancel} variant="warning" confirm="Confirm Attack" onConfirm={confirm} />;
 
     return (
         <DarkModal show title="Attack Options" onHide={onCancel} footer={footer}>
