@@ -8,7 +8,7 @@ import { DURATION_DEFS } from "../../data/durationDefs";
 
 /*
     The two pages a visitor with no account can reach. Both render data owned elsewhere (the mode
-    list, the duration list, a stored battle snapshot), so a smoke test is what catches the case
+    list, the duration list, a finished fight), so a smoke test is what catches the case
     where one of those moves and takes a page down with it.
 
     Rendered to static markup rather than into a DOM: jsdom does not currently load in this install
@@ -26,14 +26,10 @@ describe("the guide", () => {
         DICE_MODES.forEach(m => expect(html).toContain(m.label));
         DURATION_DEFS.forEach(d => expect(html).toContain(d.label));
     });
-
-    it("says how damage is attributed, which is the part no other page explains", () => {
-        expect(html).toContain("How damage is attributed");
-    });
 });
 
 describe("the example battle page", () => {
-    it("reads the stored fight and shows both sides", () => {
+    it("reads the finished fight and shows both sides", () => {
         const html = markup(<ExampleBattle />);
         expect(html).toContain("Lirian Vess");
         expect(html).toContain("Ogre Warcaller");

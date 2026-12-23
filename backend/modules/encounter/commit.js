@@ -55,9 +55,8 @@ export const hydrateEffects = (effects, context) =>
 /*
     Off-guard is granted by another condition, so it inherits that condition's applier rather than
     looking self-applied. It still gets its own instanceId: sharing the feeding condition's id would
-    make the two count as one instance in the recap breakdown. A "manual" toggle has no feeding
-    condition, so it carries whatever the player named as its source instead, usually flanking, which
-    credits nobody.
+    make the two count as one instance. A "manual" toggle has no feeding condition, so it carries the
+    provenance it was given instead.
 */
 export function manageOffGuard(target, sourceCondition, action = "add", provenance = {}) {
     const offGuardSources = target.offGuardSources ?? [];

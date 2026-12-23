@@ -1,34 +1,28 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Modal } from "react-bootstrap";
-import BattleReadout from "../SavedBattles/BattleReadout";
+import { useBattleStore } from "../../store/battleStore";
+import { combatantsOf } from "../../store/battle/combatants";
 import AccountNotice from "../utility/AccountNotice";
-import { restoreBattle, hasUnsavedChanges } from "../SavedBattles/battleSnapshot";
+import FightReadout from "./FightReadout";
+import { loadExampleBattle } from "./loadExampleBattle";
 import {
-    exampleSnapshot, EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS,
-} from "../../data/exampleBattle";
+    exampleBoard, EXAMPLE_ROUNDS, EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS,
+} from "./fightData";
 
 const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
 
-/*
-    A finished fight anyone can read, account or not. Public, because the whole difficulty of
-    explaining this app is that a blank simulator shows none of what it is for.
-
-    Signed in, the same battle loads into the simulator. Signed out it stops at the readout, which is
-    as far as anything goes without somewhere to load a battle into.
-*/
 function ExampleBattle({ authed = false }) {
     const navigate = useNavigate();
-    //Set when loading would discard a battle in progress, so the load waits on an answer
     const [confirming, setConfirming] = useState(false);
 
     const load = () => {
-        restoreBattle(exampleSnapshot());
+        loadExampleBattle();
         navigate(SIMULATOR_PATH);
     };
 
     const handleLoad = () => {
-        if (hasUnsavedChanges()) setConfirming(true);
+        if (combatantsOf(useBattleStore.getState().parties).length > 0) setConfirming(true);
         else load();
     };
 
@@ -36,7 +30,7 @@ function ExampleBattle({ authed = false }) {
         <div className="container py-4 text-white" style={{ maxWidth: "900px" }}>
             <div className="mb-3">
                 <h2 className="mb-1">{EXAMPLE_BATTLE_NAME}</h2>
-                <div className="text-muted small">An example battle, resolved and recorded</div>
+                <div className="text-muted small">An example battle, already played out</div>
             </div>
 
             <p className="lead">{EXAMPLE_BATTLE_NOTES}</p>
@@ -56,7 +50,7 @@ function ExampleBattle({ authed = false }) {
                 </Card.Body>
             </Card>
 
-            <BattleReadout data={exampleSnapshot()} />
+            <FightReadout parties={exampleBoard().parties} rounds={EXAMPLE_ROUNDS} />
 
             <div className="mt-4">
                 {authed ? (
@@ -65,8 +59,7 @@ function ExampleBattle({ authed = false }) {
                             <h5 className="mb-2">Open it properly</h5>
                             <p className="text-muted small mb-3">
                                 Loading the battle puts everyone on the simulator's board as the fight left them, so
-                                you can carry it on or save it to compare with one of your own. It replaces whatever
-                                battle you have in progress, so save that first if you want it.
+                                you can carry it on. It replaces whatever battle you have in progress.
                             </p>
                             <Button variant="success" onClick={handleLoad}>Load the example battle</Button>
                         </Card.Body>
@@ -81,8 +74,8 @@ function ExampleBattle({ authed = false }) {
                     <Modal.Title>Replace the battle in progress?</Modal.Title>
                 </Modal.Header>
                 <Modal.Body className="bg-dark text-white">
-                    You have a battle with actions that are not in any saved slot. Loading the example replaces it,
-                    and there is no way back to it afterwards.
+                    You already have a battle on the board. Loading the example replaces it, and there is no way
+                    back to it afterwards.
                 </Modal.Body>
                 <Modal.Footer className="bg-dark border-secondary">
                     <Button variant="secondary" onClick={() => setConfirming(false)}>Keep what I have</Button>

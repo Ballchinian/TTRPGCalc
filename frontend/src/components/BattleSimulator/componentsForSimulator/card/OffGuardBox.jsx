@@ -1,5 +1,3 @@
-import ConditionSourcePicker from "../ConditionSourcePicker";
-
 function OffGuardBox({ card }) {
     return (
         <div
@@ -20,17 +18,6 @@ function OffGuardBox({ card }) {
                     border: `2px solid ${card.isOffGuard ? "var(--app-alert)" : "#888"}`,
                 }} />
                 <span style={{ fontSize: "12px", color: card.isOffGuard ? "var(--app-alert)" : "#aaa" }}>Off-Guard (flank / manual)</span>
-            </div>
-            {/* What it is credited to: flanking costs nobody a turn, an ally's Feint does not */}
-            <div className="mt-1">
-                <ConditionSourcePicker
-                    value={card.offGuardOrigin}
-                    onChange={card.handleOffGuardOriginChange}
-                    disabled={card.offGuardFedBy.length > 0}
-                    title={card.offGuardFedBy.length > 0
-                        ? `Coming from ${card.offGuardFedBy.join(", ")}, so it is credited to whoever applied that.`
-                        : "What made this creature off-guard, so the battle records where the extra damage came from."}
-                />
             </div>
         </div>
     );

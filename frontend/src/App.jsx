@@ -2,7 +2,6 @@ import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { refreshAccessToken, getUserID } from './auth';
 import { useBattleStore } from './store/battleStore';
-import { useRecapStore } from './store/recapStore';
 import { useRewindStore } from "./store/rewindStore";
 import ErrorBoundary from './components/utility/ErrorBoundary.jsx';
 import Layout from './components/Navbar/Layout';
@@ -18,8 +17,6 @@ import CharacterDesign from './components/CharacterDesign/CharacterDesign';
 import BattleCalculator from './components/BattleCalculator/BattleCalculator';
 import BattleManager from './components/BattleSimulator/BattleManager';
 import WorthItPage from './components/WorthIt/WorthItPage';
-import SavedBattles from './components/SavedBattles/SavedBattles';
-import SharedBattle from './components/SavedBattles/SharedBattle.jsx';
 import ExampleBattle from './components/Example/ExampleBattle.jsx';
 import Guide from './components/Guide/Guide.jsx';
 
@@ -45,12 +42,9 @@ function App() {
     if (!ready) return null;
 
     const handleLogin = () => {
-        //The same user keeps their battle across a login; only a different user clears it and the recap
+        //The same user keeps their battle across a login; only a different user clears it
         const wasReset = useBattleStore.getState().claimForUser(getUserID());
-        if (wasReset) {
-            useRecapStore.getState().clearRecap();
-            useRewindStore.getState().clearRewind();
-        }
+        if (wasReset) useRewindStore.getState().clearRewind();
         setAuthed(true);
     };
     const handleLogout = () => setAuthed(false);
@@ -64,10 +58,8 @@ function App() {
             <Route path="/" element={authed ? <Navigate to="/home" replace /> : <LoginPage onLogin={handleLogin} />} />
             <Route path="/register" element={authed ? <Navigate to="/home" replace /> : <RegisterPage onLogin={handleLogin} />} />
             <Route path="/reset-password/:token" element={authed ? <Navigate to="/home" replace /> : <ResetPassword />} />
-            {/* Public: a share link has to open for someone with no account, so this sits outside protect() */}
-            <Route path="/shared-battle/:token" element={<SharedBattle />} />
-            {/* Public for the same reason: it is the one fight a visitor with no account can read
-                end to end. Signed in it goes through Layout so the navbar comes with it. */}
+            {/* Public: it is the one fight a visitor with no account can read end to end. Signed in it
+                goes through Layout so the navbar comes with it. */}
             <Route path="/example-battle" element={authed ? <Layout onLogout={handleLogout}><ExampleBattle authed /></Layout> : <ExampleBattle />} />
             {/* Public too: the rules the engine applies are worth reading before deciding to sign up */}
             <Route path="/guide" element={authed ? <Layout onLogout={handleLogout}><Guide /></Layout> : <Guide />} />
@@ -80,7 +72,6 @@ function App() {
             <Route path="/battle-calculator" element={wrap(<BattleCalculator />)} />
             <Route path="/battle-calculator/battle-simulator" element={wrap(<BattleManager />)} />
             <Route path="/battle-calculator/battle-simulator/worth-it" element={wrap(<WorthItPage />)} />
-            <Route path="/saved-battles" element={wrap(<SavedBattles />)} />
             <Route path="*" element={<div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}><h2>404: Page not found</h2></div>} />
         </Routes>
         </ErrorBoundary>

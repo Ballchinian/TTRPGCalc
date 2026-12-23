@@ -21,7 +21,7 @@ const character = (overrides = {}) => ({
     ...overrides,
 });
 
-const recapContext = {
+const actionContext = {
     actorId: "a1",
     actorName: "Ezren",
     actorSide: "hero",
@@ -29,7 +29,7 @@ const recapContext = {
     actionName: "Fear",
 };
 
-const apply = (char, effects, ctx = recapContext, ignoreHP = false) => applyEffectsToChar(char, effects, ctx, ignoreHP);
+const apply = (char, effects, ctx = actionContext, ignoreHP = false) => applyEffectsToChar(char, effects, ctx, ignoreHP);
 const effectNames = char => char.effects.map(e => e.slug);
 const find = (char, slug) => char.effects.find(e => e.slug === slug);
 
@@ -61,7 +61,7 @@ describe("damage and healing", () => {
     });
 
     test("leaves health alone entirely when the battle is set to ignore it", () => {
-        const out = apply(character(), [{ type: "damage", resolvedValue: 12 }, { type: "healing", resolvedValue: 5 }], recapContext, true);
+        const out = apply(character(), [{ type: "damage", resolvedValue: 12 }, { type: "healing", resolvedValue: 5 }], actionContext, true);
         expect(out.stats.currentHealth).toBe(40);
     });
 

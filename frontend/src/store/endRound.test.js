@@ -34,7 +34,6 @@ const settings = (overrides = {}) => ({
     autoMAP: true,
     autoDecrementConditions: true,
     ignoreHP: false,
-    capOverkill: false,
     ...overrides,
 });
 

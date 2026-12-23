@@ -1,12 +1,6 @@
 import { describe, test, expect, beforeEach } from "vitest";
 import { useRewindStore, MAX_REWIND_STEPS } from "./rewindStore";
 import { useBattleStore } from "./battleStore";
-import { useRecapStore } from "./recapStore";
-
-/*
-    Rewinding has to put back the battle and the recap together. Restoring only one of them leaves a
-    fight whose recap claims damage nobody took, which is worse than no undo at all.
-*/
 
 const goblin = (currentHealth, effects = []) => ({
     id: "t1", name: "Goblin", side: "foe", effects,
@@ -21,21 +15,18 @@ const health = () => useBattleStore.getState().parties.foes[0].stats.currentHeal
 
 beforeEach(() => {
     useRewindStore.getState().clearRewind();
-    useRecapStore.getState().clearRecap();
     useBattleStore.setState({ parties: { heroes: [], foes: [] }, round: 1, initiative: { order: [], turnIndex: 0 }, log: {} });
 });
 
 describe("capture and step back", () => {
-    test("puts the battle and the recap back to just before the step", () => {
+    test("puts the battle back to just before the step", () => {
         setBattle(40, 1);
         useRewindStore.getState().capture("Ezren: Fireball");
         setBattle(18, 1);
-        useRecapStore.getState().addEntry(1, { actorName: "Ezren", actionName: "Fireball", targets: [], totalDamage: 22 });
 
         useRewindStore.getState().stepBack();
 
         expect(health()).toBe(40);
-        expect(useRecapStore.getState().recapHistory[1]).toBeUndefined();
         expect(useRewindStore.getState().steps).toEqual([]);
     });
 

@@ -32,7 +32,7 @@ function augmentNumber(dmg) {
 
 //Append a strike-augment damage effect to success (1*) and criticalSuccess (2*), mirroring how the
 //weapon's own damage doubles on a crit. `_classRider` keeps formatAction from adding STR/striking to
-//it; `_augment` carries { source, label } so the recap can attribute the bonus damage.
+//it; `_augment` carries { source, label } so the statistics can attribute the bonus damage.
 function pushAugment(outcomes, number, { category, damageType, source, label, spends }) {
     const base = {
         type: "damage", category: category ?? "untyped", damageType, _classRider: true,

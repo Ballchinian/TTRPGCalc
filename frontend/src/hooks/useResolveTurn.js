@@ -136,15 +136,6 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         return acc;
     }, {});
 
-    //Capture pre-action snapshot for recap
-    const targetsBefore = targetCharacters.map(t => ({
-        id: t.id,
-        name: t.name,
-        side: t.side,
-        stats: { currentHealth: t.stats?.currentHealth ?? 0 },
-        effects: (t.effects ?? []).map(e => ({ slug: e.slug, value: e.value })),
-    }));
-    const actorEffectsBefore = (activeActor.effects ?? []).map(e => ({ slug: e.slug, value: e.value }));
     //Conditions taking any action ends (Create a Diversion's hidden), pinned by instance before this
     //action can apply one of its own
     const obviousActionEnds = (activeActor.effects ?? [])
@@ -220,22 +211,12 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         //Written after the actor merge, which echoes the effects as they stood before this action
         takeObviousAction(freshActorRef ?? target.activeActor, obviousActionEnds);
 
-        const recapContext = {
-            //Identifies the one recap entry this turn produces, so crit spec results attach to their
-            //own action rather than to whatever happens to be last in the round (see recapStore)
-            actionId: `${action.selected}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        const actionContext = {
             actorName: activeActor.name,
             actorId: activeActor.id,
-            //Side completes the appliedBy stamp choose mode puts on conditions (see conditionSource.js)
             actorSide: activeActor.side,
-            //Mode this action was actually resolved under. The battle's saved settings only hold the
-            //mode at save time, and it can be switched mid-fight, so comparability is judged per action.
-            diceMode: settings.diceMode,
             actionName: action.selected,
-            actorEffects: actorEffectsBefore,
-            targetsBefore,
             round: currentRound,
-            actionStats: data.actionStats ?? {},
         };
 
         //Resource the chosen option spends, applied on commit (see applyPendingAction)
@@ -244,9 +225,9 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         //All modes route through pendingAction: auto modes apply immediately, choose waits for user
         if (data.pendingOutcomes) {
             //Carry crit spec context so applyPendingAction can queue prompts once outcomes are chosen
-            setPendingAction({ mode: "choose", perTarget: data.pendingOutcomes, recapContext, chosenOutcomes: {}, ignoreHP: settings.ignoreHP, critSpecGroup, critSpecWeaponDice, consume: consumeOnCommit });
+            setPendingAction({ mode: "choose", perTarget: data.pendingOutcomes, actionContext, chosenOutcomes: {}, ignoreHP: settings.ignoreHP, critSpecGroup, critSpecWeaponDice, consume: consumeOnCommit });
         } else {
-            setPendingAction({ mode: "auto", updatedTargets: data.updatedTargetCharacters, ignoreHP: settings.ignoreHP, recapContext, consume: consumeOnCommit });
+            setPendingAction({ mode: "auto", updatedTargets: data.updatedTargetCharacters, ignoreHP: settings.ignoreHP, actionContext, consume: consumeOnCommit });
             applyPendingAction();
 
             //Queue any crit spec prompts (saves, axe adjacent damage) for critically-hit targets.
@@ -259,7 +240,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
                         return ro?.outcomeKey === "criticalSuccess" || ro?.avgOutcomeKey === "criticalSuccess";
                     })
                     .map(t => t.id);
-                queueCritSpecPrompts({ group: critSpecGroup, crittedIds, diceMode: settings.diceMode, actor: activeActor, weaponDice: critSpecWeaponDice, recapContext });
+                queueCritSpecPrompts({ group: critSpecGroup, crittedIds, diceMode: settings.diceMode, actor: activeActor, weaponDice: critSpecWeaponDice, actionContext });
             }
         }
 

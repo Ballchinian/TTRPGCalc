@@ -10,7 +10,6 @@ export const initialState = {
         autoMAP: true,
         autoDecrementConditions: true,
         ignoreHP: false,
-        capOverkill: false,
         //Strips the card back to name, health, actions and conditions, for a six versus six board
         compactCards: false,
     },
@@ -27,16 +26,4 @@ export const initialState = {
         Battle data - persists and resets with the battle.
     */
     initiative: { order: [], turnIndex: 0 },
-    /*
-        { id, name } of the saved-battle slot this battle was loaded from (or was last saved into),
-        so the Save dialog can default to updating that slot rather than making the user guess which
-        one to overwrite. null for a fresh battle that has never been saved.
-    */
-    loadedBattle: null,
-    /*
-        Fingerprint of the battle as it stood the last time it was saved or loaded (see
-        battleSnapshot.js). Compared against the live battle to tell whether loading another one would
-        throw work away. null means nothing has been saved, so anything present is unsaved.
-    */
-    lastSavedSignature: null,
 };

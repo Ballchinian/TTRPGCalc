@@ -51,7 +51,7 @@ function RegisterPage({ onLogin }) {
                     {/* What the account is for, before the form asks for an email. The same wording
                         appears on the two pages that can be read without one (utility/AccountNotice). */}
                     <p className="text-muted small mb-4">
-                        Free. It is what your characters, weapons, spells and saved battles are stored
+                        Free. It is what your characters, weapons and spells are stored
                         against, so they follow you between browsers instead of living in this one.
                     </p>
 

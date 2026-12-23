@@ -4,8 +4,7 @@ import { DICE_MODES } from "../../../data/diceModes";
 
 /*
     Two tabs, because the settings answer two unrelated questions: what the numbers mean, and how much
-    the app does for you. One list put dice mode next to the action-pip switch, and separated the pair
-    that interact - ignore HP and cap overkill - by three unrelated switches.
+    the app does for you.
 */
 
 const Note = ({ indent = 5, children }) => (
@@ -72,25 +71,10 @@ function SettingsModal({ show, onHide }) {
                         ))}
 
                         <hr className="border-secondary" />
-                        <p className="text-muted small mb-2">What gets recorded</p>
+                        <p className="text-muted small mb-2">Hit points</p>
                         <Switch id="ignore-hp" label="Ignore HP changes" checked={settings.ignoreHP} onChange={set("ignoreHP")}>
-                            On: targets never actually lose HP, but the full damage is still recorded - good for repeating the same experiment.
+                            On: an action never changes anyone's HP, and the combat log still shows its full damage. Good for trying the same action again and again.
                         </Switch>
-                        <Switch id="cap-overkill" label="Cap overkill damage" checked={settings.capOverkill} onChange={set("capOverkill")}>
-                            On: damage counted against a dying/dead target is capped at its remaining HP, so overkill isn't added to the battle's totals.
-                        </Switch>
-                        <Note indent={5}>
-                            Together: with HP changes ignored nothing ever loses health, so the cap measures against
-                            full HP on every action rather than against what the last one left. Only a single action
-                            bigger than the whole health pool is trimmed.
-                        </Note>
-
-                        <div className="border border-secondary rounded p-2 small">
-                            <div className="fw-semibold mb-1">Repeating the same experiment</div>
-                            Average dice, Ignore HP changes on, Cap overkill off. Every run then starts from the same board
-                            and counts the same damage, so two builds are compared on their totals rather than on which
-                            one happened to drop a target first.
-                        </div>
                     </Tab>
 
                     <Tab eventKey="assistance" title="What the app does for me">

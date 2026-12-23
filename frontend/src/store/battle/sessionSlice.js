@@ -9,13 +9,8 @@ export const createSessionSlice = (set, get) => ({
         return { settings, ...(key === "diceMode" && { log: {} }) };
     }),
 
-    //null detaches the battle from its saved slot, so the next Save starts a new one
-    setLoadedBattle: (loadedBattle) => set({ loadedBattle }),
-
-    setLastSavedSignature: (lastSavedSignature) => set({ lastSavedSignature }),
-
     //Wipes a persisted battle that belongs to another account. Returns whether it did, so the caller
-    //can clear the recap with it.
+    //can clear the rewind steps with it.
     claimForUser: (userID) => {
         const prev = get().ownerUserID;
         const changed = !!prev && !!userID && prev !== userID;
@@ -24,6 +19,5 @@ export const createSessionSlice = (set, get) => ({
         return changed;
     },
 
-    //Leaves the recap alone, which recapStore clears
     resetBattle: () => set(freshBattle),
 });

@@ -82,7 +82,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     const updatedChars = Object.fromEntries(adjustedTargetCharacters.map(c => [c.id, c]));
 
     /*
-        Stamped onto every condition this action applies, so the recap can trace it back to its source.
+        Stamped onto every condition this action applies, so it can be traced back to its source.
         castRank and casterDC ride along for spells only: they are what the condition later defends
         itself with if someone tries to counteract it.
     */
@@ -220,7 +220,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
 
         if (affectedChar) {
             target.resolvedDamage = Math.max(0, prevHealth - affectedChar.stats.currentHealth);
-            //Sum uncapped damage/healing per target so frontend can compute theoretical HP for ignoreHP recap
+            //Sum uncapped damage/healing per target before any cap at the target's hit points
             target.rawDamage = target.effects.filter(e => e.type === "damage").reduce((s, e) => s + (e._rawDamage ?? 0), 0);
             target.rawHealing = target.effects.filter(e => e.type === "healing").reduce((s, e) => s + (e._rawHealing ?? 0), 0);
 

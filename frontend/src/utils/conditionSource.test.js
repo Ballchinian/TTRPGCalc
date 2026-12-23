@@ -43,7 +43,7 @@ describe("buildConditionSource", () => {
     });
 
     test("names what caused it when no combatant did", () => {
-        //Flanking credits nobody, but the recap has to keep it apart from an unexplained application
+        //Flanking credits nobody, but it has to stay apart from an unexplained application
         expect(buildConditionSource("off-guard", { round: 2, origin: "flanking" }).origin).toBe("flanking");
     });
 

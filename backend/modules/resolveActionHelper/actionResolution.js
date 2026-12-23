@@ -188,7 +188,7 @@ export function conditionLevel(slug, level = 1) {
     return cap != null && cap !== "infinite" ? Math.min(level, cap) : level;
 }
 
-//provenance: { actor, round, actionName } stamped onto anything this applies, for recap attribution
+//provenance: { actor, round, actionName } stamped onto anything this applies
 export const conditionResolution = (characters, actionInfo, provenance = {}) => {
     if (!actionInfo.condition || typeof actionInfo.condition !== "string") {
         console.error("conditionResolution: missing or invalid condition name", actionInfo);

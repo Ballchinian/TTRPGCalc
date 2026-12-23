@@ -53,13 +53,6 @@ function Navbar({ onLogout }) {
                     </Nav.Link>
 
                     <Nav.Link
-                        onClick={() => navigate("/saved-battles")}
-                        style={linkStyle}
-                    >
-                        Battles
-                    </Nav.Link>
-
-                    <Nav.Link
                         onClick={() => navigate("/character-selection")}
                         style={linkStyle}
                     >

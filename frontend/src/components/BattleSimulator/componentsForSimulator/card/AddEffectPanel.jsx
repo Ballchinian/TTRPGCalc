@@ -49,12 +49,8 @@ function PendingEffectForm({ card, damageTypes }) {
                     onChange={next => setPendingEffect(p => ({ ...p, against: next(p.against ?? []) }))}
                 />
             )}
-            <div style={sectionLabelStyle}>Source</div>
-            <ConditionSourcePicker
-                value={pending.source}
-                onChange={source => patch({ source })}
-                title="Who or what applied this, so the battle records where its damage came from."
-            />
+            <div style={sectionLabelStyle}>Applied by</div>
+            <ConditionSourcePicker value={pending.appliedBy} onChange={appliedBy => patch({ appliedBy })} />
             <div style={{ display: "flex", gap: "4px" }}>
                 <Button size="sm" variant="success" className="w-100" onClick={card.handleConfirmEffect}>Add</Button>
                 <Button size="sm" variant="secondary" className="w-100" onClick={() => { setPendingEffect(null); setAddingEffect(false); }}>Cancel</Button>

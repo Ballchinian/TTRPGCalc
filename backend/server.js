@@ -13,8 +13,6 @@ import battleRoutes from "./routes/battleRoutes.js";
 import actionRoutes from "./routes/actionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import importRoutes from "./routes/importRoutes.js";
-import savedBattleRoutes from "./routes/savedBattleRoutes.js";
-import sharedBattleRoutes from "./routes/sharedBattleRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -49,14 +47,6 @@ app.use(cors({
     },
     credentials: true
 }));
-
-//Saved battles carry the full parties + recap history, so they need a larger body limit than the
-//50 KB single-action default. Mounted before the global parser so this route's limit wins.
-app.use("/api/saved-battles", tokenVerification, express.json({ limit: "512kb" }), savedBattleRoutes);
-
-//Read-only view of a shared battle. Deliberately not behind tokenVerification: the share token in the
-//path is the credential, and the link has to work for someone with no account.
-app.use("/api/shared-battles", sharedBattleRoutes);
 
 //50 KB cap prevents oversized single-action resolve payloads
 app.use(express.json({ limit: "50kb" }));

@@ -15,7 +15,6 @@ A web app for building tabletop RPG characters and running fights with them. You
 - Class features and stances: Rage, Panache and Finishers, Sneak Attack, Hunt Prey, and more
 - "Is it worth it?": compares two actions by average damage over three turns, counting the extra damage a debuff sets up
 - Combat log and a heads-up on conditions about to expire
-- Up to 30 saved battles per account
 - Accounts with proper session handling and email password reset
 
 Endpoint docs live in [ENDPOINTS.md](./ENDPOINTS.md).
@@ -136,7 +135,7 @@ On a turn you choose an actor, an action, and the targets, then resolve. Action 
 
 Ending the round ticks every duration, applies persistent damage and its recovery checks, clears spent conditions, and gives everyone their actions back. Lost actions from slowed and stunned get applied here too.
 
-Every action you resolve is recorded with its damage, healing, and condition changes. Save a battle and you can load it back later, or line several up and compare them.
+If you misclick, you can step back through the actions and round ends one at a time.
 
 ## Tech stack
 
@@ -153,4 +152,3 @@ Every action you resolve is recorded with its damage, healing, and condition cha
 5. On each turn, pick an actor, an action, and the targets.
 6. Resolve, and let the engine handle damage, conditions, and class feature effects.
 7. End the round to tick durations and deal persistent damage.
-8. Save the battle if you want to come back to it or compare it with another run.

@@ -50,8 +50,6 @@ export const createTurnSlice = (set, get) => ({
         };
     }),
 
-    resetRound: () => set({ round: 1 }),
-
     clearPersistChecks: () => set({ persistCheckResults: [] }),
 
     canSpendActions: (ref, cost) => {

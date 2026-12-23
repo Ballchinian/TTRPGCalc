@@ -43,7 +43,7 @@ const battleOf = (heroes, foes, settingOverrides = {}) => {
         parties: { heroes, foes },
         settings: {
             diceMode: "avg", autoActions: true, autoMAP: true,
-            autoDecrementConditions: true, ignoreHP: false, capOverkill: false,
+            autoDecrementConditions: true, ignoreHP: false,
             ...settingOverrides,
         },
         round: 1,

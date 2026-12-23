@@ -2,7 +2,7 @@
     Counteracting an effect: roll a counteract check against the effect's DC, then weigh the ranks. A
     better roll reaches higher, so a 1st-rank dispel strips a 4th-rank effect only on a critical
     success. This is the other half of the caster question the app exists to answer, because a debuff
-    that gets dispelled on the next turn was worth a fraction of what the recap credits it with.
+    that gets dispelled on the next turn was worth a fraction of what it promised.
 
     Resolved on this side rather than through the resolver: the DC belongs to the effect, not to any
     stat on the creature carrying it, and the resolver only ever reads a DC off a character sheet.

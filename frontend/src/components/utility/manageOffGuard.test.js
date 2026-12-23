@@ -59,7 +59,7 @@ describe("adding a source", () => {
     });
 
     test("off-guard keeps an id of its own rather than sharing the feeding condition's", () => {
-        //Sharing it would make the two count as a single application in the recap breakdown
+        //Sharing it would make the two count as a single application
         const out = manageOffGuardFrontend(character({ effects: [proneWithSource()] }), "prone", "add");
         expect(offGuardOf(out).source.instanceId).not.toBe("prone-1");
         expect(offGuardOf(out).source.instanceId).toBeTruthy();

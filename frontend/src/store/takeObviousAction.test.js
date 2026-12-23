@@ -28,7 +28,7 @@ const character = (effects = []) => ({
 
 const boardWith = (effects) => useBattleStore.setState({
     parties: { heroes: [character(effects)], foes: [] },
-    settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false, capOverkill: false },
+    settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false },
     round: 1,
     initiative: { order: [], turnIndex: 0 },
     target: { mode: null, activeActor: null, selectedTargetCharacters: [] },
@@ -69,7 +69,7 @@ describe("taking an obvious action", () => {
         board.offGuardSources = ["hidden"];
         useBattleStore.setState({
             parties: { heroes: [board], foes: [] },
-            settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false, capOverkill: false },
+            settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false },
             round: 1,
             initiative: { order: [], turnIndex: 0 },
             target: { mode: null, activeActor: null, selectedTargetCharacters: [] },
@@ -87,7 +87,7 @@ describe("the turn it was bought for ending", () => {
                 heroes: [character([hiddenBy("hidden-1")])],
                 foes: [{ ...character(), id: "f1", name: "Goblin", side: "foe" }],
             },
-            settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false, capOverkill: false },
+            settings: { diceMode: "avg", autoActions: true, autoMAP: true, autoDecrementConditions: true, ignoreHP: false },
             round: 1,
             initiative: {
                 order: [

@@ -1,7 +1,7 @@
 /*
     Provenance carried by every applied condition: which combatant applied it, in which round, with
     which action, and a stable id for that application. Damage attribution keys on the id rather than
-    the slug, so two casters both applying frightened stay separable in the recap.
+    the slug, so two casters both applying frightened stay separable.
 */
 
 /*

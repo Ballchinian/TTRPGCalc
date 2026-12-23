@@ -5,9 +5,9 @@ export const persistence = {
     /*
         version 1: the Rotation Lab / Action Builder was removed - coerce its dice mode back
         to "avg" and drop the stale actionBuilder plan data from any persisted battle.
-        versions 2 to 4: display settings for a page that no longer exists, dropped from storage.
+        versions 2 to 5: state for pages that no longer exist, dropped from storage.
     */
-    version: 4,
+    version: 5,
     migrate: (persisted) => {
         if (!persisted) return persisted;
         if (persisted.settings?.diceMode === "actionBuilder") {
@@ -15,6 +15,9 @@ export const persistence = {
         }
         delete persisted.settings?.recapToggles;
         delete persisted.settings?.showDamageModifiers;
+        delete persisted.settings?.capOverkill;
+        delete persisted.loadedBattle;
+        delete persisted.lastSavedSignature;
         delete persisted.actionBuilder;
         return persisted;
     },
@@ -37,10 +40,6 @@ export const persistence = {
         round: state.round,
         //Initiative order is battle data - persist it with the battle
         initiative: state.initiative,
-        //Which saved slot this battle came from, so Save still defaults correctly after a reload
-        loadedBattle: state.loadedBattle,
-        //Persisted alongside it so a refresh does not read an untouched battle as unsaved work
-        lastSavedSignature: state.lastSavedSignature,
         //log, error, pendingAction, expiringConditions, persistCheckResults excluded: transient UI state
     }),
 };

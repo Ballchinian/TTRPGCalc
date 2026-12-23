@@ -17,16 +17,12 @@ const ANSWERS = [
         answer: "Pick two actions and see which one deals more damage on average. A debuff is counted by the extra damage your party's attacks deal while it lasts, over three turns, so it can be weighed against a spell that simply hits people.",
     },
     {
-        question: "What damage never happened?",
-        answer: "Resistance, immunity, temporary HP, and the hits your debuffs made the enemy miss are all counted. A control caster gets measured on what they took off the board, not only on what they put on it.",
+        question: "What about the damage my party avoids?",
+        answer: "The comparison also shows how much damage an action saves your party, such as the attacks a debuff makes an enemy miss. It is kept apart from the damage dealt, because the two are different things.",
     },
     {
         question: "What if they make the save?",
         answer: "Every result is counted by how likely it is, from a critical success to a critical failure. You see the chance of each one and the damage it adds, so an average is never hiding a gamble.",
-    },
-    {
-        question: "Did the change actually help?",
-        answer: "Run the fight, save it, rewind, run it again with one thing different, and read the two side by side: per round, per action, and per combatant, against whichever one you set as the control.",
     },
 ];
 

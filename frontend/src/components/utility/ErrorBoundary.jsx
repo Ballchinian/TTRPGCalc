@@ -1,6 +1,5 @@
 import { Component } from "react";
 import { useBattleStore } from "../../store/battleStore";
-import { useRecapStore } from "../../store/recapStore";
 import { useRewindStore } from "../../store/rewindStore";
 
 class ErrorBoundary extends Component {
@@ -25,7 +24,6 @@ class ErrorBoundary extends Component {
                     <p className="text-muted mb-4">{this.state.error?.message ?? "An unexpected error occurred."}</p>
                     <button className="btn btn-outline-secondary" onClick={() => {
                         useBattleStore.getState().resetBattle();
-                        useRecapStore.getState().clearRecap();
                         useRewindStore.getState().clearRewind();
                         this.setState({ hasError: false, error: null });
                     }}>

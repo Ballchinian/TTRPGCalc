@@ -1,10 +1,8 @@
 import { useBattleStore } from '../store/battleStore';
-import { useRecapStore } from '../store/recapStore';
 import { useRewindStore } from '../store/rewindStore';
 import {
     applyEffectsToChar as engineApplyEffects, commitResolved,
 } from '../../../backend/modules/encounter/commit.js';
-import { buildRecapEntry } from './buildRecapEntry';
 import { queueCritSpecPrompts } from './critSpecPrompts';
 
 //The outcomes that count as landing a Strike, mirroring the resolver's own list
@@ -15,12 +13,12 @@ const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
     and avg resolve an outcome server-side and come back with spentRiders already set; choose picks
     its outcome here, so a committed hit retires them on this side instead.
 */
-function spendRidersOnHit(effects, applyKey, recapContext) {
+function spendRidersOnHit(effects, applyKey, actionContext) {
     if (!HIT_OUTCOMES.has(applyKey)) return;
     const spent = [...new Set((effects ?? []).map(e => e._spends).filter(Boolean))];
     if (spent.length === 0) return;
     const { updateCharacterInList } = useBattleStore.getState();
-    updateCharacterInList(recapContext.actorSide, recapContext.actorId, c => ({
+    updateCharacterInList(actionContext.actorSide, actionContext.actorId, c => ({
         ...c, spentRiders: [...new Set([...(c.spentRiders ?? []), ...spent])],
     }));
 }
@@ -35,19 +33,17 @@ function applyConsumeOnCommit(consume) {
     }));
 }
 
-//Applies the current pendingAction to characters and recap.
+//Applies the current pendingAction to the characters.
 //applyKey: outcome key string for choose mode, null for auto modes (luck/avg)
 //targetId: specific target to resolve in choose mode, each target picks independently
 export function applyPendingAction(applyKey = null, targetId = null) {
-    const { pendingAction, updateCharacterInList, clearPendingAction, setPendingAction, log, setLog, settings } = useBattleStore.getState();
-    const { addEntry } = useRecapStore.getState();
-    const capOverkill = settings?.capOverkill ?? false;
+    const { pendingAction, updateCharacterInList, clearPendingAction, setPendingAction, log, setLog } = useBattleStore.getState();
 
     if (!pendingAction) return;
 
-    const { mode, recapContext } = pendingAction;
+    const { mode, actionContext } = pendingAction;
     const captureRewindPoint = () =>
-        useRewindStore.getState().capture(`${recapContext.actorName}: ${recapContext.actionName}`);
+        useRewindStore.getState().capture(`${actionContext.actorName}: ${actionContext.actionName}`);
 
     if (mode === "auto") {
         captureRewindPoint();
@@ -57,7 +53,7 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         pendingAction.updatedTargets.forEach(updated => {
             updateCharacterInList(updated.side, updated.id, c => ({
                 //The engine hydrates the turn-relative durations and resyncs the off-guard ledger
-                ...commitResolved(c, updated, recapContext),
+                ...commitResolved(c, updated, actionContext),
                 stats: pendingAction.ignoreHP
                     ? { ...updated.stats, currentHealth: c.stats.currentHealth }
                     : updated.stats,
@@ -65,33 +61,6 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             }));
         });
 
-        /*
-            With ignoreHP on, the backend caps HP at its floor and ceiling but the recap reports
-            uncapped totals, so theoreticalHP may go below 0 or above maxHealth. buildRecapEntry's
-            Math.max(0, ...) clamps it for display.
-        */
-        const recapTargets = pendingAction.ignoreHP
-            ? pendingAction.updatedTargets.map(updated => {
-                const before = recapContext.targetsBefore.find(t => t.id === updated.id);
-                const stats = (recapContext.actionStats ?? {})[updated.id] ?? {};
-                if (!before || (stats.rawDamage === undefined && stats.rawHealing === undefined)) return updated;
-                const theoreticalHP = before.stats.currentHealth - (stats.rawDamage ?? 0) + (stats.rawHealing ?? 0);
-                return { ...updated, stats: { ...updated.stats, currentHealth: theoreticalHP } };
-            })
-            : pendingAction.updatedTargets;
-
-        const entry = buildRecapEntry(
-            { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
-            recapContext.actionName,
-            recapContext.actorEffects,
-            recapContext.targetsBefore,
-            recapTargets,
-            recapContext.actionStats ?? {},
-            {},
-            {},
-            capOverkill,
-        );
-        addEntry(recapContext.round, { ...entry, actionId: recapContext.actionId ?? null, diceMode: recapContext.diceMode ?? null });
         applyConsumeOnCommit(pendingAction.consume);
         clearPendingAction();
 
@@ -110,27 +79,6 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         //choose mode resolves one target at a time, and stepping back has to undo all of them.
         if (Object.keys(pendingAction.chosenOutcomes ?? {}).length === 0) captureRewindPoint();
 
-        //Self-buff Strike augments (Finisher/Precise Strike, etc.) for this chosen outcome, so the recap
-        //can attribute the bonus damage. Tagged _augment by the backend strike-rider injectors.
-        const augImpacts = effects
-            .filter(e => e.type === "damage" && e._augment && (e.resolvedValue ?? 0) > 0)
-            .map(e => ({ label: e._augment.label, source: e._augment.source, damage: Math.round(e.resolvedValue) }));
-        const updatedChosenAugments = { ...(pendingAction.chosenAugments ?? {}), [targetId]: augImpacts };
-
-        /*
-            With ignoreHP on, HP does not change in the store but the recap still shows the damage, so
-            what HP would be is carried forward in theoreticalHPs for buildRecapEntry
-        */
-        let theoreticalHPs = pendingAction.theoreticalHPs ?? {};
-        if (pendingAction.ignoreHP) {
-            const { parties: currentParties } = useBattleStore.getState();
-            const charList = target.side === "hero" ? currentParties.heroes : currentParties.foes;
-            const char = charList.find(c => c.id === targetId);
-            if (char) {
-                theoreticalHPs = { ...theoreticalHPs, [targetId]: computeTheoreticalHP(char, effects) };
-            }
-        }
-
         /*
             An outcome can name the actor rather than the target (Feint's critical failure, a Trip
             that puts the tripper on the floor), so the two are split and each side is resolved
@@ -138,12 +86,12 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         */
         const onActor = effects.filter(e => e.target === "activeActor");
         const onTarget = effects.filter(e => e.target !== "activeActor");
-        updateCharacterInList(target.side, target.id, c => applyEffectsToChar(c, onTarget, recapContext, pendingAction.ignoreHP, recapContext.actorId));
+        updateCharacterInList(target.side, target.id, c => applyEffectsToChar(c, onTarget, actionContext, pendingAction.ignoreHP, actionContext.actorId));
         if (onActor.length > 0) {
-            updateCharacterInList(recapContext.actorSide, recapContext.actorId, c =>
-                applyEffectsToChar(c, onActor, recapContext, pendingAction.ignoreHP, target.id));
+            updateCharacterInList(actionContext.actorSide, actionContext.actorId, c =>
+                applyEffectsToChar(c, onActor, actionContext, pendingAction.ignoreHP, target.id));
         }
-        spendRidersOnHit(effects, applyKey, recapContext);
+        spendRidersOnHit(effects, applyKey, actionContext);
 
         //Update that target's log line to show the chosen outcome
         const updatedLines = (log.lines || []).map(line => {
@@ -165,43 +113,11 @@ export function applyPendingAction(applyKey = null, targetId = null) {
         const updatedChosenOutcomes = { ...pendingAction.chosenOutcomes, [targetId]: applyKey };
 
         if (remaining.length > 0) {
-            //Other targets still need choices, keep pendingAction alive with remaining list + accumulated theoreticalHPs
-            setPendingAction({ ...pendingAction, perTarget: remaining, chosenOutcomes: updatedChosenOutcomes, chosenAugments: updatedChosenAugments, theoreticalHPs });
+            //Other targets still need choices, so the pending action stays
+            setPendingAction({ ...pendingAction, perTarget: remaining, chosenOutcomes: updatedChosenOutcomes });
             return;
         }
 
-        //All targets resolved, read updated states from store and build recap
-        const { parties } = useBattleStore.getState();
-        const updatedTargets = recapContext.targetsBefore.map(snap => {
-            if (snap.side !== "hero" && snap.side !== "foe") {
-                console.warn("applyPendingAction: unknown side", snap.side, snap.id);
-                return snap;
-            }
-            const list = snap.side === "hero" ? parties.heroes : parties.foes;
-            let found = list.find(c => c.id === snap.id);
-            if (!found) {
-                console.warn("applyPendingAction: target not found after resolution", snap.id);
-                return snap;
-            }
-            //When ignoreHP is on, substitute theoretical HP so recap shows meaningful damage instead of 0
-            if (pendingAction.ignoreHP && theoreticalHPs[snap.id] !== undefined) {
-                found = { ...found, stats: { ...found.stats, currentHealth: theoreticalHPs[snap.id] } };
-            }
-            return found;
-        });
-
-        const entry = buildRecapEntry(
-            { id: recapContext.actorId, name: recapContext.actorName, side: recapContext.actorSide },
-            recapContext.actionName,
-            recapContext.actorEffects,
-            recapContext.targetsBefore,
-            updatedTargets,
-            recapContext.actionStats ?? {},
-            updatedChosenOutcomes,
-            updatedChosenAugments,
-            capOverkill,
-        );
-        addEntry(recapContext.round, { ...entry, actionId: recapContext.actionId ?? null, diceMode: recapContext.diceMode ?? null });
         applyConsumeOnCommit(pendingAction.consume);
         clearPendingAction();
 
@@ -211,37 +127,22 @@ export function applyPendingAction(applyKey = null, targetId = null) {
                 .filter(([, key]) => key === "criticalSuccess")
                 .map(([id]) => id);
             const { parties } = useBattleStore.getState();
-            const actor = [...parties.heroes, ...parties.foes].find(c => c.id === recapContext.actorId) ?? null;
+            const actor = [...parties.heroes, ...parties.foes].find(c => c.id === actionContext.actorId) ?? null;
             queueCritSpecPrompts({
                 group: pendingAction.critSpecGroup,
                 crittedIds,
                 diceMode: "choose",
                 actor,
                 weaponDice: pendingAction.critSpecWeaponDice,
-                recapContext,
+                actionContext,
             });
         }
     }
-}
-
-//Returns what HP a character would have after applying effects, without writing to the store.
-//Intentionally uncapped: let HP go negative (overkill) or above max (overheal) so
-//buildRecapEntry's Math.max(0, prevHP - newHP) sees the full damage, not just remaining HP.
-function computeTheoreticalHP(char, effects) {
-    let hp = char.stats.currentHealth;
-    effects.forEach(effect => {
-        if (effect.type === "damage" && effect.resolvedValue !== undefined) {
-            hp -= effect.resolvedValue;
-        } else if (effect.type === "healing" && effect.resolvedValue !== undefined) {
-            hp += effect.resolvedValue;
-        }
-    });
-    return hp;
 }
 
 /*
     Kept under this name and signature because critSpecPrompts and the tests call it that way. The
     rules themselves are the engine's.
 */
-export const applyEffectsToChar = (char, effects, recapContext, ignoreHP = false, opponentId = null) =>
-    engineApplyEffects(char, effects, recapContext, { ignoreHP, opponentId });
+export const applyEffectsToChar = (char, effects, actionContext, ignoreHP = false, opponentId = null) =>
+    engineApplyEffects(char, effects, actionContext, { ignoreHP, opponentId });

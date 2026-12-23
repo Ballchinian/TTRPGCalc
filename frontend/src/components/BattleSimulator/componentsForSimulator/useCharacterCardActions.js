@@ -4,7 +4,6 @@ import { useGameDataStore } from "../../../store/gameDataStore";
 import { manageOffGuardFrontend } from "../../utility/manageOffGuard";
 import { OFF_GUARD } from "../../../data/effectNames";
 import { isCoveredByHigher, supersededBy } from "../../../data/conditionHierarchy";
-import { UNRECORDED_ORIGIN } from "../../../data/conditionOrigins";
 import { buildConditionSource } from "../../../utils/conditionSource";
 import { provenanceFromChoice } from "./ConditionSourcePicker";
 import { ACTOR_DURATIONS } from "../../../data/durationDefs";
@@ -17,12 +16,6 @@ export function useCharacterCardActions(character) {
     const [stackEdit, setStackEdit] = useState(null); //{ effect, inputValue }|null
     //The condition a counteract attempt is open against, or null
     const [counteracting, setCounteracting] = useState(null);
-    /*
-        What a hand-toggled off-guard is credited to. Flanking by default because that is what the
-        box is nearly always used for, and crediting it to nobody is the honest reading: two players
-        standing on opposite sides did not spend anything on it (see data/conditionOrigins).
-    */
-    const [offGuardOrigin, setOffGuardOrigin] = useState("flanking");
 
     const updateCharacterInList = useBattleStore(state => state.updateCharacterInList);
     const refillResources = useBattleStore(state => state.refillResources);
@@ -52,7 +45,7 @@ export function useCharacterCardActions(character) {
     const otherCombatants = everyone.filter(c => c.id !== character.id).map(c => ({ id: c.id, name: c.name, side: c.side }));
     //Conditions feeding off-guard (prone, grabbed, ...). While any is present the source is theirs.
     const offGuardFedBy = (character.offGuardSources || []).filter(src => src !== "manual" && src !== OFF_GUARD);
-    const sourceProvenance = (choice) => provenanceFromChoice(choice, everyone, round ?? 1);
+    const sourceProvenance = (actorId) => provenanceFromChoice(actorId, everyone, round ?? 1);
 
     const getEffectInfo = (name) =>
         globalEffects?.find(e => e.name.toLowerCase() === name.toLowerCase()) ?? null;
@@ -65,11 +58,11 @@ export function useCharacterCardActions(character) {
     const handleSelectEffect = (name) => {
         const nameLower = name.toLowerCase();
         if (nameLower === "persistent") {
-            setPendingEffect({ name: "persistent", durationType: "manual", remaining: 1, damageType: "", damageAmount: 1, source: UNRECORDED_ORIGIN });
+            setPendingEffect({ name: "persistent", durationType: "manual", remaining: 1, damageType: "", damageAmount: 1, appliedBy: "" });
             return;
         }
         const def = getEffectInfo(name)?.defaultDuration;
-        setPendingEffect({ name, durationType: def?.type ?? "manual", remaining: 1, source: UNRECORDED_ORIGIN });
+        setPendingEffect({ name, durationType: def?.type ?? "manual", remaining: 1, appliedBy: "" });
     };
 
     const handleConfirmEffect = () => {
@@ -100,7 +93,7 @@ export function useCharacterCardActions(character) {
                     ...(c.effects || []).filter(e => e.slug !== fullName),
                     {
                         slug: fullName, value: damageAmount, damageType: damageType.toLowerCase().trim(), duration,
-                        source: buildConditionSource(fullName, sourceProvenance(pendingEffect.source)),
+                        source: buildConditionSource(fullName, sourceProvenance(pendingEffect.appliedBy)),
                     },
                 ],
             }));
@@ -119,14 +112,9 @@ export function useCharacterCardActions(character) {
             const toRemove = new Set(supersededBy(nameLower));
             updateCharacterInList(character.side, character.id, c => {
                 const filtered = toRemove.size ? (c.effects || []).filter(e => !toRemove.has(e.slug)) : (c.effects || []);
-                /*
-                    Applied by hand, so the applier is whatever the player named in the source picker
-                    rather than whoever happens to be the selected active actor. Left unnamed it
-                    credits nobody, which is what an unexplained condition is worth.
-                */
                 const next = { ...c, effects: [...filtered, {
                     slug: nameLower, value: 1, description: getEffectInfo(name)?.description, duration,
-                    source: buildConditionSource(nameLower, sourceProvenance(pendingEffect.source)),
+                    source: buildConditionSource(nameLower, sourceProvenance(pendingEffect.appliedBy)),
                     ...against,
                 }] };
                 return syncOffGuard(next, nameLower, "add");
@@ -231,23 +219,8 @@ export function useCharacterCardActions(character) {
         const isOffGuard = (character.effects || []).some(ef => ef.slug === OFF_GUARD);
         updateCharacterInList(character.side, character.id, c => {
             const copy = { ...c, effects: [...(c.effects || [])], offGuardSources: [...(c.offGuardSources || [])] };
-            return manageOffGuardFrontend(copy, "manual", isOffGuard ? "remove" : "add", sourceProvenance(offGuardOrigin));
+            return manageOffGuardFrontend(copy, "manual", isOffGuard ? "remove" : "add", { round: round ?? 1 });
         });
-    };
-
-    //Correcting the source of an off-guard already on the board. The instance id is kept: it is the
-    //same application, so re-minting it would split its damage into two rows in the recap.
-    const handleOffGuardOriginChange = (choice) => {
-        setOffGuardOrigin(choice);
-        const existing = (character.effects || []).find(ef => ef.slug === OFF_GUARD);
-        if (!existing || offGuardFedBy.length > 0) return;
-        const fresh = buildConditionSource(OFF_GUARD, sourceProvenance(choice));
-        updateCharacterInList(character.side, character.id, c => ({
-            ...c,
-            effects: (c.effects || []).map(e => e.slug === OFF_GUARD
-                ? { ...e, source: { ...fresh, instanceId: e.source?.instanceId ?? fresh.instanceId } }
-                : e),
-        }));
     };
 
     //Counteracting removes the condition outright, so it reads in the log rather than only on the card
@@ -303,13 +276,12 @@ export function useCharacterCardActions(character) {
         isOffGuard: (character.effects || []).some(e => e.slug === OFF_GUARD),
         canTargetDirectly,
         clickSelects: !!target.mode || canTargetDirectly,
-        offGuardOrigin, offGuardFedBy,
         hasActiveActor: !!target.activeActor,
         filteredEffects,
         otherCombatants,
         selectTarget, deleteCharacterFromList,
         handleSelectEffect, handleConfirmEffect, handleChangedEffect,
-        handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleOffGuardOriginChange, handleActionClick,
+        handleConfirmStackEdit, handleHealthChange, handleOffGuardToggle, handleActionClick,
         handleRefillResources,
     };
 }

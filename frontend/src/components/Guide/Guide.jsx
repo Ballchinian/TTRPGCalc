@@ -2,16 +2,14 @@ import { Card, Table } from "react-bootstrap";
 import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
-import { NEUTRAL_ORIGINS } from "../../data/conditionOrigins";
-import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleComparison";
 
 /*
-    The rules the engine actually applies, said inside the app: the modes, the durations and the way
-    damage is attributed are the three things somebody has to know to trust a number.
+    The rules the engine actually applies, said inside the app, because somebody has to know them to
+    trust a number.
 
     Everything that exists as data is rendered from that data rather than retyped here, so a mode or a
     duration added to the app turns up on this page by itself. Only the parts with no data behind them
-    (the resolution order, the attribution rules) are prose.
+    (the resolution order, the damage rules) are prose.
 */
 
 const SECTIONS = [
@@ -20,8 +18,6 @@ const SECTIONS = [
     { id: "modes", label: "Resolution modes" },
     { id: "damage", label: "Damage" },
     { id: "conditions", label: "Conditions and durations" },
-    { id: "attribution", label: "How damage is attributed" },
-    { id: "comparing", label: "Comparing battles" },
 ];
 
 //The steps every action goes through, in order, on the server
@@ -99,8 +95,8 @@ function Guide() {
 
             <Section id="modes" title="Resolution modes">
                 <p className="small">
-                    Chosen per battle, in Settings. It decides what a recorded damage number means, which is
-                    why a comparison between two battles run under different modes is refused rather than shown.
+                    Chosen per battle, in Settings. It decides whether a damage number is an average, one
+                    roll, or the result of an outcome you picked.
                 </p>
                 <Table bordered responsive variant="dark" className="mb-0 small">
                     <thead>
@@ -122,15 +118,15 @@ function Guide() {
                 </p>
                 <p className="small mb-0">
                     Immunity skips all of it and zeroes the damage outright. Type matching ignores case. Temporary
-                    hit points are spent before real ones, and what they absorbed is recorded rather than lost, so
-                    it can be counted as damage removed from the fight.
+                    hit points are spent before real ones.
                 </p>
             </Section>
 
             <Section id="conditions" title="Conditions and durations">
                 <p className="small">
                     Conditions sit on a combatant with a value, when the condition has one, and a duration that
-                    decides when it falls off.
+                    decides when it falls off. When you add one by hand you can name who applied it, and "Is it
+                    worth it?" steps a condition counted in rounds down on that creature's turn.
                 </p>
                 <Table bordered responsive variant="dark" className="mb-3 small">
                     <thead>
@@ -171,54 +167,6 @@ function Guide() {
                     not stack: the higher value wins. No ability modifier is added to it, so a Strike's persistent
                     rider burns for the die alone.
                 </p>
-            </Section>
-
-            <Section id="attribution" title="How damage is attributed">
-                <p className="small">
-                    Saved battles and their comparison read this. Every condition is recorded with who applied it,
-                    in which round and with which action, and the damage it added or prevented is kept with it. The
-                    comparison adds those up by condition, so two casters' frightened share one line.
-                </p>
-                <p className="small mb-1">Four figures for a battle:</p>
-                <ul className="small">
-                    <li><strong>Dealt</strong> is damage a combatant's own actions did.</li>
-                    <li><strong>Added by conditions</strong> is what conditions put on attacks, less what they took off. It is already inside the total, so never add the two.</li>
-                    <li><strong>Prevented by debuffs</strong> is the opposite: damage an attack lost because of a condition on the attacker.</li>
-                    <li><strong>Removed by defences</strong> is resistance, immunity and temporary HP. It belongs to the creature that has it, so it is never credited to anyone else.</li>
-                </ul>
-                <p className="small mb-1">
-                    When you mark a condition by hand you can name who applied it, or pick a cause that cost nobody
-                    an action:
-                </p>
-                <ul className="small">
-                    {NEUTRAL_ORIGINS.map(o => <li key={o.id}><strong>{o.label}</strong>: {o.detail}</li>)}
-                </ul>
-                <p className="small mb-0">
-                    The off-guard line is what the attacks would have gained had every target been off-guard. It did
-                    not happen, so it is never part of the damage total.
-                </p>
-            </Section>
-
-            <Section id="comparing" title="Comparing battles">
-                <p className="small">
-                    Save a battle, rewind, change the one thing being tested, and save that as a second battle.
-                    Tick two or more in Saved Battles and they line up in one table against whichever is set as the
-                    control, at raw totals, per round, per action, or as a share of the fight's damage.
-                </p>
-                <p className="small mb-1">
-                    Some settings make two battles unreadable against each other, and the table warns rather than
-                    quietly comparing them:
-                </p>
-                <ul className="small mb-0">
-                    {COMPARABILITY_SETTINGS.map(s => (
-                        <li key={s.key}>
-                            <strong>{s.label}</strong>
-                            {s.kind === "units"
-                                ? ": changes what a damage number means, so totals across a mismatch are not the same quantity."
-                                : ": the fight was run differently, but the numbers are still damage."}
-                        </li>
-                    ))}
-                </ul>
             </Section>
         </div>
     );

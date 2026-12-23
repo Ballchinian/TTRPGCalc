@@ -7,7 +7,7 @@ import { useHotkey } from "../../../hooks/useHotkey";
 import ActionPanel from "./ActionPanel";
 import CombatLog from "./CombatLog";
 import SettingsModal from "./SettingsModal";
-import BattlePanel from "./BattlePanel";
+import ResetBattleButton from "./ResetBattleButton";
 import RewindPanel from "./RewindPanel";
 import InitiativeTracker from "./InitiativeTracker";
 
@@ -66,6 +66,8 @@ function LeftPanel() {
                         ⚙ Settings
                     </Button>
 
+                    <ResetBattleButton />
+
                     <Row className="g-2">
                         <Col xs={showTargetButton ? 6 : 12} className="d-flex">
                             <OverlayTrigger overlay={<Tooltip>Click a card to choose the active character. Shortcut: C</Tooltip>}>
@@ -96,7 +98,6 @@ function LeftPanel() {
                 </div>
 
                 <InitiativeTracker />
-                <BattlePanel />
                 <ActionPanel />
                 <CombatLog />
             </div>

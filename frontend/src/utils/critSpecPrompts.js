@@ -1,5 +1,4 @@
 import { useBattleStore } from '../store/battleStore';
-import { useRecapStore } from '../store/recapStore';
 import { applyEffectsToChar } from './applyPendingAction';
 import { CRIT_SPEC_DEFS } from '../data/critSpecDefs';
 
@@ -41,19 +40,15 @@ const dealDamageToChar = (charId, amount) => {
     }));
 };
 
-const applyConditionToChar = (charId, effect, recapContext) => {
+const applyConditionToChar = (charId, effect, actionContext) => {
     const c = findChar(charId);
     if (!c) return;
-    useBattleStore.getState().updateCharacterInList(c.side, c.id, ch => applyEffectsToChar(ch, [effect], recapContext));
+    useBattleStore.getState().updateCharacterInList(c.side, c.id, ch => applyEffectsToChar(ch, [effect], actionContext));
 };
-
-//Records what the crit spec did so the recap can show it (gated by the "Crit Spec" toggle).
-//kind: "applied" (something happened) | "none" (saved/skipped, no effect)
-const recordCritSpec = (round, actionId, text, kind) => useRecapStore.getState().appendCritSpec(round, actionId, { text, kind });
 
 //crittedIds: ids of targets that took a critical hit
 //actor: the attacking character (for its class DC); weaponDice: { numRolled, diceRolled } for axe
-export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weaponDice, recapContext }) {
+export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weaponDice, actionContext }) {
     const def = CRIT_SPEC_DEFS[group];
     if (!def || !crittedIds?.length) return;
     if (def.kind !== "save" && def.kind !== "adjacentDamage") return; //auto/info specs need no prompt
@@ -61,9 +56,6 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
     const { parties, addNichePrompt } = useBattleStore.getState();
     const allChars = [...parties.heroes, ...parties.foes];
     const classDC = Number(actor?.stats?.attributes?.dc) || 0;
-    const round = recapContext?.round;
-    const actionId = recapContext?.actionId ?? null;
-    const groupLabel = `${group.charAt(0).toUpperCase()}${group.slice(1)} crit spec`;
 
     crittedIds.forEach(crittedId => {
         const crittedName = allChars.find(c => c.id === crittedId)?.name ?? crittedId;
@@ -78,12 +70,7 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
                 type: "characterSelect",
                 characters: allChars.filter(c => c.id !== crittedId).map(c => ({ id: c.id, name: c.name })),
                 onResolve: (charId) => {
-                    if (charId) {
-                        dealDamageToChar(charId, amount);
-                        recordCritSpec(round, actionId, `${groupLabel}: ${findChar(charId)?.name ?? "creature"} took ${amount} damage`, "applied");
-                    } else {
-                        recordCritSpec(round, actionId, `${groupLabel}: no creature targeted`, "none");
-                    }
+                    if (charId) dealDamageToChar(charId, amount);
                 },
             });
             return;
@@ -94,12 +81,7 @@ export function queueCritSpecPrompts({ group, crittedIds, diceMode, actor, weapo
         const saveLabel = def.save.charAt(0).toUpperCase() + def.save.slice(1);
         const effect = { type: "addCondition", condition: def.condition, duration: def.duration, ...(def.value ? { adjustBy: def.value } : {}) };
         const onResolve = (outcome) => {
-            if (outcome === "failed") {
-                applyConditionToChar(crittedId, effect, recapContext);
-                recordCritSpec(round, actionId, `${groupLabel}: ${crittedName} failed its ${saveLabel} save -> ${def.conditionLabel}`, "applied");
-            } else {
-                recordCritSpec(round, actionId, `${groupLabel}: ${crittedName} made its ${saveLabel} save (no effect)`, "none");
-            }
+            if (outcome === "failed") applyConditionToChar(crittedId, effect, actionContext);
         };
         const base = { id: `${group}-${crittedId}`, title: "Crit Spec Save", type: "saveCondition", conditionLabel: def.conditionLabel, onResolve };
 

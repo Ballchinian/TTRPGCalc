@@ -36,17 +36,5 @@
         "useSemanticElements": "warn"
       }
     }
-  },
-  "overrides": [
-    {
-      "includes": ["frontend/src/utils/buildRecapEntry.test.js"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noDuplicateTestHooks": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

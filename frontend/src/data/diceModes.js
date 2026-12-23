@@ -1,18 +1,13 @@
-/*
-    The three resolution modes, named once. The same mode was reading as "Avg Die" in settings, "avg"
-    on the initiative panel and "Average" in a saved-battle comparison, so a user had no way to tell
-    that the three were the same thing.
-*/
 export const DICE_MODES = [
     {
         id: "avg",
         label: "Average dice",
-        hint: "Expected value - probability-weighted averages. Best for theorycrafting; the condition % breakdowns only appear in this mode.",
+        hint: "Expected value - probability-weighted averages. Best for theorycrafting.",
     },
     {
         id: "luck",
         label: "Rolled dice",
-        hint: "Rolls real dice once - a single sample, not an average. Shows how lucky/unlucky the roll was vs expected.",
+        hint: "Rolls real dice once - a single sample, not an average.",
     },
     {
         id: "choose",

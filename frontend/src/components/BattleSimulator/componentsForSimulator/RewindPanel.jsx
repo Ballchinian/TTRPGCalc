@@ -8,8 +8,7 @@ const stepStyle = { ...smallStyle, cursor: "pointer", userSelect: "none" };
 
 /*
     Stepping back through resolved actions and round ends. The list is newest first, and picking one
-    puts the battle back to just before it ran, which is also how a fight is branched: rewind to the
-    round the experiment starts from, resolve it differently, and save that into its own slot.
+    puts the battle back to just before it ran.
 */
 function RewindPanel() {
     const [open, setOpen] = useState(false);
