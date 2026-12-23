@@ -11,9 +11,8 @@ import { DURATION_DEFS } from "../../data/durationDefs";
     list, the duration list, a finished fight), so a smoke test is what catches the case
     where one of those moves and takes a page down with it.
 
-    Rendered to static markup rather than into a DOM: jsdom does not currently load in this install
-    (a transitive CommonJS dependency of it requires an ES module), and nothing asserted here needs
-    a document. Move to @testing-library the moment that is fixed and an interaction needs testing.
+    Rendered to static markup rather than into a DOM: nothing asserted here needs a document. Move to
+    @testing-library when an interaction needs testing.
 */
 
 //Apostrophes come back escaped, and every string asserted below is written with a real one
