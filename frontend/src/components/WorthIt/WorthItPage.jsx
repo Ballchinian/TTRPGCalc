@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Form } from "react-bootstrap";
-import { compareWorth } from "../../../../backend/modules/worth/worth.js";
+import { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import { makeCatalog } from "../../../../backend/modules/encounter/catalog.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
