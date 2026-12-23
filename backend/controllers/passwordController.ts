@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { RequestHandler } from "express";
 import User from "../models/userModel.ts";
 import { sendResetEmail } from "../services/resetEmail.ts";
-import { hashToken } from "../services/session.ts";
+import { endEverySession, hashToken } from "../services/session.ts";
 import { hashPassword, isAcceptablePassword, normaliseEmail, PASSWORD_RULE } from "../utility/credentials.ts";
 
 const RESET_TTL = 60 * 60 * 1000;
@@ -54,10 +54,9 @@ export const confirmResetPassword: RequestHandler<unknown, unknown, Body> = asyn
         user.password = await hashPassword(newPassword);
         user.resetToken = null;
         user.resetTokenExpiry = null;
-        //Signed out everywhere, so whoever caused the reset cannot stay in
-        user.refreshToken = null;
-        user.refreshTokenExpiry = null;
         await user.save();
+        //Whoever caused the reset cannot stay in
+        await endEverySession(user);
         return res.json({ success: true, message: "Password updated" });
     } catch (err) {
         console.error(err);

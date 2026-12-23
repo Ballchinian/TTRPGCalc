@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import type { RequestHandler } from "express";
 import User from "../models/userModel.ts";
-import { answerSignedIn, endSession, hashToken, renewSession } from "../services/session.ts";
+import { answerSignedIn, endSession, renewSession } from "../services/session.ts";
 import { hashPassword, isAcceptablePassword, normaliseEmail, PASSWORD_RULE } from "../utility/credentials.ts";
 
 type Body = Record<string, unknown>;
@@ -15,7 +15,7 @@ export const login: RequestHandler<unknown, unknown, Body> = async (req, res) =>
         const user = await User.findOne({ email: normaliseEmail(email) }).select("+password");
         //An account made through Google or Facebook has no password
         if (!user?.password || !await bcrypt.compare(password, user.password)) return refuse();
-        return await answerSignedIn(res, user);
+        return await answerSignedIn(req, res, user);
     } catch (err) {
         console.error(err);
         return res.status(500).json({ success: false, message: "Login Failure" });
@@ -45,15 +45,9 @@ export const register: RequestHandler<unknown, unknown, Body> = async (req, res)
 
 export const refresh: RequestHandler = async (req, res) => {
     try {
-        const { refreshToken } = req.cookies;
-        if (!refreshToken) return res.status(401).json({ message: "No refresh token" });
-
-        const user = await User.findOne({
-            refreshToken: hashToken(String(refreshToken)),
-            refreshTokenExpiry: { $gt: new Date() },
-        }).select("+refreshToken +refreshTokenExpiry");
-        if (!user) return res.status(401).json({ message: "Invalid or expired refresh token" });
-        return res.json({ accessToken: await renewSession(res, user) });
+        const accessToken = await renewSession(req, res);
+        if (!accessToken) return res.status(401).json({ message: "Not signed in" });
+        return res.json({ accessToken });
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Refresh failure" });
@@ -62,7 +56,7 @@ export const refresh: RequestHandler = async (req, res) => {
 
 export const logout: RequestHandler = async (req, res) => {
     try {
-        await endSession(res, req.cookies.refreshToken);
+        await endSession(req, res);
         return res.json({ success: true });
     } catch (err) {
         console.error(err);
