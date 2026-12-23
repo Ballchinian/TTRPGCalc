@@ -12,13 +12,13 @@ export default {
         criticalSuccess: {
             text: "Your target is restrained until the end of your next turn unless you move or your target Escapes.",
             effects: [
-                { type: "addCondition", condition: "restrained", duration: { type: "manual" }, target: "targetCharacters" }
+                { type: "addCondition", condition: "restrained", duration: { type: "endOfNextTurn" }, target: "targetCharacters" }
             ]
         },
         success: {
             text: "Your target is grabbed until the end of your next turn unless you move or your target Escapes.",
             effects: [
-                { type: "addCondition", condition: "grabbed", duration: { type: "manual" }, target: "targetCharacters" }
+                { type: "addCondition", condition: "grabbed", duration: { type: "endOfNextTurn" }, target: "targetCharacters" }
             ]
         },
         failure: {
