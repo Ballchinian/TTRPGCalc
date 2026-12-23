@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { logFormatter } from "../../../modules/resolveActionHelper/logFormatter.js";
+import { logFormatter } from "../../../modules/resolveActionHelper/logFormatter.ts";
 
 /*
     What the combat log says out loud. Averaged estimates are the interesting half: the number that

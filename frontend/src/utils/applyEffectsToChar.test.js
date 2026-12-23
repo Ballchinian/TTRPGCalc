@@ -6,7 +6,7 @@ import { useGameDataStore } from "../store/gameDataStore";
     Choose mode resolves on this side of the wire, so this function is a second implementation of
     rules the backend also owns: temporary HP absorbing first, the condition hierarchy, persistent
     damage not stacking, and the provenance stamp every applied condition carries. It has to agree
-    with backend/modules/resolveActionHelper/actionResolution.js, and these tests state the same
+    with backend/modules/resolveActionHelper/actionResolution.ts, and these tests state the same
     rules in the same terms so a drift between the two shows up as a failure here.
 */
 

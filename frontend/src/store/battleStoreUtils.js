@@ -1,10 +1,10 @@
 import blankPicture from '../images/characterImages/blank character.png';
-import { createBattleCharacter as buildCombatant } from '../../../backend/modules/encounter/combatant.js';
+import { createBattleCharacter as buildCombatant } from '../../../backend/modules/encounter/combatant.ts';
 
 /*
     The battle character comes from the engine's copy. Only the placeholder portrait stays here: what a creature looks like is a view concern and the engine has no use for it.
 */
-export { foldResilientSaves } from '../../../backend/modules/encounter/combatant.js';
+export { foldResilientSaves } from '../../../backend/modules/encounter/combatant.ts';
 
 export const createBattleCharacter = (char, side, displayName) =>
     buildCombatant(char, side, displayName, { image: char.image || blankPicture });

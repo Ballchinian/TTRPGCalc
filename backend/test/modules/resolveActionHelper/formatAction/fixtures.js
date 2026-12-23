@@ -1,4 +1,4 @@
-import { formatAction } from "../../../../modules/resolveActionHelper/formatAction.js";
+import { formatAction } from "../../../../modules/resolveActionHelper/formatAction.ts";
 
 /*
     formatAction turns a stored action plus two combatants into the numbers a roll is actually made

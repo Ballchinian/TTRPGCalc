@@ -149,11 +149,14 @@ export interface ActionModule<Effect = ActionEffect> {
     striking?: number;
     rank?: number;
     heightening?: Heightening | null;
-    //Granted by a class, so whoever uses it has to be checked for that class
-    _feature?: boolean;
 }
 
 export type ActionTemplate = ActionModule<EffectTemplate>;
+
+//An action granted by a class, so whoever uses it has to be checked for that class
+export interface FeatureAction extends ActionTemplate {
+    _feature: true;
+}
 
 //An action with everything the attacker answered and their conditions changed about this one use of it
 export interface PreparedAction extends ActionModule {

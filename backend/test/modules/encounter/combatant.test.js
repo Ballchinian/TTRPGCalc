@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { createBattleCharacter, foldResilientSaves } from "../../../modules/encounter/combatant.js";
+import { createBattleCharacter, foldResilientSaves } from "../../../modules/encounter/combatant.ts";
 
 const sheet = (overrides = {}) => ({
     _id: "c1",

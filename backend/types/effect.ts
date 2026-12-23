@@ -14,7 +14,7 @@ export interface StatModifier {
     operation: "add" | "subtract";
     //Used in place of the condition's value
     fixedValue?: number;
-    minValueForStat?: Partial<Record<StatName, number>>;
+    minValueForStat?: Partial<Record<StatName | StatGroup, number>>;
 }
 
 export interface StrikeDamage {

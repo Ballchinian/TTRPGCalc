@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { effectModules, offGuardEffects } from "../../../modules/effects/effectModules/effectModules.ts";
 import STAT_EXPANSIONS from "../../../modules/effects/statExpansions.ts";
-import { conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
+import { conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.ts";
 
 /*
     The registry is the app's list of what a caster can actually do to a creature. A condition that is

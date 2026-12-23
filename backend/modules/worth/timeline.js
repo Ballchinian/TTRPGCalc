@@ -8,9 +8,9 @@
 
 import {
     endTurn, expiryOf, regainActions, spendActions, syncOffGuard, takeObviousAction, tickRoundDurations,
-} from "../encounter/turn.js";
-import { actionsLeft, isOutOfFight } from "../encounter/legality.js";
-import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.js";
+} from "../encounter/turn.ts";
+import { actionsLeft, isOutOfFight } from "../encounter/legality.ts";
+import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { chanceToPass } from "./outcomes.js";
 

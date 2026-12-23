@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
     applyEffectsToChar, commitResolved, manageOffGuard, hydrateDuration, hydrateEffects,
-} from "../../../modules/encounter/commit.js";
+} from "../../../modules/encounter/commit.ts";
 
 /*
     What a resolved action actually does to a character. The choose path is the half that matters here:

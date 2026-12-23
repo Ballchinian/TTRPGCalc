@@ -1,6 +1,6 @@
 /*
     The class registry, re-exported from the engine's copy. Eligibility comes from the
-    engine's legality.js.
+    engine's legality.ts.
 */
 export * from "../../../backend/data/classFeatures.ts";
 
@@ -11,4 +11,4 @@ export * from "../../../backend/data/classFeatures.ts";
 export {
     eligibleStrikeRider as getEligibleStrikeRider,
     traitSpendKey,
-} from "../../../backend/modules/encounter/legality.js";
+} from "../../../backend/modules/encounter/legality.ts";

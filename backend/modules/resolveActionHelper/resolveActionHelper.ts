@@ -1,19 +1,24 @@
-import applyStatChanges from "./statResolution.js";
-import { logFormatter } from "./logFormatter.js";
-import { collectStats } from "./statsCollector.js";
-import { conditionResolution, createDamageBudget } from "./actionResolution.js";
-import { formatAction } from "./formatAction.js";
+import applyStatChanges, { type Bonuses } from "./statResolution.ts";
+import { logFormatter } from "./logFormatter.ts";
+import { collectStats } from "./statsCollector.ts";
+import { conditionResolution, createDamageBudget } from "./actionResolution.ts";
+import { formatAction } from "./formatAction.ts";
 import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.ts";
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.ts";
 import { buildConditionSource } from "../../utility/conditionSource.ts";
-import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
+import { mapOutcomes, outcomeEntries } from "../../utility/mapOutcomes.ts";
+import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, type Outcome } from "../../data/outcomeDefs.ts";
 import { resolveCastRank } from "../actions/heightening.ts";
 import { getStat } from "../../utility/statAccess.ts";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
-import { PURPOSES, slotOf } from "../encounter/rng.js";
+import { PURPOSES, slotOf } from "../encounter/rng.ts";
+import type { ConditionEffect } from "../../types/action.ts";
+import type { Combatant } from "../../types/combatant.ts";
+import type { NewId, Provenance } from "../../types/condition.ts";
+import type { DiceMode, PendingOutcome, ResolvableAction, ResolveOptions } from "../../types/resolution.ts";
 
 //The outcomes that count as landing a Strike, for riders spent by the hit rather than by position
-const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
+const HIT_OUTCOMES = new Set<Outcome | undefined>(["success", "criticalSuccess"]);
 
 //Conditions that mean an observer cannot see you, and so is off-guard to you
 const UNSEEN_SLUGS = new Set(["hidden", "undetected"]);
@@ -24,11 +29,11 @@ const UNSEEN_SLUGS = new Set(["hidden", "undetected"]);
     ticking hidden on a creature. Nothing is ticked on the target for this - the off-guard belongs to
     the pair, not to the creature - so it is derived here for this resolution and stripped again below.
 */
-const unseenBy = (actor, targetId) => (actor?.effects ?? []).find(
+const unseenBy = (actor: Combatant, targetId: string) => (actor?.effects ?? []).find(
     e => UNSEEN_SLUGS.has(e.slug) && (!e.against || e.against.includes(targetId))
 );
 
-function withUnseenOffGuard(targetCharacter, actor, newId = null) {
+function withUnseenOffGuard(targetCharacter: Combatant, actor: Combatant, newId: NewId | null = null): Combatant {
     const unseen = unseenBy(actor, targetCharacter.id);
     if (!unseen) return targetCharacter;
     return {
@@ -46,19 +51,24 @@ function withUnseenOffGuard(targetCharacter, actor, newId = null) {
     options.lite skips the log and the stats, which "Is it worth it?" does not read. The HP and
     condition changes are the same either way.
 
-    options.round and options.actionName stamp condition provenance (see utility/conditionSource.js).
+    options.round and options.actionName stamp condition provenance (see utility/conditionSource.ts).
     The round is client state, so it only arrives if the caller sends it.
 
-    options.rng and options.newId are seeded dice (modules/encounter/rng.js) and an id factory, which
+    options.rng and options.newId are seeded dice (modules/encounter/rng.ts) and an id factory, which
     make a resolve repeatable. Both are absent in live play, where the dice are Math.random and the ids come
     off the clock, so nothing about a played fight changes.
 */
-export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, options = {}) => {
+export const resolveActionHelper = (
+    tempActiveActor: Combatant, tempTargetCharacters: Combatant[], action: ResolvableAction, diceMode: DiceMode,
+    offensiveBonuses: Bonuses, characterDefensiveBonuses: Record<string, Bonuses>, options: ResolveOptions = {},
+) => {
+    //A global action travels as its name alone, and carries nothing prepared for this one use
+    const prepared = typeof action.actionData === "object" ? action.actionData : null;
 
     //Step 1: Apply bonuses and effects to the characters. Each side is adjusted against the other,
     //so a one-sided condition (Feint) counts only where it was aimed. The actor's own one-sided
     //conditions need a single opponent to be read against, which a multi-target action has not got.
-    const soleOpponentId = tempTargetCharacters.length === 1 ? tempTargetCharacters[0].id : null;
+    const soleOpponentId = tempTargetCharacters.length === 1 ? tempTargetCharacters[0]?.id : null;
     const adjustedTargetCharacters = tempTargetCharacters.map(tempTargetCharacter => {
         const defensiveBonuses = characterDefensiveBonuses[tempTargetCharacter.sourceID] || {};
         const unseenAware = withUnseenOffGuard(tempTargetCharacter, tempActiveActor, options.newId ?? null);
@@ -79,15 +89,15 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     let mutableActiveActor = newMapAttacks !== null
         ? { ...adjustedActiveActor, mapAttacks: newMapAttacks }
         : adjustedActiveActor;
-    const updatedChars = Object.fromEntries(adjustedTargetCharacters.map(c => [c.id, c]));
+    const updatedChars: Record<string, Combatant> = Object.fromEntries(adjustedTargetCharacters.map(c => [c.id, c]));
 
     /*
         Stamped onto every condition this action applies, so it can be traced back to its source.
         castRank and casterDC ride along for spells only: they are what the condition later defends
         itself with if someone tries to counteract it.
     */
-    const spellModule = typeof action.actionData === "object" && action.actionData?.category === "spell" ? action.actionData : null;
-    const provenance = {
+    const spellModule = prepared?.category === "spell" ? prepared : null;
+    const provenance: Provenance = {
         actor: tempActiveActor,
         newId: options.newId ?? null,
         round: options.round ?? null,
@@ -115,7 +125,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         */
         let exactDealt = 0;
         let wholeDealt = 0;
-        const wholePartOf = (value) => {
+        const wholePartOf = (value: number) => {
             exactDealt += value;
             const share = Math.max(0, Math.floor(exactDealt) - wholeDealt);
             wholeDealt += share;
@@ -199,10 +209,10 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 case "removeCondition":
                     if (effect.target === "activeActor") {
                         //The creature on the other side of this action, for a one-sided condition
-                        [mutableActiveActor] = conditionResolution([mutableActiveActor], effect, { ...provenance, opponentId: target.id });
+                        mutableActiveActor = conditionResolution([mutableActiveActor], effect, { ...provenance, opponentId: target.id })[0] ?? mutableActiveActor;
                     } else {
                         if (!affectedChar) break;
-                        [affectedChar] = conditionResolution([affectedChar], effect, { ...provenance, opponentId: tempActiveActor.id });
+                        affectedChar = conditionResolution([affectedChar], effect, { ...provenance, opponentId: tempActiveActor.id })[0] ?? affectedChar;
                         updatedChars[target.id] = affectedChar;
                     }
                     break;
@@ -229,33 +239,29 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 degree is its own damage instance, so each gets its own pair of ledgers rather than
                 spending one degree's resistance out of another's.
             */
-            if (target.outcomeEffects) {
+            if (target.actionType === "roll" && target.outcomeEffects) {
                 const multTable = target.reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
-                target.outcomeEffects = Object.fromEntries(
-                    Object.entries(target.outcomeEffects).map(([key, outcomeData]) => {
-                        const outcomeBudget = createDamageBudget(affectedChar);
-                        const outcomeExact = createDamageBudget(affectedChar);
-                        return [
-                            key,
-                            {
-                                ...outcomeData,
-                                effects: (outcomeData?.effects ?? []).map(eff => {
-                                    if (eff.type !== "damage") return eff;
-                                    const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
-                                    const { value, mods } = outcomeBudget(avgOfDice(eff.number, mult), eff.damageType, eff.category);
-                                    return {
-                                        ...eff,
-                                        //The multiplier the outcome tier settled on, so the log can name it
-                                        _avgMultiplier: mult,
-                                        _rawDamage: value,
-                                        _rawDamageExact: outcomeExact(exactAvgOfDice(eff.number, mult), eff.damageType, eff.category).value,
-                                        _damageModifiers: mods,
-                                    };
-                                })
-                            }
-                        ];
-                    })
-                );
+                const struck = affectedChar;
+                target.outcomeEffects = mapOutcomes(target.outcomeEffects, (outcomeData, key) => {
+                    const outcomeBudget = createDamageBudget(struck);
+                    const outcomeExact = createDamageBudget(struck);
+                    return {
+                        ...outcomeData,
+                        effects: (outcomeData?.effects ?? []).map(eff => {
+                            if (eff.type !== "damage") return eff;
+                            const mult = eff.multiplier != null ? eff.multiplier : (multTable[key] ?? 1);
+                            const { value, mods } = outcomeBudget(avgOfDice(eff.number, mult), eff.damageType, eff.category);
+                            return {
+                                ...eff,
+                                //The multiplier the outcome tier settled on, so the log can name it
+                                _avgMultiplier: mult,
+                                _rawDamage: value,
+                                _rawDamageExact: outcomeExact(exactAvgOfDice(eff.number, mult), eff.damageType, eff.category).value,
+                                _damageModifiers: mods,
+                            };
+                        }),
+                    };
+                });
             }
 
             /*
@@ -264,10 +270,11 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                 the target's resistances are known. This is the sum avg mode itself resolves - each
                 degree's own dice, resisted as one instance, weighted by how likely that degree was.
             */
-            if (target.avgDamage !== undefined && target.outcomeEffects && target.chanceOfOutcome) {
+            if (target.actionType === "roll" && target.avgDamage !== undefined && target.outcomeEffects && target.chanceOfOutcome) {
+                const chances = target.chanceOfOutcome;
                 target.avgDamage = Math.round(
-                    Object.entries(target.outcomeEffects).reduce((sum, [key, outcomeData]) => {
-                        const chance = target.chanceOfOutcome[key] ?? 0;
+                    outcomeEntries(target.outcomeEffects).reduce((sum, [key, outcomeData]) => {
+                        const chance = chances[key] ?? 0;
                         if (chance <= 0) return sum;
                         return sum + chance * (outcomeData?.effects ?? [])
                             .filter(e => e.type === "damage")
@@ -278,7 +285,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
 
             //Auto-apply persistent damage conditions from effects with category "persistent"
             //Immune targets skip entirely; resistance/weakness handled by the frontend's end-of-turn tick
-            for (const e of target.effects.filter(ef => ef.type === "damage" && ef.category === "persistent" && ef.damageType)) {
+            for (const e of target.effects) {
+                if (e.type !== "damage" || e.category !== "persistent" || !e.damageType) continue;
                 const type = e.damageType.toLowerCase().trim();
                 if ((affectedChar.immunities ?? []).some(i => i.toLowerCase() === type)) continue;
                 const mult = diceMode === "luck" ? (e.multiplier ?? 1) : 1;
@@ -314,7 +322,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         A condition that buys one Strike (Inner Upheaval) is spent by making it, hit or miss, so it
         leaves once the action has resolved rather than riding the rest of the turn.
     */
-    const consumed = new Set(action.actionData?.consumesConditions ?? []);
+    const consumed = new Set(prepared?.consumesConditions ?? []);
     if (consumed.size > 0) {
         mutableActiveActor = {
             ...mutableActiveActor,
@@ -328,7 +336,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         has no outcome yet, and the frontend spends them when a hit is committed.
     */
     const spentThisAction = actionInfo.flatMap(t =>
-        HIT_OUTCOMES.has(t.outcomeKey ?? t.mostLikelyKey) ? spendsFromEffects(t.effects) : []
+        t.actionType === "roll" && HIT_OUTCOMES.has(t.outcomeKey ?? t.mostLikelyKey) ? spendsFromEffects(t.effects) : []
     );
     if (spentThisAction.length > 0) {
         mutableActiveActor = {
@@ -338,7 +346,7 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     }
 
     //An off-guard bought against this Strike alone is spent by making it (see injectStrikeAugments)
-    for (const { targetId, slug } of action.actionData?.consumesTargetConditions ?? []) {
+    for (const { targetId, slug } of prepared?.consumesTargetConditions ?? []) {
         const char = updatedChars[targetId];
         if (!char) continue;
         updatedChars[targetId] = { ...char, effects: (char.effects ?? []).filter(e => e.slug !== slug) };
@@ -347,23 +355,22 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     //The derived off-guard was only ever for this roll: it is not a condition anyone applied, so it
     //must not come back out and settle on the target's card.
     const resolvedTargetCharacters = adjustedTargetCharacters.map(c => {
-        const resolved = updatedChars[c.id];
-        return (resolved?.effects ?? []).some(e => e._derived)
+        const resolved = updatedChars[c.id] ?? c;
+        return (resolved.effects ?? []).some(e => e._derived)
             ? { ...resolved, effects: resolved.effects.filter(e => !e._derived) }
             : resolved;
     });
 
     //For choose mode, collect pre-resolved outcomes per target so frontend can apply the chosen one
-    let pendingOutcomes = null;
+    let pendingOutcomes: PendingOutcome[] | null = null;
     if (diceMode === "choose") {
-        const chooseEntries = actionInfo.filter(e => e.isChooseMode);
+        const chooseEntries = actionInfo.filter(e => e.actionType === "roll").filter(e => e.isChooseMode);
         if (chooseEntries.length > 0) {
             pendingOutcomes = chooseEntries.map(e => {
                 const charRef = adjustedTargetCharacters.find(c => c.id === e.id);
                 //Apply resistance/weakness/immunity to precomputed resolvedValues per outcome
-                const resolvedOutcomes = {};
                 const multTable = e.reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
-                Object.entries(e.resolvedOutcomes ?? {}).forEach(([key, effects]) => {
+                const resolvedOutcomes = mapOutcomes(e.resolvedOutcomes, (effects, key) => {
                     //Apply resistance/weakness/immunity to precomputed resolvedValues, once per damage
                     //instance: the outcome the player picks is one blow, however many dice it is made of
                     const outcomeBudget = createDamageBudget(charRef ?? {});
@@ -380,19 +387,18 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     //Add persistent condition effects for outcomes that deal damage
                     const tableMult = multTable[key] ?? 0;
                     const persistAdd = tableMult > 0
-                        ? effects
-                            .filter(eff => eff.type === "damage" && eff.category === "persistent" && eff.damageType)
-                            .flatMap(eff => {
-                                const type = eff.damageType.toLowerCase().trim();
-                                if ((charRef?.immunities ?? []).some(i => i.toLowerCase() === type)) return [];
-                                //Respect explicit multiplier:1 on crit-spec effects so they don't get 2* for criticalSuccess
-                                const mult = eff.multiplier != null ? eff.multiplier : tableMult;
-                                if (mult <= 0) return [];
-                                const amount = Math.max(1, Math.round(avgOfDice(eff.number, mult)));
-                                return [{ type: "addCondition", condition: `persistent ${type}`, adjustBy: amount, exactValue: exactAvgOfDice(eff.number, mult), damageType: type, duration: { type: "flatCheck", ...(eff.recoveryDC ? { dc: eff.recoveryDC } : {}) } }];
-                            })
+                        ? effects.flatMap((eff): ConditionEffect[] => {
+                            if (eff.type !== "damage" || eff.category !== "persistent" || !eff.damageType) return [];
+                            const type = eff.damageType.toLowerCase().trim();
+                            if ((charRef?.immunities ?? []).some(i => i.toLowerCase() === type)) return [];
+                            //Respect explicit multiplier:1 on crit-spec effects so they don't get 2* for criticalSuccess
+                            const mult = eff.multiplier != null ? eff.multiplier : tableMult;
+                            if (mult <= 0) return [];
+                            const amount = Math.max(1, Math.round(avgOfDice(eff.number, mult)));
+                            return [{ type: "addCondition", condition: `persistent ${type}`, adjustBy: amount, exactValue: exactAvgOfDice(eff.number, mult), damageType: type, duration: { type: "flatCheck", ...(eff.recoveryDC ? { dc: eff.recoveryDC } : {}) } }];
+                        })
                         : [];
-                    resolvedOutcomes[key] = persistAdd.length > 0 ? [...adjusted, ...persistAdd] : adjusted;
+                    return persistAdd.length > 0 ? [...adjusted, ...persistAdd] : adjusted;
                 });
                 return { id: e.id, side: charRef?.side, name: e.name, resolvedOutcomes, chances: e.chanceOfOutcome };
             });
@@ -400,12 +406,12 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     }
 
     //Damage dealt per target after its defences, however little HP it had left
-    const rawDamageByTarget = {};
+    const rawDamageByTarget: Record<string, number> = {};
     //The same damage unfloored, for an expected value rather than a hit point
-    const exactDamageByTarget = {};
+    const exactDamageByTarget: Record<string, number> = {};
     actionInfo.forEach(t => {
         if (t.id == null) return;
-        const exact = t.effects.reduce((sum, e) => sum + (e._rawDamageExact ?? 0), 0);
+        const exact = t.effects.reduce((sum, e) => sum + (e.type === "damage" ? e._rawDamageExact ?? 0 : 0), 0);
         if (exact) exactDamageByTarget[t.id] = (exactDamageByTarget[t.id] ?? 0) + exact;
         if (t.rawDamage) rawDamageByTarget[t.id] = (rawDamageByTarget[t.id] ?? 0) + t.rawDamage;
     });

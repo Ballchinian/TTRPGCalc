@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.js";
+import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.ts";
 import { getStat, addToStat } from "../../../utility/statAccess.ts";
 
 /*

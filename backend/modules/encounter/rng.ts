@@ -13,7 +13,7 @@
 */
 
 //Four 32 bit words from the address string
-function cyrb128(str) {
+function cyrb128(str: string): [number, number, number, number] {
     let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
     for (let i = 0; i < str.length; i++) {
         const k = str.charCodeAt(i);
@@ -30,7 +30,7 @@ function cyrb128(str) {
 }
 
 //sfc32: small state, fast, and far better distributed than anything a die needs
-function sfc32(a, b, c, d) {
+function sfc32(a: number, b: number, c: number, d: number) {
     return function () {
         a |= 0; b |= 0; c |= 0; d |= 0;
         const t = (((a + b) | 0) + d) | 0;
@@ -60,20 +60,32 @@ export const PURPOSES = Object.freeze({
     CRIT_SPEC: "critSpec",
 });
 
+export type Purpose = (typeof PURPOSES)[keyof typeof PURPOSES];
+
+export interface DiceStream {
+    next: () => number;
+    int: (faces: number) => number;
+    d20: () => number;
+}
+
+export interface RoundStreams {
+    for(slotId: string, purpose: Purpose): DiceStream;
+}
+
 /*
     Which slot a creature stands in, which is the half of the address that lets a class comparison
     pair at all: a swashbuckler and a fighter in the same slot have different creature ids, and
     addressing by the id hands the two arms unrelated dice. Live play has no slots, so a creature
     addresses itself.
 */
-export const slotOf = (combatant) => combatant?.slotId ?? combatant?.id ?? "unknown";
+export const slotOf = (combatant: { id?: string; slotId?: string } | null | undefined): string => combatant?.slotId ?? combatant?.id ?? "unknown";
 
 //The streams for one round. Rebuilt by endRound, so a divergence cannot reach across a round boundary.
-export function roundStreams(seed, runIndex, round) {
-    const made = new Map();
+export function roundStreams(seed: string | number, runIndex: number, round: number) {
+    const made = new Map<string, DiceStream>();
     return {
         seed, runIndex, round,
-        for(slotId, purpose) {
+        for(slotId: string, purpose: Purpose): DiceStream {
             const key = `${slotId}|${purpose}`;
             let stream = made.get(key);
             if (!stream) {
@@ -81,7 +93,7 @@ export function roundStreams(seed, runIndex, round) {
                 const next = sfc32(a, b, c, d);
                 stream = {
                     next,
-                    int: (faces) => Math.floor(next() * faces) + 1,
+                    int: (faces: number) => Math.floor(next() * faces) + 1,
                     d20: () => Math.floor(next() * 20) + 1,
                 };
                 made.set(key, stream);

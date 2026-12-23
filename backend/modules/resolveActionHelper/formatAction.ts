@@ -8,16 +8,33 @@ import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.ts";
 import { incapacitationShift } from "../actions/incapacitation.ts";
 import { rollAdjustment, keptRoll, rollCount } from "../actions/fortune.ts";
-import { PURPOSES, slotOf } from "../encounter/rng.js";
-import { withDamageTraits } from "./damageTraits.js";
+import { PURPOSES, slotOf } from "../encounter/rng.ts";
+import { mapOutcomes } from "../../utility/mapOutcomes.ts";
+import { withDamageTraits } from "./damageTraits.ts";
+import type { OutcomeTable } from "../../data/outcomeDefs.ts";
+import type { RollAdjust } from "../actions/fortune.ts";
+import type { ActionModule, Check, PreparedAction } from "../../types/action.ts";
+import type { Combatant } from "../../types/combatant.ts";
+import type {
+    ActionEntry, AutomaticEntry, Chances, DiceMode, ResolvableAction, ResolveOptions, RolledStat, RollEntry,
+} from "../../types/resolution.ts";
 
-const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
+//The two sides of one target's roll, before anything is rolled
+interface TargetRoll {
+    id: string;
+    name: string;
+    targetLevel: number;
+    targetDC: RolledStat;
+    rollModifier: RolledStat;
+}
+
+const SAVE_STATS = new Set<string>(["fortitude", "reflex", "will", "perception"]);
 
 //Stats stored as full DCs (no +10 conversion needed); everything else is a raw modifier
-const FULL_DC_STATS = new Set(["ac", "dc"]);
+const FULL_DC_STATS = new Set<string>(["ac", "dc"]);
 
 //The weapon attack modifiers a condition may substitute another stat for
-const ATTACK_STATS = new Set(["strHit", "dexHit"]);
+const ATTACK_STATS = new Set<string>(["strHit", "dexHit"]);
 
 //PF2e: raw modifiers are added to 10 to produce a DC for comparison
 const MODIFIER_TO_DC_OFFSET = 10;
@@ -38,7 +55,7 @@ const D20_FACES = 20;
     one outcome's dice as one damage instance rather than resisting each die separately, and
     avgMultiplier is the two folded together for the value and for what the log prints.
 */
-function weightedDamageEffects(mod, chanceOfOutcome, multiplierTable, reverseOutcome) {
+function weightedDamageEffects(mod: ActionModule, chanceOfOutcome: Chances, multiplierTable: OutcomeTable, reverseOutcome: boolean) {
     return OUTCOME_KEYS.flatMap(key => {
         const chance = chanceOfOutcome[key] ?? 0;
         if (chance <= 0) return [];
@@ -55,18 +72,24 @@ function weightedDamageEffects(mod, chanceOfOutcome, multiplierTable, reverseOut
 }
 
 /*
-    options.rng is the round's seeded streams (modules/encounter/rng.js), absent in live play. Every
+    options.rng is the round's seeded streams (modules/encounter/rng.ts), absent in live play. Every
     draw here says whose stream it is on and what it is for, because that is what lets two
     nearly identical fights keep the same dice where they overlap.
 */
-export const formatAction = (diceMode, activeActor, targetCharacters, action, options = {}) => {
+export const formatAction = (
+    diceMode: DiceMode, activeActor: Combatant, targetCharacters: Combatant[], action: ResolvableAction, options: ResolveOptions = {},
+): { entries: ActionEntry[]; newMapAttacks: number | null } => {
     const rng = options.rng ?? null;
     //Global actions are looked up by name string; DB actions (weapons/spells) are passed as the full object
-    const module = actionModules[action.actionData] ?? action.actionData;
-    const actionName = module.name ?? action.actionData?.name ?? "?";
+    const module: PreparedAction | undefined = typeof action.actionData === "string" ? actionModules[action.actionData] : action.actionData;
+    if (!module) {
+        console.error("Unregistered action:", action.actionData);
+        return { entries: [], newMapAttacks: null };
+    }
+    const actionName = module.name ?? "?";
     //Rank this cast happens at: the caster's pick for a spell, half their level for a cantrip
     const castRank = module.category === "spell" ? resolveCastRank(module, action.castRank, activeActor.level) : null;
-    const heightened = module.category === "spell" ? withHeightening(module, heighteningSteps(module, castRank)) : module;
+    const heightened = castRank !== null ? withHeightening(module, heighteningSteps(module, castRank)) : module;
 
     /*
         Which of the actor's streams this action rolls on. Split finely on purpose: an Intimidation
@@ -78,7 +101,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         : PURPOSES.SKILL;
 
     //For reverseOutcome: rollModifier is the roll being added, targetDC is what it's compared against
-    const buildTargetList = (check, reverseOutcome, finesse, ranged) => {
+    const buildTargetList = (check: Check, reverseOutcome: boolean, finesse: boolean, ranged: boolean): TargetRoll[] => {
         return targetCharacters.map(char => {
             const [dcOwner, dcStat, modOwner, modStat] = reverseOutcome
                 ? [activeActor, check.actorStat, char, check.targetStat]
@@ -101,10 +124,10 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                 to make, so it is taken only when it beats the stat the Strike would have rolled.
             */
             const substitute = !reverseOutcome ? module.attackStatOverride : null;
-            let rollSubstituted = false;
+            let substituted: string | null = null;
             if (substitute && ATTACK_STATS.has(effectiveModStat)) {
                 const substituteValue = getStat(modOwner.stats, substitute) ?? 0;
-                if (substituteValue > modValue) { modValue = substituteValue; rollSubstituted = true; }
+                if (substituteValue > modValue) { modValue = substituteValue; substituted = substitute; }
             }
             //Spell attacks roll the spell attack modifier (= spell DC - 10), not a weapon/ability stat.
             //Derived from category + AC target so it also fixes older spells saved with actorStat "toHit".
@@ -114,7 +137,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
             //Weapon potency rune adds to the attack roll (attacks only - never a reversed save roll)
             const potency = (!reverseOutcome && module.category === "weapon") ? (module.potency || 0) : 0;
             if (potency) modValue += potency;
-            const rollName = isSpellAttack ? "spellAttack" : (rollSubstituted ? substitute : effectiveModStat);
+            const rollName = isSpellAttack ? "spellAttack" : (substituted ?? effectiveModStat);
             //Spell-attack bonuses are applied to the dc stat, so read its breakdown for the tooltip
             const rollBreakdown = (isSpellAttack ? modOwner._breakdown?.dc : modOwner._breakdown?.[rollName]) ?? [];
             return {
@@ -132,7 +155,10 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         });
     };
 
-    const resolveCheckedAction = (targetValueList, reverseOutcome, effectiveMod, critThreshold, incapacitation, rollAdjust) => {
+    const resolveCheckedAction = (
+        targetValueList: TargetRoll[], reverseOutcome: boolean, effectiveMod: PreparedAction, critThreshold: number,
+        incapacitation: boolean, rollAdjust: RollAdjust | null,
+    ): RollEntry[] => {
         return targetValueList.map(({ id, name, targetLevel, targetDC, rollModifier }) => {
             /*
                 Incapacitation improves the target's degree of success. Every table below works in the
@@ -143,14 +169,14 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
             //Which faces reach which degree. Every mode carries it: avg and choose have no die to
             //show, and the face a roll turned on is the one thing they can still answer exactly.
             const faces = outcomeFaces(targetDC.value, rollModifier.value, critThreshold, outcomeShift);
-            const base = { id, name, actionType: effectiveMod.type, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, outcomeFaces: faces, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }), ...(rollAdjust && { rollAdjust }) };
+            const base = { id, name, actionType: "roll" as const, targetDC, rollModifier, activeActorName: activeActor.name, actionName, reverseOutcome, basicSave: effectiveMod.basicSave ?? false, outcomeFaces: faces, ...(castRank !== null && { castRank }), ...(targetGain > 0 && { incapacitated: true, outcomeShift }), ...(rollAdjust && { rollAdjust }) };
             //chanceOfOutcome and outcomeEffects are computed for all modes so the log
             //can always render the full outcome breakdown, not just the applied result
             //Save spells (target's POV): criticalFailure=double, failure=full, success=half, criticalSuccess=0
             //Attacks (actor's POV): criticalSuccess=double, success=full, failure/criticalFailure=miss
             const multiplierTable = reverseOutcome ? BASIC_SAVE_MULTIPLIER_TABLE : MULTIPLIER_TABLE;
             const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(targetDC.value, rollModifier.value, multiplierTable, critThreshold, outcomeShift, rollAdjust);
-            const outcomeEffects = effectiveMod.outcomes;
+            const outcomeEffects = effectiveMod.outcomes ?? {};
 
             if (diceMode === "luck") {
                 /*
@@ -172,7 +198,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                 const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift);
                 //outcomeKey is roller's POV: for saves that's target's POV (criticalFailure = target failed badly = max dmg)
                 //For saves: use save multiplier table. For non-save: fall back to stored multiplier or table value.
-                const rawEffects = effectiveMod.outcomes[outcomeKey]?.effects ?? [];
+                const rawEffects = outcomeEffects[outcomeKey]?.effects ?? [];
                 const effects = rawEffects.map(e => {
                     if (e.type !== "damage" && e.type !== "healing") return e;
                     const fallback = multiplierTable[outcomeKey] ?? 1;
@@ -184,7 +210,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                 //weapon whose critical rolls dice its hit does not. resolveActionHelper runs it again
                 //once the target's resistances are known, which are not visible from here.
                 const weighted = weightedDamageEffects(effectiveMod, chanceOfOutcome, multiplierTable, reverseOutcome);
-                const sumOf = (type) => weighted.filter(e => e.type === type)
+                const sumOf = (type: "damage" | "healing") => weighted.filter(e => e.type === type)
                     .reduce((sum, e) => sum + exactAvgOfDice(e.number, e.avgMultiplier), 0);
                 const avgDamage = Math.round(sumOf("damage"));
                 const avgHealing = weighted.some(e => e.type === "healing") ? Math.round(sumOf("healing")) : undefined;
@@ -192,18 +218,16 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
 
             } else if (diceMode === "choose") {
                 //Pre-compute avg damage per outcome so frontend can apply the picked one without a round-trip
-                const resolvedOutcomes = {};
-                Object.entries(outcomeEffects).forEach(([key, outcomeData]) => {
-                    resolvedOutcomes[key] = (outcomeData?.effects ?? []).map(e => {
+                const resolvedOutcomes = mapOutcomes(outcomeEffects, (outcomeData, key) =>
+                    (outcomeData?.effects ?? []).map(e => {
                         if (e.type !== "damage" && e.type !== "healing") return e;
                         //Persistent damage has no immediate HP loss - condition creation handles it
-                        if (e.category === "persistent") return { ...e, resolvedValue: 0 };
+                        if (e.type === "damage" && e.category === "persistent") return { ...e, resolvedValue: 0 };
                         //Use the tier multiplier for saves or when no explicit multiplier is stored
                         const fallback = multiplierTable[key] ?? 1;
                         const mult = (reverseOutcome || e.multiplier == null) ? fallback : e.multiplier;
                         return { ...e, resolvedValue: avgOfDice(e.number, mult), exactValue: exactAvgOfDice(e.number, mult) };
-                    });
-                });
+                    }));
                 return { ...base, effects: [], chanceOfOutcome, outcomeEffects, resolvedOutcomes, isChooseMode: true };
 
             } else {
@@ -222,7 +246,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                     (chanceOfOutcome[key] ?? 0) > (chanceOfOutcome[best] ?? 0) ? key : best
                 , OUTCOME_KEYS[0]);
                 const damageEffects = weightedDamageEffects(effectiveMod, chanceOfOutcome, multiplierTable, reverseOutcome);
-                const conditionEffects = (effectiveMod.outcomes[mostLikelyKey]?.effects ?? [])
+                const conditionEffects = (outcomeEffects[mostLikelyKey]?.effects ?? [])
                     .filter(e => e.type !== "damage" && e.type !== "healing");
                 const effects = [...damageEffects, ...conditionEffects];
                 return { ...base, effects, totalAvgMultiplier, chanceOfOutcome, outcomeEffects, mostLikelyKey };
@@ -230,7 +254,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         });
     };
 
-    const resolveAutomaticAction = (module) => {
+    const resolveAutomaticAction = (module: PreparedAction): AutomaticEntry[] => {
         //module.effects for global actions (e.g. Stand), module.outcomes.success spells
         const raw = module.effects ?? module.outcomes?.success?.effects ?? [];
         /*
@@ -241,12 +265,12 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         const preRoll = () => (rng
             ? rng.for(slotOf(activeActor), PURPOSES.ATTACK).d20()
             : Math.floor(Math.random() * D20_FACES) + 1);
-        const effects = raw.map(e => (e.preRollAttack && diceMode === "luck")
+        const effects = raw.map(e => ("preRollAttack" in e && e.preRollAttack && diceMode === "luck")
             ? { ...e, carry: { preRolledAttack: preRoll() } }
             : e);
         //Self-target actions have no selected targets; fall back to a synthetic active-actor entry
         const targets = targetCharacters.length > 0 ? targetCharacters : [activeActor];
-        return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName, ...(castRank !== null && { castRank }) }));
+        return targets.map(({ id, name }) => ({ id, name, actionType: "automatic", effects, activeActorName: activeActor.name, actionName, ...(castRank !== null && { castRank }) }));
     };
 
     switch (module.type) {
@@ -256,6 +280,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
 
         case "roll": {
             const check = module.check;
+            if (!check) throw new TypeError(`${actionName} is rolled but names no check`);
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
@@ -273,7 +298,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                 with the attack trait puts the actor's stat on the DC side instead, so the same
                 penalty has to come off the DC there.
             */
-            const penaliseRoll = (list, source, penalty) => list.map(t => (reverseOutcome
+            const penaliseRoll = (list: TargetRoll[], source: string, penalty: number): TargetRoll[] => list.map(t => (reverseOutcome
                 ? { ...t, targetDC: { ...t.targetDC, breakdown: [...t.targetDC.breakdown, { source, valueChange: -penalty }], value: t.targetDC.value - penalty } }
                 : { ...t, rollModifier: { ...t.rollModifier, breakdown: [...t.rollModifier.breakdown, { source, valueChange: -penalty }], value: t.rollModifier.value - penalty } }
             ));
@@ -288,7 +313,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                 targetValueList = penaliseRoll(targetValueList, `Range (increment ${increment})`, RANGE_INCREMENT_PENALTY * (increment - 1));
             }
 
-            let newMapAttacks = null;
+            let newMapAttacks: number | null = null;
             if (countsAsAttack) {
                 const mapIndex = activeActor.mapAttacks ?? 0;
                 if (mapIndex > 0) {

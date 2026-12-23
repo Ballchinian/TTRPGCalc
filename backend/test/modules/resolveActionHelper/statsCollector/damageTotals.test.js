@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.js";
+import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.ts";
 import { DAMAGE_6D6, rollEntry, targetChar, actorChar } from "./fixtures.js";
 
 test("collectStats: reports what resistance, immunity and temporary HP each kept off", () => {

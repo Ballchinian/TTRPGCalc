@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { applyEffectsToChar, manageOffGuard } from "../../../modules/encounter/commit.js";
-import { endTurn, endRound, startTurn, takeObviousAction, spendActions, syncOffGuard } from "../../../modules/encounter/turn.js";
+import { applyEffectsToChar, manageOffGuard } from "../../../modules/encounter/commit.ts";
+import { endTurn, endRound, startTurn, takeObviousAction, spendActions, syncOffGuard } from "../../../modules/encounter/turn.ts";
 
 /*
     The store's own tests, moved onto the engine before the store is moved onto it. They are the safety

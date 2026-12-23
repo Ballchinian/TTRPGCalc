@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { compareWorth } from "../../../modules/worth/worth.js";
-import { makeCatalog } from "../../../modules/encounter/catalog.js";
+import { makeCatalog } from "../../../modules/encounter/catalog.ts";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
 /*

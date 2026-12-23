@@ -1,7 +1,7 @@
-import { resolveActionHelper } from "../modules/resolveActionHelper/resolveActionHelper.js";
+import { resolveActionHelper } from "../modules/resolveActionHelper/resolveActionHelper.ts";
 import Action from "../models/actionModel.js";
-import { globalAction } from "../modules/encounter/catalog.js";
-import { prepareAction } from "../modules/encounter/prepare.js";
+import { globalAction } from "../modules/encounter/catalog.ts";
+import { prepareAction } from "../modules/encounter/prepare.ts";
 
 const BONUS_MAX = 200;
 

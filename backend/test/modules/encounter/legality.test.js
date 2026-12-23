@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     eligibleStrikeRider, actionCostOf, canSpendActions, canAffordCast,
     gatingFlatChecks, targetFlatChecks, traitSpendKey,
-} from "../../../modules/encounter/legality.js";
+} from "../../../modules/encounter/legality.ts";
 
 /*
     `classFeatures.test.js` next door checks the

@@ -6,9 +6,9 @@
     conditions, so what happens to one enemy never changes what is dealt to another.
 */
 
-import { applyEffectsToChar, commitResolved, manageOffGuard } from "../encounter/commit.js";
-import { actionsLeft } from "../encounter/legality.js";
-import { spendActions } from "../encounter/turn.js";
+import { applyEffectsToChar, commitResolved, manageOffGuard } from "../encounter/commit.ts";
+import { actionsLeft } from "../encounter/legality.ts";
+import { spendActions } from "../encounter/turn.ts";
 import { makeOutcomes } from "./outcomes.js";
 import { beginTurn, consume, obviousInstances, play } from "./timeline.js";
 import { compareOptions } from "./verdict.js";

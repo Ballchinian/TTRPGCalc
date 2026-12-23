@@ -6,17 +6,32 @@
     the off-guard ledger are left. In choose mode nothing is applied yet, and this is where the
     condition hierarchy, the reapplication rules, the temp HP pool and the off-guard sourcing live.
 
-    frontend/src/utils/applyPendingAction.js applies the same rules in the same order for live play.
+    frontend/src/utils/applyPendingAction applies the same rules in the same order for live play.
     Here the off-guard list and the character write arrive as arguments, so nothing touches a store.
 */
 
 import {
     isCoveredByHigher, supersededBy, isImmuneToCondition, conditionLevel, CONDITION_PASSTHROUGH,
-} from "../resolveActionHelper/actionResolution.js";
+} from "../resolveActionHelper/actionResolution.ts";
 import { offGuardEffects } from "../effects/effectModules/effectModules.ts";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.ts";
 import { applyDamageToPools } from "../../utility/hpPools.ts";
-import { OFF_GUARD } from "./turn.js";
+import { OFF_GUARD } from "./turn.ts";
+import type { ActionEffect, ConditionEffect } from "../../types/action.ts";
+import type { Combatant } from "../../types/combatant.ts";
+import type { AppliedCondition, Duration, DurationType, NewId, Provenance, Side } from "../../types/condition.ts";
+
+//Whose action it was and when, which every condition it leaves carries back
+export interface ActionContext {
+    actorId: string;
+    actorName: string;
+    actorSide?: Side;
+    round: number;
+    actionName?: string | null;
+    newId?: NewId;
+}
+
+type MaybeContext = ActionContext | null | undefined;
 
 //The conditions that make a creature off-guard, read off the effect modules rather than served
 const OFF_GUARD_SOURCES = new Set(offGuardEffects);
@@ -26,10 +41,9 @@ const OFF_GUARD_DESCRIPTION =
     + "You take a -2 circumstance penalty to AC.";
 
 //Durations that run out on the applying creature's turn, so they need to know whose turn that is
-const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
+const ACTOR_CLOCK_DURATIONS = new Set<DurationType>(["endOfNextTurn", "startOfNextTurn", "sustained"]);
 
-//context: { actorId, actorName, actorSide, round, actionName }, the stamp a condition carries back
-export const provenanceFrom = (context) => (context ? {
+export const provenanceFrom = (context: MaybeContext): Provenance => (context ? {
     actor: { id: context.actorId, name: context.actorName, side: context.actorSide },
     round: context.round ?? null,
     actionName: context.actionName ?? null,
@@ -37,19 +51,20 @@ export const provenanceFrom = (context) => (context ? {
 } : {});
 
 //Stamps round and actor onto the turn-relative durations the resolver cannot fill in for itself
-export function hydrateDuration(duration, context) {
-    if (ACTOR_CLOCK_DURATIONS.has(duration?.type) && !duration.actorId) {
+export function hydrateDuration(duration: Duration | undefined, context: MaybeContext): Duration {
+    if (!duration) return { type: "manual" };
+    if (ACTOR_CLOCK_DURATIONS.has(duration.type) && !duration.actorId) {
         return context
             ? { type: duration.type, actorId: context.actorId, actorName: context.actorName, appliedRound: context.round }
             : duration;
     }
-    if (duration?.type === "startOfTargetTurn" && duration.appliedRound == null) {
+    if (duration.type === "startOfTargetTurn" && duration.appliedRound == null) {
         return context ? { type: "startOfTargetTurn", appliedRound: context.round } : duration;
     }
-    return duration ?? { type: "manual" };
+    return duration;
 }
 
-export const hydrateEffects = (effects, context) =>
+export const hydrateEffects = (effects: AppliedCondition[] | undefined, context: MaybeContext): AppliedCondition[] =>
     (effects ?? []).map(e => (e.duration ? { ...e, duration: hydrateDuration(e.duration, context) } : e));
 
 /*
@@ -58,7 +73,9 @@ export const hydrateEffects = (effects, context) =>
     make the two count as one instance. A "manual" toggle has no feeding condition, so it carries the
     provenance it was given instead.
 */
-export function manageOffGuard(target, sourceCondition, action = "add", provenance = {}) {
+export function manageOffGuard(
+    target: Combatant, sourceCondition: string, action: "add" | "remove" = "add", provenance: Provenance = {},
+): Combatant {
     const offGuardSources = target.offGuardSources ?? [];
     const effects = target.effects ?? [];
 
@@ -97,7 +114,7 @@ export function manageOffGuard(target, sourceCondition, action = "add", provenan
     what is left is the two things it could not know: which turn a turn-relative duration hangs on, and
     whether the conditions it added or removed have changed who is off-guard.
 */
-export function commitResolved(before, resolved, context) {
+export function commitResolved(before: Combatant, resolved: Combatant, context: MaybeContext): Combatant {
     //The resolver returns stats with every condition's penalty applied, so only its hit points are kept
     const { currentHealth, tempHP } = resolved.stats ?? {};
     const stats = {
@@ -117,8 +134,8 @@ export function commitResolved(before, resolved, context) {
 }
 
 //What a one-sided condition is aimed at, and anything the action pinned to it
-function conditionExtras(effect, opponentId) {
-    const extras = {};
+function conditionExtras(effect: ConditionEffect, opponentId: string | null) {
+    const extras: Partial<AppliedCondition> = {};
     if (effect.against === "opponent" && opponentId) extras.against = [opponentId];
     for (const key of CONDITION_PASSTHROUGH) if (effect[key] != null) extras[key] = effect[key];
     return extras;
@@ -128,9 +145,12 @@ function conditionExtras(effect, opponentId) {
     The choose path. Nothing has been applied yet, so every rule about
     what a condition does when it meets one already there is enforced here.
 */
-export function applyEffectsToChar(char, effects, context, { ignoreHP = false, opponentId = null } = {}) {
+export function applyEffectsToChar(
+    char: Combatant, effects: ActionEffect[] | undefined, context: MaybeContext,
+    { ignoreHP = false, opponentId = null }: { ignoreHP?: boolean; opponentId?: string | null } = {},
+): Combatant {
     const provenance = provenanceFrom(context);
-    let updated = { ...char, stats: { ...char.stats }, effects: [...(char.effects ?? [])] };
+    let updated: Combatant = { ...char, stats: { ...char.stats }, effects: [...(char.effects ?? [])] };
 
     for (const effect of effects ?? []) {
         if (effect.type === "damage") {

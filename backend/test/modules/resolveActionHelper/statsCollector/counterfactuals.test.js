@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.js";
+import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.ts";
 import { rollEntry, conditionSource, targetChar, actorChar, frightenedOnTarget } from "./fixtures.js";
 
 //One hypothesis out of a target's counterfactual list, undefined when it was not worth reporting

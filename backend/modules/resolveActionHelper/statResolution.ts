@@ -1,24 +1,41 @@
 import { effectModules } from "../effects/effectModules/effectModules.ts";
 import STAT_EXPANSIONS from "../effects/statExpansions.ts";
 import { addToStat } from "../../utility/statAccess.ts";
+import type { Combatant, StatChange } from "../../types/combatant.ts";
+import type { CombatStats } from "../../types/stats.ts";
+
+//Bonuses typed in by hand, by bonus type
+type BonusTypes = Record<string, number>;
+
+interface AttackBonuses {
+    attack?: BonusTypes;
+    damage?: BonusTypes;
+}
+
+//By stat, except that "weapon" and "dc" split theirs into attack and damage
+export type Bonuses = Record<string, BonusTypes | AttackBonuses>;
+
+interface TypedBonus {
+    add: number;
+    subtract: number;
+    addSource: string | null;
+    subtractSource: string | null;
+}
 
 //Builds { statName: { bonusType: { add, subtract, addSource, subtractSource } } },
 //then flattens to { statName: { add, subtract } }
 //Also builds a breakdown map { statName: [{ source, valueChange }] } for tooltip display
-const resolveEffects = (character, newBonuses, opponentId) => {
-    const statBonusMap = {};
+const resolveEffects = (character: Combatant, newBonuses: Record<string, BonusTypes>, opponentId: string | null) => {
+    const statBonusMap: Record<string, Record<string, TypedBonus>> = {};
 
     //From manual bonuses entered on the frontend
     Object.entries(newBonuses).forEach(([statName, bonusTypes]) => {
-        statBonusMap[statName] = {};
-        Object.entries(bonusTypes).forEach(([bonusType, value]) => {
-            statBonusMap[statName][bonusType] = {
-                add: Math.max(0, value),
-                subtract: Math.max(0, -value),
-                addSource: value > 0 ? `${bonusType} bonus` : null,
-                subtractSource: value < 0 ? `${bonusType} penalty` : null,
-            };
-        });
+        statBonusMap[statName] = Object.fromEntries(Object.entries(bonusTypes).map(([bonusType, value]) => [bonusType, {
+            add: Math.max(0, value),
+            subtract: Math.max(0, -value),
+            addSource: value > 0 ? `${bonusType} bonus` : null,
+            subtractSource: value < 0 ? `${bonusType} penalty` : null,
+        }]));
     });
 
     //Apply effects, keeping highest add and highest subtract per bonusType (same type doesn't stack)
@@ -32,7 +49,7 @@ const resolveEffects = (character, newBonuses, opponentId) => {
         const statModifiers = mod?.statModifiers ?? (mod?.statModifier ? [mod.statModifier] : []);
         if (statModifiers.length === 0) continue;
         //A one-sided condition (Feint's off-guard) only counts against the creature it names
-        if (effect.against && !effect.against.includes(opponentId)) continue;
+        if (effect.against && !(opponentId && effect.against.includes(opponentId))) continue;
 
         for (const statModifier of statModifiers) {
             //Expand any shorthand keys (e.g. "checks", "dexDcs") to real stat names
@@ -46,11 +63,8 @@ const resolveEffects = (character, newBonuses, opponentId) => {
             affectedStats.forEach(statName => {
                 //Some stats need more than the stored value to be reached at all (lesser cover is AC only)
                 if (number < (statModifier.minValueForStat?.[statName] ?? 0)) return;
-                if (!statBonusMap[statName]) statBonusMap[statName] = {};
-                if (!statBonusMap[statName][bonusType]) {
-                    statBonusMap[statName][bonusType] = { add: 0, subtract: 0, addSource: null, subtractSource: null };
-                }
-                const entry = statBonusMap[statName][bonusType];
+                statBonusMap[statName] ??= {};
+                const entry = statBonusMap[statName][bonusType] ??= { add: 0, subtract: 0, addSource: null, subtractSource: null };
                 if (operation === "add" && number > entry.add) { entry.add = number; entry.addSource = effect.slug; }
                 else if (operation === "subtract" && number > entry.subtract) { entry.subtract = number; entry.subtractSource = effect.slug; }
             });
@@ -58,17 +72,18 @@ const resolveEffects = (character, newBonuses, opponentId) => {
     }
 
     //Flatten, different bonusTypes stack, so sum across them per statName
-    const result = {};
-    const breakdown = {};
+    const result: Record<string, { add: number; subtract: number }> = {};
+    const breakdown: Record<string, StatChange[]> = {};
     Object.entries(statBonusMap).forEach(([statName, bonusTypes]) => {
-        result[statName] = { add: 0, subtract: 0 };
-        const breakdownEntry = [];
+        const total = { add: 0, subtract: 0 };
+        const breakdownEntry: StatChange[] = [];
         Object.entries(bonusTypes).forEach(([bonusType, { add, subtract, addSource, subtractSource }]) => {
-            result[statName].add += add;
-            result[statName].subtract += subtract;
+            total.add += add;
+            total.subtract += subtract;
             if (add > 0 && addSource) breakdownEntry.push({ source: addSource, valueChange: add, type: bonusType });
             if (subtract > 0 && subtractSource) breakdownEntry.push({ source: subtractSource, valueChange: -subtract, type: bonusType });
         });
+        result[statName] = total;
         if (breakdownEntry.length) breakdown[statName] = breakdownEntry;
     });
 
@@ -78,19 +93,20 @@ const resolveEffects = (character, newBonuses, opponentId) => {
 //Flatten nested offensive bonus structure into stat-keyed bonus objects
 //weapon.attack applies to both strHit and dexHit (generic weapon bonus)
 //dc.attack applies to the dc stat (spell attack modifier bonus)
-function destructureOffensiveBonuses(bonuses) {
-    const transformedBonuses = { ...bonuses };
-    if (transformedBonuses.weapon?.attack) {
-        transformedBonuses.strHit = { ...transformedBonuses.strHit, ...transformedBonuses.weapon.attack };
-        transformedBonuses.dexHit = { ...transformedBonuses.dexHit, ...transformedBonuses.weapon.attack };
-        delete transformedBonuses.weapon;
+function destructureOffensiveBonuses(bonuses: Bonuses): Record<string, BonusTypes> {
+    const { weapon, dc }: Record<string, AttackBonuses | undefined> = bonuses;
+    const flat = { ...bonuses } as Record<string, BonusTypes>;
+    if (weapon?.attack) {
+        flat.strHit = { ...flat.strHit, ...weapon.attack };
+        flat.dexHit = { ...flat.dexHit, ...weapon.attack };
+        delete flat.weapon;
     }
-    if (transformedBonuses.dc?.attack) {
+    if (dc?.attack) {
         //Only spread numeric bonus types; dc.damage is a nested object and must not enter the flat map
-        const { attack, damage: _discardedDamage, ...rest } = transformedBonuses.dc;
-        transformedBonuses.dc = { ...rest, ...attack };
+        const { attack, damage: _discardedDamage, ...rest } = dc;
+        flat.dc = { ...rest, ...attack };
     }
-    return transformedBonuses;
+    return flat;
 }
 
 /*
@@ -99,11 +115,11 @@ function destructureOffensiveBonuses(bonuses) {
     without one they apply to nobody, because a condition held against a named creature is not a
     condition held against the room.
 */
-export default function applyStatChanges(bonuses, character, opponentId = null) {
+export default function applyStatChanges(bonuses: Bonuses, character: Combatant, opponentId: string | null = null): Combatant {
     const { result, breakdown } = resolveEffects(character, destructureOffensiveBonuses(bonuses), opponentId);
     //Clone the namespaced groups so deltas don't mutate the original character's stats
     const src = character.stats ?? {};
-    const stats = {
+    const stats: CombatStats = {
         ...src,
         attributes: { ...(src.attributes ?? {}) },
         saves: { ...(src.saves ?? {}) },

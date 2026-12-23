@@ -4,7 +4,22 @@
     The one copy, which the store reads too.
 */
 
-import { createResourcePool } from "../../utility/resources.ts";
+import { createResourcePool, type StoredResources } from "../../utility/resources.ts";
+import type { ClassOption } from "../../types/classFeature.ts";
+import type { Combatant, Defences } from "../../types/combatant.ts";
+import type { Side } from "../../types/condition.ts";
+import type { CharacterStats } from "../../types/stats.ts";
+
+//A character sheet as it is saved. Sheets from before a field existed come without it
+export interface StoredCharacter extends Defences {
+    _id: string;
+    characterName: string;
+    level?: number;
+    image?: string | null;
+    stats?: CharacterStats;
+    classOption?: ClassOption | null;
+    resources?: StoredResources | null;
+}
 
 /*
     Folds the resilient rune (attributes.resilient) into the three saves, so every battle consumer sees
@@ -12,7 +27,7 @@ import { createResourcePool } from "../../utility/resources.ts";
     plus the rune. Not idempotent: always call it with the stored character's stats, never a battle
     character's already folded ones.
 */
-export function foldResilientSaves(stats) {
+export function foldResilientSaves(stats: CharacterStats | undefined): CharacterStats | undefined {
     const res = stats?.attributes?.resilient ?? 0;
     if (!res || !stats?.saves) return stats;
     return {
@@ -26,13 +41,15 @@ export function foldResilientSaves(stats) {
     };
 }
 
-const clockedId = (char) => `${char.characterName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const clockedId = (char: StoredCharacter) => `${char.characterName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 /*
     options: { id, image }. Live play supplies the image and lets the clock name the creature. An id
     is passed in where it has to be known beforehand.
 */
-export function createBattleCharacter(char, side, displayName, options = {}) {
+export function createBattleCharacter(
+    char: StoredCharacter, side: Side, displayName?: string | null, options: { id?: string; image?: string | null } = {},
+): Combatant {
     return {
         id: options.id ?? clockedId(char),
         sourceID: char._id,

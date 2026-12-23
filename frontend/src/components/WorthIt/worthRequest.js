@@ -1,4 +1,4 @@
-import { isOutOfFight } from "../../../../backend/modules/encounter/legality.js";
+import { isOutOfFight } from "../../../../backend/modules/encounter/legality.ts";
 import { getFeatureActions } from "../../data/classFeatures";
 import { castableRanks, cantripRankFor, isCantrip } from "../../data/spellRanks";
 

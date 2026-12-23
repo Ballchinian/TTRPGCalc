@@ -1,5 +1,11 @@
 import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.ts";
+import type { ConditionEffect, DamageCategory, DamageModifier } from "../../types/action.ts";
+import type { Combatant, Defences } from "../../types/combatant.ts";
+import type { AppliedCondition, Duration, DurationType, Provenance } from "../../types/condition.ts";
+
+type MaybeText = string | null | undefined;
+type MaybeCategory = DamageCategory | null;
 
 /*
     A damage instance's category is immunity-checked alongside its type: a creature immune to
@@ -7,10 +13,10 @@ import { buildConditionSource, resolveConditionSource } from "../../utility/cond
     whatever physical type those instances happen to carry. Categories are not resisted, only
     ignored outright, which is how PF2e writes them.
 */
-const immuneTo = (char, name) => !!name && (char.immunities ?? []).some(i => i.toLowerCase() === name.toLowerCase());
+const immuneTo = (char: Defences, name: MaybeText): boolean => !!name && (char.immunities ?? []).some(i => i.toLowerCase() === name.toLowerCase());
 
 //PF2e priority: immunity beats resistance, weakness stacks on top of resistance
-export function applyDamageModifiers(rawDamage, damageType, char, category = null) {
+export function applyDamageModifiers(rawDamage: number, damageType: MaybeText, char: Defences, category: MaybeCategory = null): number {
     if (rawDamage <= 0) return rawDamage;
     if (immuneTo(char, category)) return 0;
     if (!damageType) return rawDamage;
@@ -26,7 +32,9 @@ export function applyDamageModifiers(rawDamage, damageType, char, category = nul
 }
 
 //Returns modifier entries that were applied, for display in the damage type chip
-export function getDamageModInfo(rawDamage, damageType, char, category = null) {
+export function getDamageModInfo(
+    rawDamage: number, damageType: MaybeText, char: Defences, category: MaybeCategory = null,
+): DamageModifier[] {
     if (rawDamage <= 0) return [];
     if (immuneTo(char, category)) return [{ kind: "immunity", delta: -rawDamage }];
     if (!damageType) return [];
@@ -36,7 +44,7 @@ export function getDamageModInfo(rawDamage, damageType, char, category = null) {
     }
     const res = (char.resistances ?? []).find(r => r.damageType.toLowerCase() === type);
     const wk = (char.weaknesses ?? []).find(w => w.damageType.toLowerCase() === type);
-    const mods = [];
+    const mods: DamageModifier[] = [];
     if (res) mods.push({ kind: "resistance", value: res.value, delta: -Math.min(rawDamage, res.value) });
     if (wk) mods.push({ kind: "weakness", value: wk.value, delta: wk.value });
     return mods;
@@ -56,9 +64,11 @@ export function getDamageModInfo(rawDamage, damageType, char, category = null) {
     keys by outcome and scales the budget by that outcome's chance - exact, because
     max(0, c*raw - c*res) is c * max(0, raw - res) for any chance c >= 0.
 */
-export function createDamageBudget(char) {
-    const instances = new Map();
-    return function applyToInstance(rawDamage, damageType, category, groupKey = "", scale = 1) {
+export function createDamageBudget(char: Defences) {
+    const instances = new Map<string, { weakness: number; resistance: number; resistanceValue: number; weaknessValue: number }>();
+    return function applyToInstance(
+        rawDamage: number, damageType?: MaybeText, category?: MaybeCategory, groupKey = "", scale = 1,
+    ): { value: number; mods: DamageModifier[] } {
         if (rawDamage <= 0) return { value: rawDamage, mods: [] };
         if (immuneTo(char, category)) return { value: 0, mods: [{ kind: "immunity", delta: -rawDamage }] };
         if (!damageType) return { value: rawDamage, mods: [] };
@@ -73,7 +83,7 @@ export function createDamageBudget(char) {
             budget = { weakness: (wk?.value ?? 0) * scale, resistance: (res?.value ?? 0) * scale, resistanceValue: res?.value ?? 0, weaknessValue: wk?.value ?? 0 };
             instances.set(key, budget);
         }
-        const mods = [];
+        const mods: DamageModifier[] = [];
         //Weakness lands on the first effect of the instance; which one it is does not move the total
         let damage = rawDamage;
         if (budget.weakness > 0) {
@@ -92,25 +102,25 @@ export function createDamageBudget(char) {
 }
 
 //PF2e condition hierarchy: keys cover the listed conditions (less severe and redundant)
-export const CONDITION_COVERS = {
+export const CONDITION_COVERS: Record<string, string[]> = {
     restrained: ["grabbed", "immobilized"],
     grabbed: ["immobilized"],
     blinded: ["dazzled"],
 };
 
 //True if a more severe condition already makes `name` redundant
-export function isCoveredByHigher(name, effects) {
+export function isCoveredByHigher(name: string, effects: Pick<AppliedCondition, "slug">[]): boolean {
     return Object.entries(CONDITION_COVERS).some(
         ([superior, covered]) => covered.includes(name) && effects.some(e => e.slug === superior)
     );
 }
 
 //Names of conditions superseded (and removed) when `name` is applied
-export const supersededBy = name => CONDITION_COVERS[name] ?? [];
+export const supersededBy = (name: string): string[] => CONDITION_COVERS[name] ?? [];
 
 //Conditions whose application can be blocked by a trait immunity (e.g. immunity to "fear" blocks
 //frightened). A creature immune to the condition's own slug is always blocked too.
-const CONDITION_TRAITS = {
+const CONDITION_TRAITS: Record<string, string[]> = {
     frightened: ["fear", "emotion", "mental"],
     fleeing: ["fear", "emotion", "mental"],
     confused: ["emotion", "mental"],
@@ -120,7 +130,7 @@ const CONDITION_TRAITS = {
 };
 
 //True if the creature is immune to a condition (by the condition's slug or a relevant trait)
-export function isImmuneToCondition(char, slug) {
+export function isImmuneToCondition(char: Defences, slug: string): boolean {
     const imm = (char.immunities ?? []).map(i => String(i).toLowerCase());
     if (imm.includes(slug)) return true;
     return (CONDITION_TRAITS[slug] ?? []).some(t => imm.includes(t));
@@ -131,18 +141,18 @@ export function isImmuneToCondition(char, slug) {
     started in. The stored action only names the type, so the clock is stamped on at application time
     from the same provenance the condition source uses.
 */
-const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
+const ACTOR_CLOCK_DURATIONS = new Set<DurationType>(["endOfNextTurn", "startOfNextTurn", "sustained"]);
 
 /*
     What the condition defends itself with when someone tries to counteract it: the rank it was cast
     at and the caster's spell DC. Only a spell records this, because only a spell has a rank, and a
     condition applied any other way is left for the player to name a DC for at counteract time.
 */
-const counteractDefence = (provenance) =>
+const counteractDefence = (provenance: Provenance) =>
     provenance?.castRank ? { rank: provenance.castRank, dc: provenance.casterDC ?? null } : undefined;
 
-function stampActorClock(duration, provenance) {
-    if (!ACTOR_CLOCK_DURATIONS.has(duration?.type) || !provenance?.actor) return duration;
+function stampActorClock(duration: Duration, provenance: Provenance): Duration {
+    if (!ACTOR_CLOCK_DURATIONS.has(duration.type) || !provenance?.actor) return duration;
     return {
         ...duration,
         actorId: duration.actorId ?? provenance.actor.id,
@@ -156,23 +166,25 @@ function stampActorClock(duration, provenance) {
     the feinter alone. The action cannot name an id, so it says "opponent" and the creature on the
     other side of this action is filled in here. Absent means the condition faces the whole room.
 */
-const oneSidedAgainst = (actionInfo, provenance) =>
+const oneSidedAgainst = (actionInfo: ConditionEffect, provenance: Provenance) =>
     (actionInfo.against === "opponent" && provenance?.opponentId) ? { against: [provenance.opponentId] } : null;
 
 //Fields an action pins to the condition it applies, kept verbatim so the resolver can read them
 //back off the stored effect later (Feint's off-guard, spent by the attack it was bought for).
-export const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"];
-const pinnedFields = (actionInfo) =>
+export const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObviousAction"] as const;
+const pinnedFields = (actionInfo: ConditionEffect): Partial<AppliedCondition> =>
     Object.fromEntries(CONDITION_PASSTHROUGH.filter(k => actionInfo[k] != null).map(k => [k, actionInfo[k]]));
 
 //The level a condition lands at, held to the cap its module defines
-export function conditionLevel(slug, level = 1) {
+export function conditionLevel(slug: string, level = 1): number {
     const cap = effectModules[slug]?.maxLevel;
     return cap != null && cap !== "infinite" ? Math.min(level, cap) : level;
 }
 
 //provenance: { actor, round, actionName } stamped onto anything this applies
-export const conditionResolution = (characters, actionInfo, provenance = {}) => {
+export const conditionResolution = (
+    characters: Combatant[], actionInfo: ConditionEffect, provenance: Provenance = {},
+): Combatant[] => {
     if (!actionInfo.condition || typeof actionInfo.condition !== "string") {
         console.error("conditionResolution: missing or invalid condition name", actionInfo);
         return characters;

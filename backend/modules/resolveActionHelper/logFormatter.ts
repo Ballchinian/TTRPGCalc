@@ -1,13 +1,45 @@
-import { exactAvgOfDice, diceFormat } from "../../utility/diceUtils.ts";
+import { exactAvgOfDice, diceFormat, type Dice } from "../../utility/diceUtils.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
-import { OUTCOME_KEYS, OUTCOME_LABELS } from "../../data/outcomeDefs.ts";
+import { OUTCOME_KEYS, OUTCOME_LABELS, type Outcome } from "../../data/outcomeDefs.ts";
+import type { FaceBand } from "../../utility/successTable.ts";
+import type { RollAdjust } from "../actions/fortune.ts";
+import type { ActionEffect, DamageModifier } from "../../types/action.ts";
+import type { StatChange } from "../../types/combatant.ts";
+import type { ActionEntry, DiceMode, RollEntry } from "../../types/resolution.ts";
+
+//One stretch of a log line, with whatever its popover needs
+export type LogPart =
+    | { type: "text"; text: string }
+    | { type: "damage" | "healing"; text: string; tooltip: string }
+    | {
+        type: "typedDamage"; text: string; value: string; damageType: string; persistent: boolean; suffix: string;
+        modifiers: DamageModifier[]; tooltip?: string;
+    }
+    | { type: "condition"; name: string; suffix: string; description: string };
+
+interface RollSide {
+    label: string;
+    breakdown: StatChange[];
+}
+
+export interface LogLine {
+    name: string;
+    body: string;
+    bodyParts?: LogPart[];
+    roll?: { left: RollSide; right: RollSide };
+    outcomes?: {
+        label: string; chance: number; faces?: FaceBand; summary: string; summaryParts: LogPart[]; applyKey: Outcome;
+    }[];
+    isChoosePending?: boolean;
+    targetId?: string;
+}
 
 /*
     One decimal on an estimate, and none on a whole number: rounded to the nearest integer a ~6 could
     be anything from 5.5 to 6.4, which is exactly what an averaged mode is asked to tell apart. A bare
     6 now means 6.0, so the trailing zero is dropped rather than shown.
 */
-const fmtAvg = (v) => {
+const fmtAvg = (v: number) => {
     const rounded = Math.round(v * 10) / 10;
     return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 };
@@ -20,7 +52,7 @@ const fmtAvg = (v) => {
     lists those separately. multiplierNote says what kind of multiplier this is: avg mode weights the
     dice by how likely each outcome is, so its 1.15 is not the same sort of number as a crit's 2.
 */
-const avgTooltip = (number, multiplier = 1, applied, multiplierNote = "") => {
+const avgTooltip = (number: Dice, multiplier = 1, applied?: number, multiplierNote = "") => {
     const scaled = exactAvgOfDice(number, multiplier);
     const mulStr = multiplier === 1 ? "" : ` *${Math.round(multiplier * 100) / 100}${multiplierNote} = ${fmtAvg(scaled)}`;
     const appliedStr = applied !== undefined && applied !== scaled ? `, ${applied} applied` : "";
@@ -40,10 +72,12 @@ const OUTCOME_WEIGHTED = " across outcomes";
     reader trusting the number and being misled by it - nothing is 45% prone, but a reader is owed the
     fact that it was a 45% call. Left null in luck (the degree happened) and choose (the user picked).
 */
-const effectsParts = (effects, diceMode, isAttack = true, actorName = null, branchChance = null) => {
+const effectsParts = (
+    effects: ActionEffect[], diceMode: DiceMode, isAttack = true, actorName: string | null = null, branchChance: number | null = null,
+): LogPart[] => {
     const branchOdds = branchChance === null ? "" : ` (${branchChance}% chance)`;
     if (!effects?.length) return [{ type: "text", text: isAttack ? "Missed" : "No effect" }];
-    return effects.map(e => {
+    return effects.map((e): LogPart | null => {
         if (e.type === "damage") {
             const mult = e.multiplier && e.multiplier !== 1 ? ` *${e.multiplier}` : "";
             if (diceMode === "avg") {
@@ -99,7 +133,7 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null, bran
             return { type: "text", text: `${diceFormat(e.number)}${mult} heal` };
         }
         if (e.type === "addCondition") {
-            const level = e.adjustBy > 0 ? ` (${e.adjustBy})` : "";
+            const level = e.adjustBy && e.adjustBy > 0 ? ` (${e.adjustBy})` : "";
             //Self-buffs (e.g. panache from a bravado action) are gained by the actor, not the target
             const suffix = e.target === "activeActor"
                 ? `${level} gained by ${actorName ?? "self"}${branchOdds}`
@@ -110,21 +144,23 @@ const effectsParts = (effects, diceMode, isAttack = true, actorName = null, bran
             return { type: "condition", name: e.condition, suffix: ` removed${branchOdds}`, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
         }
         return null;
-    }).filter(Boolean);
+    }).filter(part => part !== null);
 };
 
-const effectsSummary = (effects, diceMode, isAttack = true, actorName = null, branchChance = null) => {
+const effectsSummary = (
+    effects: ActionEffect[], diceMode: DiceMode, isAttack = true, actorName: string | null = null, branchChance: number | null = null,
+) => {
     const parts = effectsParts(effects, diceMode, isAttack, actorName, branchChance);
-    return parts.map(p => p.text ?? `${p.name}${p.suffix}`).join(", ") || (isAttack ? "Missed" : "No effect");
+    return parts.map(p => (p.type === "condition" ? `${p.name}${p.suffix}` : p.text)).join(", ") || (isAttack ? "Missed" : "No effect");
 };
 
 //Per-outcome summary for the popout: groups conditions, damage, healing in readable form
-const outcomeSummary = (effects) => {
+const outcomeSummary = (effects: ActionEffect[]) => {
     if (!effects?.length) return "-";
-    const adds = [], removes = [], damages = [], heals = [];
+    const adds: string[] = [], removes: string[] = [], damages: string[] = [], heals: string[] = [];
     effects.forEach(e => {
         if (e.type === "addCondition") {
-            adds.push(e.adjustBy > 0 ? `${e.condition} (${e.adjustBy})` : e.condition);
+            adds.push(e.adjustBy && e.adjustBy > 0 ? `${e.condition} (${e.adjustBy})` : e.condition);
         } else if (e.type === "removeCondition") {
             removes.push(e.condition);
         } else if (e.type === "damage") {
@@ -135,9 +171,9 @@ const outcomeSummary = (effects) => {
             heals.push(`~${fmtAvg(e._rawHealingExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1))} heal`);
         }
     });
-    const parts = [];
+    const parts: string[] = [];
     if (adds.length || removes.length) {
-        const cp = [];
+        const cp: string[] = [];
         if (adds.length) cp.push(`applies ${adds.join(", ")}`);
         if (removes.length) cp.push(`removes ${removes.join(", ")}`);
         parts.push(`Condition: ${cp.join(", ")}`);
@@ -149,22 +185,22 @@ const outcomeSummary = (effects) => {
 
 //Spell ranks read as ordinals at the table ("a 3rd-rank fireball"), so the log says it the same way
 const RANK_ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
-const rankPrefix = (entry) => (entry.castRank ? `[${RANK_ORDINALS[entry.castRank] ?? entry.castRank}] ` : "");
+const rankPrefix = (entry: ActionEntry) => (entry.castRank ? `[${RANK_ORDINALS[entry.castRank] ?? entry.castRank}] ` : "");
 
 //Said out loud because it moves the result without moving any number the roll header shows
-const incapNote = (entry) => (entry.incapacitated ? "Incapacitation: one degree better for the target. " : "");
+const incapNote = (entry: RollEntry) => (entry.incapacitated ? "Incapacitation: one degree better for the target. " : "");
 
 //Named in the averaged modes too, where there is no pair of rolls to show for it
-const ADJUST_NOTES = { fortune: "Fortune: two rolls, better kept. ", misfortune: "Misfortune: two rolls, worse kept. " };
-const adjustNote = (entry) => ADJUST_NOTES[entry.rollAdjust] ?? "";
+const ADJUST_NOTES: Record<RollAdjust, string> = { fortune: "Fortune: two rolls, better kept. ", misfortune: "Misfortune: two rolls, worse kept. " };
+const adjustNote = (entry: RollEntry) => (entry.rollAdjust ? ADJUST_NOTES[entry.rollAdjust] : "");
 
-const sign = v => v >= 0 ? `+${v}` : `${v}`;
-const prettyName = n => n === "toHit" ? "to hit" : n === "spellAttack" ? "spell attack" : n.charAt(0).toUpperCase() + n.slice(1);
+const sign = (v: number) => v >= 0 ? `+${v}` : `${v}`;
+const prettyName = (n: string) => n === "toHit" ? "to hit" : n === "spellAttack" ? "spell attack" : n.charAt(0).toUpperCase() + n.slice(1);
 
 //Builds the left/right roll header for display
 //reverseOutcome=false: actor rolls modifier vs target's DC (attacks, grapple, trip, etc.)
 //reverseOutcome=true: target rolls their modifier vs actor's DC (spell saves)
-const buildRollHeader = (entry) => {
+const buildRollHeader = (entry: RollEntry) => {
     const { name: targetName, targetDC, rollModifier } = entry;
 
     if (!entry.reverseOutcome) {
@@ -186,13 +222,13 @@ const buildRollHeader = (entry) => {
 };
 
 //Interleaves ", " text parts between effect parts so BodyParts renders them separated
-const withSeparators = parts => parts.flatMap((p, i) => i > 0 ? [{ type: "text", text: ", " }, p] : [p]);
+const withSeparators = (parts: LogPart[]) => parts.flatMap((p, i): LogPart[] => i > 0 ? [{ type: "text", text: ", " }, p] : [p]);
 
 //Flat structured parts for a single outcome's effects - used in the choose mode outcome tree
 //Shows avg damage estimates and hoverable condition names with descriptions
-const outcomeEffectParts = (effects) => {
+const outcomeEffectParts = (effects: ActionEffect[]): LogPart[] => {
     if (!effects?.length) return [{ type: "text", text: "-" }];
-    const parts = effects.map(e => {
+    const parts = effects.map((e): LogPart | null => {
         if (e.type === "damage") {
             const val = fmtAvg(e._rawDamageExact ?? exactAvgOfDice(e.number, e.multiplier ?? 1));
             const tooltip = avgTooltip(e.number, e._avgMultiplier ?? e.multiplier ?? 1, e._rawDamage);
@@ -207,19 +243,19 @@ const outcomeEffectParts = (effects) => {
             tooltip: avgTooltip(e.number, e._avgMultiplier ?? e.multiplier ?? 1, e._rawHealing),
         };
         if (e.type === "addCondition") {
-            const suffix = e.adjustBy > 0 ? ` (${e.adjustBy}) applied` : ` applied`;
+            const suffix = e.adjustBy && e.adjustBy > 0 ? ` (${e.adjustBy}) applied` : ` applied`;
             return { type: "condition", name: e.condition, suffix, description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
         }
         if (e.type === "removeCondition") {
             return { type: "condition", name: e.condition, suffix: " removed", description: effectModules[e.condition.toLowerCase()]?.description ?? `${e.condition} condition` };
         }
         return null;
-    }).filter(Boolean);
+    }).filter(part => part !== null);
     return parts.length > 0 ? withSeparators(parts) : [{ type: "text", text: "-" }];
 };
 
-export const logFormatter = (actionInfo, diceMode) => {
-    const lines = [];
+export const logFormatter = (actionInfo: ActionEntry[], diceMode: DiceMode) => {
+    const lines: LogLine[] = [];
 
     for (const entry of actionInfo) {
         if (entry.actionType === "automatic") {
@@ -246,7 +282,7 @@ export const logFormatter = (actionInfo, diceMode) => {
             //Saves: show highest damage first (criticalFailure=max -> criticalSuccess=none); attacks: criticalSuccess first
             const orderedKeys = isSave ? [...OUTCOME_KEYS].reverse() : OUTCOME_KEYS;
             //Keys are already roller's POV so labels need no flip; applyKey is used to look up resolvedOutcomes
-            const faces = entry.outcomeFaces ?? {};
+            const faces: Partial<Record<Outcome, FaceBand | null>> = entry.outcomeFaces ?? {};
             const outcomes = orderedKeys.map(key => ({
                 label: OUTCOME_LABELS[key] ?? key,
                 chance: Math.round((c[key] ?? 0) * 100),
@@ -260,26 +296,26 @@ export const logFormatter = (actionInfo, diceMode) => {
             //For saves the target rolls their own save, for attacks the active actor rolls
             const roller = isSave ? entry.name : entry.activeActorName;
 
-            let body, bodyParts;
+            let body: string;
+            let bodyParts: LogPart[] | undefined;
             const rank = `${rankPrefix(entry)}${incapNote(entry)}`;
             if (entry.isChooseMode) {
                 body = `${rank}${adjustNote(entry)}Choose your outcome`;
             } else if (diceMode === "luck") {
                 //outcomeKey is roller's POV - for saves that's target's POV, labels are correct as-is
-                const label = OUTCOME_LABELS[entry.outcomeKey] ?? entry.outcomeKey;
+                const label = entry.outcomeKey && OUTCOME_LABELS[entry.outcomeKey];
                 //Both d20s are named when one was thrown away, or the kept roll reads as an unexplained result
-                const rolled = entry.diceRolls?.length > 1
+                const rolled = entry.diceRolls && entry.diceRolls.length > 1
                     ? `${entry.diceResult} (${entry.rollAdjust} of ${entry.diceRolls.join(", ")})`
                     : `${entry.diceResult}`;
                 const prefix = `${rank}${roller} rolled ${rolled} (${label}). `;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName)}`;
                 bodyParts = [{ type: "text", text: prefix }, ...withSeparators(effectsParts(entry.effects, diceMode, !isSave, entry.activeActorName))];
             } else {
-                const label = OUTCOME_LABELS[entry.mostLikelyKey] ?? null;
+                const label = entry.mostLikelyKey ? OUTCOME_LABELS[entry.mostLikelyKey] : null;
                 //The degree avg mode settled on, and how often it is actually the one that happens
-                const branch = entry.mostLikelyKey != null && c[entry.mostLikelyKey] != null
-                    ? Math.round(c[entry.mostLikelyKey] * 100)
-                    : null;
+                const chance = entry.mostLikelyKey ? c[entry.mostLikelyKey] : undefined;
+                const branch = chance === undefined ? null : Math.round(chance * 100);
                 const odds = branch === null ? "" : `, ${branch}%`;
                 const prefix = label ? `${rank}${adjustNote(entry)}(${label}${odds}). ` : `${rank}${adjustNote(entry)}`;
                 body = `${prefix}${effectsSummary(entry.effects, diceMode, !isSave, entry.activeActorName, branch)}`;

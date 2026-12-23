@@ -3,11 +3,11 @@
     exact average damage it deals and the conditions it leaves. Nothing is rolled and nothing is applied.
 */
 
-import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.js";
+import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.ts";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
-import { prepareAction } from "../encounter/prepare.js";
-import { actionCostOf, gatingFlatChecks, targetFlatChecks } from "../encounter/legality.js";
+import { prepareAction } from "../encounter/prepare.ts";
+import { actionCostOf, gatingFlatChecks, targetFlatChecks } from "../encounter/legality.ts";
 
 const D20_FACES = 20;
 

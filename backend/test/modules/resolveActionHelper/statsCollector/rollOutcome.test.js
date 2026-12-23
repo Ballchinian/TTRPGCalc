@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.js";
+import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.ts";
 import { rollEntry, targetChar, actorChar } from "./fixtures.js";
 
 test("collectStats: reports the die faces each outcome tier starts at", () => {

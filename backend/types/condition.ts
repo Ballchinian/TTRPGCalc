@@ -8,7 +8,7 @@ export interface Duration {
     dc?: number;
     actorId?: string;
     actorName?: string;
-    appliedRound?: number | null;
+    appliedRound?: number;
 }
 
 export type Side = "hero" | "foe";
