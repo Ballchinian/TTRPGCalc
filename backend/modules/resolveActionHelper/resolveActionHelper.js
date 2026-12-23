@@ -368,9 +368,15 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                     //Apply resistance/weakness/immunity to precomputed resolvedValues, once per damage
                     //instance: the outcome the player picks is one blow, however many dice it is made of
                     const outcomeBudget = createDamageBudget(charRef ?? {});
+                    //A second ledger, because each has to spend the resistance once on its own terms
+                    const exactBudget = createDamageBudget(charRef ?? {});
                     const adjusted = effects.map(eff => {
                         if (eff.type !== "damage" || eff.resolvedValue == null) return eff;
-                        return { ...eff, resolvedValue: outcomeBudget(eff.resolvedValue, eff.damageType, eff.category).value };
+                        return {
+                            ...eff,
+                            resolvedValue: outcomeBudget(eff.resolvedValue, eff.damageType, eff.category).value,
+                            exactValue: exactBudget(eff.exactValue ?? eff.resolvedValue, eff.damageType, eff.category).value,
+                        };
                     });
                     //Add persistent condition effects for outcomes that deal damage
                     const tableMult = multTable[key] ?? 0;
@@ -384,12 +390,12 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                                 const mult = eff.multiplier != null ? eff.multiplier : tableMult;
                                 if (mult <= 0) return [];
                                 const amount = Math.max(1, Math.round(avgOfDice(eff.number, mult)));
-                                return [{ type: "addCondition", condition: `persistent ${type}`, adjustBy: amount, damageType: type, duration: { type: "flatCheck", ...(eff.recoveryDC ? { dc: eff.recoveryDC } : {}) } }];
+                                return [{ type: "addCondition", condition: `persistent ${type}`, adjustBy: amount, exactValue: exactAvgOfDice(eff.number, mult), damageType: type, duration: { type: "flatCheck", ...(eff.recoveryDC ? { dc: eff.recoveryDC } : {}) } }];
                             })
                         : [];
                     resolvedOutcomes[key] = persistAdd.length > 0 ? [...adjusted, ...persistAdd] : adjusted;
                 });
-                return { id: e.id, side: charRef?.side, name: e.name, resolvedOutcomes };
+                return { id: e.id, side: charRef?.side, name: e.name, resolvedOutcomes, chances: e.chanceOfOutcome };
             });
         }
     }
@@ -398,8 +404,12 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     //ignoring remaining HP) - lets plan mode report true output and net-of-healing totals.
     const rawDamageByTarget = {};
     const rawHealingByTarget = {};
+    //The same damage unfloored, for an expected value rather than a hit point
+    const exactDamageByTarget = {};
     actionInfo.forEach(t => {
         if (t.id == null) return;
+        const exact = t.effects.reduce((sum, e) => sum + (e._rawDamageExact ?? 0), 0);
+        if (exact) exactDamageByTarget[t.id] = (exactDamageByTarget[t.id] ?? 0) + exact;
         if (t.rawDamage) rawDamageByTarget[t.id] = (rawDamageByTarget[t.id] ?? 0) + t.rawDamage;
         if (t.rawHealing) rawHealingByTarget[t.id] = (rawHealingByTarget[t.id] ?? 0) + t.rawHealing;
     });
@@ -417,5 +427,5 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
     //Step 4: Format logs and collect stats for the frontend (skipped in lite mode for the sim's hot loop)
     const log = options.lite ? null : logFormatter(actionInfo, diceMode);
     const actionStats = options.lite ? null : collectStats(actionInfo, diceMode, adjustedTargetCharacters, adjustedActiveActor, damageRng);
-    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, rawHealingByTarget, outcomeByTarget };
+    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, exactDamageByTarget, rawHealingByTarget, outcomeByTarget };
 };

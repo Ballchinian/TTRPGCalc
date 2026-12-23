@@ -211,7 +211,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
                         //Use the tier multiplier for saves or when no explicit multiplier is stored
                         const fallback = multiplierTable[key] ?? 1;
                         const mult = (reverseOutcome || e.multiplier == null) ? fallback : e.multiplier;
-                        return { ...e, resolvedValue: avgOfDice(e.number, mult) };
+                        return { ...e, resolvedValue: avgOfDice(e.number, mult), exactValue: exactAvgOfDice(e.number, mult) };
                     });
                 });
                 return { ...base, effects: [], chanceOfOutcome, outcomeEffects, resolvedOutcomes, isChooseMode: true };
