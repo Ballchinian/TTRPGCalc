@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DURATION_DEFS } from "../data/durationDefs.ts";
 import { WEAPON_GROUPS } from "../data/weaponGroups.ts";
 import { SPELL_TRADITIONS } from "../data/spellTraditions.ts";
 import type { ActionModule } from "../types/action.ts";
@@ -46,7 +47,7 @@ const traitSchema = new mongoose.Schema(
 
 const durationSchema = new mongoose.Schema(
     {
-        type: { type: String, enum: ["manual", "rounds", "endOfRound", "decrement", "endOfNextTurn", "startOfTargetTurn", "currentTurn", "flatCheck", "sustained"], default: "manual" },
+        type: { type: String, enum: DURATION_DEFS.map(d => d.type), default: "manual" },
         remaining: { type: Number },
         dc: { type: Number, min: 2, max: 60 },
     },
