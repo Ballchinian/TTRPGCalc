@@ -1,10 +1,11 @@
 import { Form } from "react-bootstrap";
+import SelectField from "../utility/SelectField";
 import { ActionSelect } from "./OptionPicker";
 
 const TIMES = [1, 2, 3];
 
 function UsualTurn({ char, actions, usual, opponents, onChange }) {
-    const field = (name) => `usual-${char.id}-${name}`;
+    const actionId = `usual-${char.id}-action`;
     const pickAction = (action) => onChange(action
         ? { ...action, times: usual?.times || 1, targetId: usual?.targetId ?? opponents[0]?.id ?? null }
         : { type: "weapon", name: "", times: 0, targetId: null });
@@ -13,23 +14,19 @@ function UsualTurn({ char, actions, usual, opponents, onChange }) {
     return (
         <div className="row g-2 align-items-end mb-3">
             <div className="col-12 col-md-5">
-                <Form.Label htmlFor={field("action")}>{char.name}</Form.Label>
-                <ActionSelect id={field("action")} actions={actions} value={attacking ? usual : null} emptyLabel="Doesn't attack" onChange={pickAction} />
+                <Form.Label htmlFor={actionId}>{char.name}</Form.Label>
+                <ActionSelect id={actionId} actions={actions} value={attacking ? usual : null} emptyLabel="Doesn't attack" onChange={pickAction} />
             </div>
             {attacking && (
                 <>
-                    <div className="col-5 col-md-3">
-                        <Form.Label htmlFor={field("times")}>Times a turn</Form.Label>
-                        <Form.Select id={field("times")} value={usual.times} onChange={e => onChange({ ...usual, times: Number(e.target.value) })}>
-                            {TIMES.map(n => <option key={n} value={n}>{n}</option>)}
-                        </Form.Select>
-                    </div>
-                    <div className="col-7 col-md-4">
-                        <Form.Label htmlFor={field("target")}>Target</Form.Label>
-                        <Form.Select id={field("target")} value={usual.targetId ?? ""} onChange={e => onChange({ ...usual, targetId: e.target.value })}>
-                            {opponents.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-                        </Form.Select>
-                    </div>
+                    <SelectField
+                        arrow label="Times a turn" className="col-5 col-md-3" options={TIMES}
+                        value={usual.times} onChange={e => onChange({ ...usual, times: Number(e.target.value) })}
+                    />
+                    <SelectField
+                        arrow label="Target" className="col-7 col-md-4" options={opponents.map(o => ({ value: o.id, label: o.name }))}
+                        value={usual.targetId ?? ""} onChange={e => onChange({ ...usual, targetId: e.target.value })}
+                    />
                 </>
             )}
         </div>

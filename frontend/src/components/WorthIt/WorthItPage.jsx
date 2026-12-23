@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import { useWorthStore } from "../../store/worthStore";
+import SelectField from "../utility/SelectField";
 import OptionPicker from "./OptionPicker";
 import { useComparison } from "./useComparison";
 import UsualTurns from "./UsualTurns";
@@ -15,12 +16,10 @@ function TurnFields({ heroes, hero }) {
     const { foesOffGuard, setHero, setFoesOffGuard } = useWorthStore();
     return (
         <div className="d-flex flex-wrap gap-4 align-items-end mb-3">
-            <div>
-                <Form.Label htmlFor="worth-hero">Whose turn is it?</Form.Label>
-                <Form.Select id="worth-hero" value={hero.id} onChange={e => setHero(e.target.value)}>
-                    {heroes.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-                </Form.Select>
-            </div>
+            <SelectField
+                arrow label="Whose turn is it?" className="" options={heroes.map(h => ({ value: h.id, label: h.name }))}
+                value={hero.id} onChange={e => setHero(e.target.value)}
+            />
             <Form.Check
                 type="switch" id="worth-off-guard" label="Enemies are off-guard" className="mb-2"
                 checked={foesOffGuard} onChange={e => setFoesOffGuard(e.target.checked)}
