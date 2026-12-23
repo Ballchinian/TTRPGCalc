@@ -100,7 +100,7 @@ export const DamageSection = () => (
         <p className="small">
             Damage follows the PF2e order: add weakness, subtract resistance, then clamp at zero, so a hit
             never heals. The clamp happens once, at the end. A creature with resistance 5 and weakness 4 to
-            one type takes 4 from a raw 3, not 2, and both halves of the app do it in that order.
+            one type takes 2 from a raw 3, not 4, and both halves of the app do it in that order.
         </p>
         <p className="small mb-0">
             Immunity skips all of it and zeroes the damage outright. Type matching ignores case. Temporary
