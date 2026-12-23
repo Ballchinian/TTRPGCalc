@@ -6,77 +6,56 @@ import { useGameDataStore } from "../../store/gameDataStore";
 import { forgetCharacterSession } from "../../utils/battleSession";
 import { buildCharacterPayload, findFormErrors } from "./characterForm";
 
-const createCharacter = (payload) => apiFetch(`${BACKEND_BASE_URL}/characters`, {
-    method: "POST",
+const send = (method, path, payload) => apiFetch(`${BACKEND_BASE_URL}/characters${path}`, {
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
 });
-
-const updateCharacter = (characterID, payload) => apiFetch(`${BACKEND_BASE_URL}/characters/${characterID}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-});
+const createCharacter = (payload) => send("POST", "", payload);
+const updateCharacter = (characterID, payload) => send("PUT", `/${characterID}`, payload);
 
 function publishUpdate(updated, characterID) {
     useGameDataStore.getState().upsertCharacter(updated);
     useBattleStore.getState().syncPartyStats([updated]);
-    //Edited stats invalidate the battle bonuses stored for this character
     forgetCharacterSession(characterID);
 }
 
-async function autoSave(values, snapshot, characterID) {
-    if (!values || !snapshot || Object.keys(findFormErrors(values, characterID)).length > 0) return;
-    const payload = buildCharacterPayload(values);
-    if (JSON.stringify(payload) === snapshot) return;
+async function autoSave({ form, roster, loadedPayload }, characterID) {
+    if (!loadedPayload || Object.keys(findFormErrors({ ...form, characterStorage: roster }, characterID)).length > 0) return;
+    const payload = buildCharacterPayload(form);
+    if (JSON.stringify(payload) === loadedPayload) return;
     try {
         const res = await updateCharacter(characterID, payload);
-        if (!res || !res.ok) return;
-        publishUpdate(await res.json(), characterID);
-    } catch { /* best-effort autosave; nothing to surface once unmounted */ }
+        if (res?.ok) publishUpdate(await res.json(), characterID);
+    } catch { /* the page is gone, so there is nowhere to show a failure */ }
 }
 
-//Saving by the button, and saving an existing character's edits when the page is left without it
-export function useCharacterSave({ characterID, isNew, form, onSaved }) {
-    const { values, loadedSnapshotRef, setCharacterStorage } = form;
+function useSaveOnLeave(latestValues, characterID, isNew) {
+    const latest = useRef(latestValues);
+    latest.current = latestValues;
+    const isSaved = useRef(isNew);
+    useEffect(() => () => { if (!isSaved.current) autoSave(latest.current, characterID); }, [characterID]);
+    return { markSaved: () => { isSaved.current = true; } };
+}
+
+export function useCharacterSave({ characterID, isNew, sheet, onSaved }) {
+    const { form, roster, setRoster, loadedPayload } = sheet;
     const [errors, setErrors] = useState({});
-
-    //Written on every render, because the unmount effect closes over the first one's values
-    const latestRef = useRef(null);
-    latestRef.current = values;
-    const skipAutoSaveRef = useRef(isNew);
-
-    useEffect(() => () => {
-        if (!skipAutoSaveRef.current) autoSave(latestRef.current, loadedSnapshotRef.current, characterID);
-    }, [characterID]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const saveNew = async (payload) => {
-        const res = await createCharacter(payload);
-        if (!res.ok) { setErrors({ server: "Failed to save character. Please try again." }); return false; }
-        const saved = await res.json();
-        setCharacterStorage(prev => [...prev, saved]);
-        //Game data is fetched once per page load, so the Add Hero list only learns of it from here
-        useGameDataStore.getState().upsertCharacter(saved);
-        return true;
-    };
-
-    const saveExisting = async (payload) => {
-        const res = await updateCharacter(characterID, payload);
-        if (!res.ok) { setErrors({ server: "Failed to update character. Please try again." }); return false; }
-        const updated = await res.json();
-        setCharacterStorage(prev => prev.map(c => c._id === characterID ? updated : c));
-        publishUpdate(updated, characterID);
-        return true;
-    };
+    const { markSaved } = useSaveOnLeave({ form, roster, loadedPayload }, characterID, isNew);
 
     const save = async () => {
-        const found = findFormErrors(values, characterID);
+        const found = findFormErrors({ ...form, characterStorage: roster }, characterID);
         setErrors(found);
         if (Object.keys(found).length > 0) return;
-        const payload = buildCharacterPayload(values);
+        const payload = buildCharacterPayload(form);
         try {
-            if (!(isNew ? await saveNew(payload) : await saveExisting(payload))) return;
-            skipAutoSaveRef.current = true;
+            const res = await (isNew ? createCharacter(payload) : updateCharacter(characterID, payload));
+            if (!res.ok) { setErrors({ server: `Failed to ${isNew ? "save" : "update"} character. Please try again.` }); return; }
+            const saved = await res.json();
+            setRoster(characters => [...characters.filter(c => c._id !== saved._id), saved]);
+            if (isNew) useGameDataStore.getState().upsertCharacter(saved);
+            else publishUpdate(saved, characterID);
+            markSaved();
             onSaved();
         } catch (err) {
             console.error(err);

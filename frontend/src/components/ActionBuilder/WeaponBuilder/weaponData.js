@@ -1,6 +1,6 @@
-import { RANGED_GROUPS } from "../../../data/weaponGroups";
 import dmgDieToString from "../../../utils/dmgDieToString";
 import parseDmgDie from "../../../utils/parseDmgDie";
+import { weaponAction } from "../../../utils/weaponAction";
 
 export const BLANK_WEAPON = {
     name: "",
@@ -29,29 +29,8 @@ export function weaponFromSaved({ name, group, potency, striking, traits, target
     };
 }
 
-export function weaponPayload({ name, group, potency, striking, traits, targetType, actionCost, damageType, dice }) {
+export function weaponPayload({ dice, ...weapon }) {
     const { errors: diceErrors, ...number } = parseDmgDie(dice);
-    const errors = { ...diceErrors, ...(!damageType && { damageType: "Damage type is required" }) };
-    const damage = { type: "damage", damageType, number };
-    return {
-        errors,
-        payload: {
-            name,
-            type: "roll",
-            category: "weapon",
-            group: group || undefined,
-            potency: Number(potency) || 0,
-            striking: Number(striking) || 0,
-            traits,
-            targetType,
-            actionCost,
-            check: { targetStat: "ac", actorStat: RANGED_GROUPS.has(group) ? "dexHit" : "strHit" },
-            outcomes: {
-                criticalSuccess: { effects: [{ ...damage, multiplier: 2 }] },
-                success: { effects: [damage] },
-                failure: { effects: [] },
-                criticalFailure: { effects: [] },
-            },
-        },
-    };
+    const errors = { ...diceErrors, ...(!weapon.damageType && { damageType: "Damage type is required" }) };
+    return { errors, payload: weaponAction({ ...weapon, number }) };
 }

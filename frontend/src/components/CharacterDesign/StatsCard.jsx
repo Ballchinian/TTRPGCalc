@@ -1,34 +1,31 @@
-import { Card, CardBody, Form, OverlayTrigger, Tooltip } from "react-bootstrap";
-import { ABILITIES, ABILITY_LABELS, PROFICIENCY_RANKS } from "../../utils/proficiency";
+import { Card, CardBody } from "react-bootstrap";
+import { ABILITIES, ABILITY_LABELS } from "../../utils/proficiency";
+import SelectField from "../utility/SelectField";
+import DerivedStatRow from "./DerivedStatRow";
+import HintLabel from "./HintLabel";
+import RankSelect from "./RankSelect";
 import StatField from "./StatField";
+import { WEAPON_PROFICIENCY_TOOLTIP } from "./statText";
 
-function StatsCard({ characterStats, builder, onStatChange, renderDerivedStat, errors }) {
-    const { proficiencies, setRank, dcAbility, setDcAbility } = builder;
+const DC_ABILITIES = ABILITIES.map(value => ({ value, label: ABILITY_LABELS[value] }));
+
+function StatsCard({ sheet }) {
+    const { form, change, builder } = sheet;
     return (
         <Card style={{ width: "250px" }}>
             <CardBody>
                 <h3 className="text-center">Stats</h3>
                 <div className="derived-stat">
-                    <OverlayTrigger placement="top" overlay={<Tooltip>Your proficiency with the weapons you fight with. One rank covers them all: the sheet keeps a single melee and ranged bonus, so there is nowhere for a simple/martial/advanced split to land.</Tooltip>}>
-                        <p className="derived-stat-label" style={{ cursor: "help" }}>
-                            <span style={{ borderBottom: "1px dotted currentColor" }}>Weapon proficiency</span>
-                        </p>
-                    </OverlayTrigger>
-                    <Form.Select size="sm" value={proficiencies.attack} onChange={e => setRank("attack", e.target.value)}>
-                        {PROFICIENCY_RANKS.map(r => (<option key={r.id} value={r.id}>{r.label}</option>))}
-                    </Form.Select>
+                    <div className="derived-stat-label"><HintLabel tooltip={WEAPON_PROFICIENCY_TOOLTIP}>Weapon proficiency</HintLabel></div>
+                    <RankSelect aria-label="Weapon proficiency" rank={form.proficiencies.attack} onRank={r => builder.setRank("attack", r)} />
                 </div>
-                {renderDerivedStat("strHit", { rankKey: null })}
-                {renderDerivedStat("dexHit", { rankKey: null })}
-                {renderDerivedStat("intHit", { rankKey: null })}
-                <div className="derived-stat">
-                    <p className="derived-stat-label">DC ability</p>
-                    <Form.Select size="sm" value={dcAbility} onChange={e => setDcAbility(e.target.value)}>
-                        {ABILITIES.map(a => (<option key={a} value={a}>{ABILITY_LABELS[a]}</option>))}
-                    </Form.Select>
-                </div>
-                {renderDerivedStat("dc")}
-                <StatField stat="speed" value={characterStats.speed} onChange={onStatChange} error={errors.speed} />
+                {["strHit", "dexHit", "intHit"].map(stat => <DerivedStatRow key={stat} stat={stat} hasRank={false} sheet={sheet} />)}
+                <SelectField
+                    arrow label="DC ability" className="stat-field derived-stat" size="sm" options={DC_ABILITIES}
+                    value={form.dcAbility} onChange={e => change({ dcAbility: e.target.value })}
+                />
+                <DerivedStatRow stat="dc" sheet={sheet} />
+                <StatField stat="speed" sheet={sheet} />
             </CardBody>
         </Card>
     );

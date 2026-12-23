@@ -4,16 +4,6 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import CharacterDesign from "./CharacterDesign";
 import { ABILITY_LABELS, DERIVED_STATS } from "../../utils/proficiency";
 
-/*
-    A smoke test for the character sheet: it renders a form whose numbers now come from the builder
-    rather than from the fields themselves, so the case worth catching is the page going down when
-    something it reads from moves.
-
-    Rendered to static markup rather than into a DOM, as the other page tests are.
-    Effects do not run under a static render, which suits what is asserted
-    here, because a built stat shows the build's own number during render and the effect only
-    copies that number into the stats the payload is made of.
-*/
 const sheet = () => renderToStaticMarkup(
     <MemoryRouter initialEntries={["/character-design/newCharacterIdentifier"]}>
         <Routes>
@@ -26,14 +16,13 @@ describe("the character sheet", () => {
     const html = sheet();
 
     it("asks for all six ability modifiers", () => {
-        Object.values(ABILITY_LABELS).forEach(label => expect(html).toContain(`>${label}</p>`));
+        Object.values(ABILITY_LABELS).forEach(label => expect(html).toContain(`>${label}</label>`));
     });
 
     it("offers a rank for every stat a proficiency builds, weapons once for all three attacks", () => {
         expect(html).toContain("Weapon proficiency");
         expect(html).toContain("Melee attack");
         expect(html).toContain("Ranged attack");
-        //Legendary is the last rank, so its presence means a full rank list rendered
         expect(html).toContain("Legendary");
     });
 

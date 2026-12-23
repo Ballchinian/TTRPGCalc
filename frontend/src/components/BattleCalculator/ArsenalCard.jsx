@@ -17,7 +17,7 @@ function ArsenalList({ title, items, selected, onToggle, onReset }) {
             <ul style={listStyle}>
                 {selected.map(name => (
                     <li key={name} className="mb-2">
-                        <PlainButton className="arsenal-item" title={`Remove ${name}`} onClick={() => onToggle(name)}>{name}</PlainButton>
+                        <PlainButton className="list-choice" title={`Remove ${name}`} onClick={() => onToggle(name)}>{name}</PlainButton>
                     </li>
                 ))}
             </ul>

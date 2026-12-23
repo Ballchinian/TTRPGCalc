@@ -1,85 +1,69 @@
-import { Form, Button, OverlayTrigger, Tooltip } from "react-bootstrap";
-import { PROFICIENCY_RANKS, ABILITY_LABELS, DERIVED_STATS } from "../../utils/proficiency";
+import { Button, Form, Tooltip } from "react-bootstrap";
+import { ABILITY_LABELS, DERIVED_STATS } from "../../utils/proficiency";
+import Tip from "../utility/Tip";
+import { statValue } from "./builtStats";
+import HintLabel from "./HintLabel";
+import RankSelect from "./RankSelect";
+import { STAT_LABELS, STAT_TOOLTIPS } from "./statText";
 
-//A modifier reads as +9 and a DC as 25; the two sit next to each other on the sheet and are never
-//the same kind of number, so the sign is what tells them apart at a glance.
-const formatStat = (name, value) => {
-    if (!Number.isFinite(Number(value))) return "-";
-    const n = Number(value);
-    return DERIVED_STATS[name]?.base ? String(n) : `${n >= 0 ? "+" : ""}${n}`;
-};
+function formatStat(stat, value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "-";
+    return number >= 0 && !DERIVED_STATS[stat]?.base ? `+${number}` : String(number);
+}
 
-/*
-    One stat the builder can work out: the rank it was trained to, the ability it is built from, and
-    the number that falls out of the two. The pencil pins the stat to a typed value instead, which is
-    the failsafe for a build the sheet cannot describe (an item bonus, a homebrew feat, a monster).
-    While pinned the rank is still editable and still saved, so unpinning picks the build back up.
-*/
-export function DerivedStatRow({ name, label, tooltip, rank, onRank, value, derived, manual, onManual, onValue, error, dcAbility, showBuild }) {
-    const def = DERIVED_STATS[name] ?? {};
-    const abilityKey = def.ability ?? dcAbility;
-    const labelText = (
-        <>
-            {label ?? def.label ?? name}
-            {abilityKey && <span className="text-muted"> ({ABILITY_LABELS[abilityKey]})</span>}
-        </>
+function StatLabel({ stat, name, dcAbility }) {
+    const ability = DERIVED_STATS[stat]?.ability ?? dcAbility;
+    const text = <>{name}{ability && <span className="text-muted"> ({ABILITY_LABELS[ability]})</span>}</>;
+    return (
+        <div className="derived-stat-label">
+            {STAT_TOOLTIPS[stat] ? <HintLabel tooltip={STAT_TOOLTIPS[stat]}>{text}</HintLabel> : text}
+        </div>
     );
-    const labelEl = tooltip ? (
-        <OverlayTrigger placement="top" overlay={<Tooltip>{tooltip}</Tooltip>}>
-            <span style={{ borderBottom: "1px dotted currentColor", cursor: "help" }}>{labelText}</span>
-        </OverlayTrigger>
-    ) : labelText;
+}
+
+function ManualToggle({ name, manual, builtText, onToggle }) {
+    const tip = manual
+        ? `Typed in by hand. The build makes it ${builtText}: click to go back to that.`
+        : "Built from your level, rank and ability. Click to type a value instead.";
+    return (
+        <Tip overlay={<Tooltip>{tip}</Tooltip>}>
+            <Button
+                size="sm" variant={manual ? "warning" : "outline-secondary"} className="derived-stat-toggle" onClick={onToggle}
+                aria-label={`${name}: ${manual ? "use the built value" : "type a value"}`}
+            >
+                {manual ? "✎" : "↻"}
+            </Button>
+        </Tip>
+    );
+}
+
+function DerivedStatRow({ stat, label = STAT_LABELS[stat], hasRank = true, sheet: { form, builder, errors } }) {
+    const { prof: rankKey, label: defaultLabel } = DERIVED_STATS[stat] ?? {};
+    const name = label ?? defaultLabel ?? stat;
+    const value = statValue(form.characterStats, stat);
+    const built = builder.built[stat];
+    const builtText = formatStat(stat, built);
+    const manual = !form.derivedStats.includes(stat);
+    const disagrees = manual && form.derivedStats.length > 0 && Number.isFinite(Number(built)) && Number(value) !== Number(built);
 
     return (
         <div className="derived-stat">
-            <p className="derived-stat-label">{labelEl}</p>
+            <StatLabel stat={stat} name={name} dcAbility={form.dcAbility} />
             <div className="d-flex align-items-center gap-1">
-                {/* The three attack stats share one rank, shown once above them, so they arrive with
-                    no onRank and the row is the value alone */}
-                {onRank && (
-                    <Form.Select
-                        size="sm"
-                        className="derived-stat-rank"
-                        value={rank ?? "untrained"}
-                        onChange={(e) => onRank(e.target.value)}
-                    >
-                        {PROFICIENCY_RANKS.map(r => (<option key={r.id} value={r.id}>{r.label}</option>))}
-                    </Form.Select>
-                )}
-                {!onRank && <span className="derived-stat-rank" />}
+                {hasRank && rankKey
+                    ? <RankSelect className="derived-stat-rank" aria-label={`${name} rank`} rank={form.proficiencies[rankKey]} onRank={r => builder.setRank(rankKey, r)} />
+                    : <span className="derived-stat-rank" />}
                 {manual ? (
                     <Form.Control
-                        type="number"
-                        size="sm"
-                        className="derived-stat-input"
-                        value={value ?? 0}
-                        onChange={(e) => onValue(e.target.value === "" ? "" : Number(e.target.value))}
+                        type="number" size="sm" className="derived-stat-input" aria-label={name} value={value ?? 0}
+                        onChange={e => builder.setStat(stat, e.target.value === "" ? "" : Number(e.target.value))}
                     />
-                ) : (
-                    <span className="derived-stat-value">{formatStat(name, derived)}</span>
-                )}
-                <OverlayTrigger
-                    placement="top"
-                    overlay={<Tooltip>{manual ? `Typed in by hand. The build makes it ${formatStat(name, derived)}: click to go back to that.` : "Built from your level, rank and ability. Click to type a value instead."}</Tooltip>}
-                >
-                    <Button
-                        size="sm"
-                        variant={manual ? "warning" : "outline-secondary"}
-                        className="derived-stat-toggle"
-                        onClick={() => onManual(!manual)}
-                        aria-label={manual ? `${label ?? name}: use the built value` : `${label ?? name}: type a value`}
-                    >
-                        {manual ? "✎" : "↻"}
-                    </Button>
-                </OverlayTrigger>
+                ) : <span className="derived-stat-value">{builtText}</span>}
+                <ManualToggle name={name} manual={manual} builtText={builtText} onToggle={() => builder.setManual(stat, !manual)} />
             </div>
-            {/* What the build would say, on a stat that is not listening to it. Held back until the
-                builder owns something on this sheet: on one filled in entirely by hand it would be
-                a column of untrained noise beside every real number. */}
-            {manual && showBuild && Number(value) !== Number(derived) && Number.isFinite(Number(derived)) && (
-                <div className="text-muted derived-stat-note">build says {formatStat(name, derived)}</div>
-            )}
-            {error && (<div className="text-danger">{error}</div>)}
+            {disagrees && <div className="text-muted derived-stat-note">build says {builtText}</div>}
+            {errors[stat] && <div className="text-danger">{errors[stat]}</div>}
         </div>
     );
 }

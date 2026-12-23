@@ -1,7 +1,6 @@
-/* Character carousel cards. The card sizes itself to its contents (header + 160x200 portrait +
-   Delete button) rather than a fixed height, so the chosen image drives how tall the card is. */
 .character-card {
     margin: 0;
+    padding-bottom: 14px;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -9,4 +8,22 @@
 .character-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.character-card .open-character::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.character-card .delete-character {
+    position: relative;
+    z-index: 1;
+}
+
+.character-card .card-img-top {
+    width: 160px;
+    height: 200px;
+    margin-bottom: 16px;
+    background: #0d2547;
 }

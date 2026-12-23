@@ -1,32 +1,24 @@
-import { Card, CardBody, Form, OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Card, CardBody, Tooltip } from "react-bootstrap";
 import { ABILITIES, ABILITY_LABELS } from "../../utils/proficiency";
+import Hint from "../utility/Hint";
+import InputField from "../utility/InputField";
 import { ABILITY_TOOLTIP } from "./statText";
 
-function AbilitiesCard({ characterStats, onStatChange, errors }) {
-    return (
-        <Card style={{ width: "200px" }}>
-            <CardBody>
-                <OverlayTrigger placement="top" overlay={<Tooltip>{ABILITY_TOOLTIP}</Tooltip>}>
-                    <h3 className="text-center" style={{ cursor: "help" }}>Abilities</h3>
-                </OverlayTrigger>
-                <div className="ability-grid">
-                    {ABILITIES.map(ability => (
-                        <div key={ability}>
-                            <p>{ABILITY_LABELS[ability]}</p>
-                            <Form.Control
-                                type="number"
-                                size="sm"
-                                name={ability}
-                                value={characterStats[ability] ?? 0}
-                                onChange={onStatChange}
-                            />
-                            {errors[ability] && (<div className="text-danger">{errors[ability]}</div>)}
-                        </div>
-                    ))}
-                </div>
-            </CardBody>
-        </Card>
-    );
-}
+const AbilitiesCard = ({ sheet: { form, builder, errors } }) => (
+    <Card style={{ width: "200px" }}>
+        <CardBody>
+            <h3 className="text-center"><Hint overlay={<Tooltip>{ABILITY_TOOLTIP}</Tooltip>}>Abilities</Hint></h3>
+            <div className="ability-grid">
+                {ABILITIES.map(ability => (
+                    <InputField
+                        key={ability} label={ABILITY_LABELS[ability]} className="stat-field" type="number" size="sm"
+                        value={form.characterStats[ability] ?? 0} error={errors[ability]}
+                        onChange={e => builder.setStat(ability, Number(e.target.value))}
+                    />
+                ))}
+            </div>
+        </CardBody>
+    </Card>
+);
 
 export default AbilitiesCard;
