@@ -2,10 +2,16 @@ import { useState } from "react";
 import InputField from "../../utility/InputField";
 import DialogForm from "../shared/DialogForm";
 import parseDmgDie from "../../../utils/parseDmgDie";
+import type { HealingEffect } from "../../../../../backend/types/action.ts";
 
-function AddHealing({ onConfirm, onCancel }) {
+interface AddHealingProps {
+    onConfirm: (healing: HealingEffect) => void;
+    onCancel: () => void;
+}
+
+function AddHealing({ onConfirm, onCancel }: AddHealingProps) {
     const [dice, setDice] = useState("");
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<string | null>(null);
 
     const confirm = () => {
         const number = parseDmgDie(dice);

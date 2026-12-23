@@ -1,3 +1,4 @@
+import type { ChangeEvent } from "react";
 import { Col, Row } from "react-bootstrap";
 import { WEAPON_GROUPS } from "../../../data/weaponGroups";
 import { useGameDataStore } from "../../../store/gameDataStore";
@@ -5,17 +6,27 @@ import { capitalise } from "../../../utils/capitalise";
 import InputField from "../../utility/InputField";
 import SelectField from "../../utility/SelectField";
 import TraitEditor from "../shared/TraitEditor";
+import type { Trait } from "../../../../../backend/types/action.ts";
+import type { FormErrors } from "../shared/useActionBuilder";
+import type { WeaponDraft } from "./weaponData";
 
-const numbered = (labels) => labels.map((label, value) => ({ value, label }));
+interface WeaponFormProps {
+    form: WeaponDraft;
+    change: (patch: Partial<WeaponDraft>) => void;
+    errors: FormErrors;
+}
+
+const numbered = (labels: string[]) => labels.map((label, value) => ({ value, label }));
 const POTENCY_RUNES = numbered(["None", "+1 to hit", "+2 to hit", "+3 to hit"]);
 const STRIKING_RUNES = numbered(["None", "Striking (+1 die)", "Greater (+2 dice)", "Major (+3 dice)"]);
 const GROUPS = [{ value: "", label: "-- None --" }, ...WEAPON_GROUPS.map(g => ({ value: g, label: capitalise(g) }))];
 
-const lockReason = ({ name }) => name === "attack" && "The Attack trait is inherent to all weapons and cannot be removed.";
+const lockReason = ({ name }: Trait) => name === "attack" && "The Attack trait is inherent to all weapons and cannot be removed.";
 
-function WeaponForm({ form, change, errors }) {
+function WeaponForm({ form, change, errors }: WeaponFormProps) {
     const damageTypes = useGameDataStore(state => state.damageTypes);
-    const set = (key) => (e) => change({ [key]: e.target.value });
+    const set = (key: "dice" | "damageType" | "group" | "potency" | "striking") =>
+        (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => change({ [key]: e.target.value });
     return (
         <>
             <InputField

@@ -1,11 +1,33 @@
+import type { ReactNode, CSSProperties } from "react";
 import { Button, ButtonGroup, Card, Dropdown, Form } from "react-bootstrap";
 import { FaTrashAlt } from "react-icons/fa";
 import InputField from "../../utility/InputField";
 import "../actionBuilder.css";
+import type { SavedAction } from "../../../store/gameDataStore";
+import type { FormErrors } from "./useActionBuilder";
 
-const shellStyle = { display: "flex", justifyContent: "center", maxWidth: "320px", margin: "0 auto" };
+interface BuilderControls {
+    form: { name: string };
+    choices: SavedAction[];
+    saved: SavedAction | null;
+    isEditing: boolean;
+    errors: FormErrors;
+    saveError: string;
+    open: (action?: SavedAction) => void;
+    change: (patch: { name: string }) => void;
+    save: () => void;
+    remove: () => void;
+    swap: () => void;
+}
 
-const SavedPicker = ({ title, builder: { form, choices, saved, open, change } }) => (
+interface BuilderPartProps {
+    title: string;
+    builder: BuilderControls;
+}
+
+const shellStyle: CSSProperties = { display: "flex", justifyContent: "center", maxWidth: "320px", margin: "0 auto" };
+
+const SavedPicker = ({ title, builder: { form, choices, saved, open, change } }: BuilderPartProps) => (
     <ButtonGroup className="d-flex align-items-end mb-3">
         <Form.Control
             type="text" name="name" aria-label="Name" placeholder={`Select ${title.toLowerCase()} to change`}
@@ -20,7 +42,7 @@ const SavedPicker = ({ title, builder: { form, choices, saved, open, change } })
     </ButtonGroup>
 );
 
-const EditButtons = ({ title, builder: { saved, save, remove, swap } }) => (
+const EditButtons = ({ title, builder: { saved, save, remove, swap } }: BuilderPartProps) => (
     <div className="d-grid gap-2">
         <div className="d-flex gap-2">
             <Button variant="success" className="flex-grow-1" onClick={save}>✔️ Change {title}</Button>
@@ -30,14 +52,14 @@ const EditButtons = ({ title, builder: { saved, save, remove, swap } }) => (
     </div>
 );
 
-const AddButtons = ({ title, builder: { save, swap } }) => (
+const AddButtons = ({ title, builder: { save, swap } }: BuilderPartProps) => (
     <div className="d-grid gap-2">
         <Button variant="success" onClick={save}>✔️ Add {title}</Button>
         <Button variant="secondary" onClick={swap}>↪ Edit Previous {title}s</Button>
     </div>
 );
 
-function ActionBuilderShell({ title, builder, children }) {
+function ActionBuilderShell({ title, builder, children }: BuilderPartProps & { children: ReactNode }) {
     const { form, isEditing, errors, saveError, change } = builder;
     const Buttons = isEditing ? EditButtons : AddButtons;
     return (

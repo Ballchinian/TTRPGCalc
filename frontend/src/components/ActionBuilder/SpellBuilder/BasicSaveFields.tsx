@@ -1,21 +1,22 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Button, Col, Form, Row } from "react-bootstrap";
 import DarkModal from "../../utility/DarkModal";
 import Hint from "../../utility/Hint";
 import AddDamage from "./AddDamage";
-import { NO_EFFECTS } from "./spellData";
+import { NO_EFFECTS, type SpellFieldsProps, type SpellOutcomes } from "./spellData";
+import type { DamageEffect } from "../../../../../backend/types/action.ts";
 
-const headingStyle = { display: "block", width: "100%", marginBottom: "0.5rem", textAlign: "center" };
+const headingStyle: CSSProperties = { display: "block", width: "100%", marginBottom: "0.5rem", textAlign: "center" };
 const HINT = "Marks this spell as a basic save. Use \"Set Basic Damage\" to auto-fill standard PF2e scaling: Crit Failure *2, Failure *1, Success *0.5, Crit Success *0.";
 
-const basicOutcomes = (damage) => ({
+const basicOutcomes = (damage: DamageEffect): SpellOutcomes => ({
     ...NO_EFFECTS,
     criticalFailure: [{ ...damage, multiplier: 2 }],
     failure: [{ ...damage, multiplier: 1 }],
     success: [{ ...damage, multiplier: 0.5 }],
 });
 
-function BasicDamage({ onSet }) {
+function BasicDamage({ onSet }: { onSet: (outcomes: SpellOutcomes) => void }) {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
     return (
@@ -29,7 +30,7 @@ function BasicDamage({ onSet }) {
     );
 }
 
-const BasicSaveFields = ({ form: { basicSave }, change }) => (
+const BasicSaveFields = ({ form: { basicSave }, change }: SpellFieldsProps) => (
     <Row className="mb-4">
         <Col>
             <Hint text={HINT} style={headingStyle}>Basic Spell ?</Hint>

@@ -7,13 +7,15 @@ import TraitEditor from "../shared/TraitEditor";
 import BasicSaveFields from "./BasicSaveFields";
 import EffectTiers from "./EffectTiers";
 import RankFields from "./RankFields";
-import { withSaveType } from "./spellData";
+import { withSaveType, type SpellDraft, type SpellFieldsProps } from "./spellData";
+import type { CheckStat, Trait } from "../../../../../backend/types/action.ts";
+import type { FormErrors } from "../shared/useActionBuilder";
 
-const named = (values) => values.map(value => ({ value, label: capitalise(value) }));
+const named = (values: string[]) => values.map(value => ({ value, label: capitalise(value) }));
 const SAVE_TYPES = named(["none", "ac", "will", "reflex", "fortitude"]);
 const TARGET_TYPES = named(["self", "single", "aoe"]);
 
-const ActionCost = ({ cost, onChange }) => (
+const ActionCost = ({ cost, onChange }: { cost: number; onChange: (cost: number) => void }) => (
     <fieldset className="mb-4">
         <legend className="fs-6 text-center">Action Point Cost</legend>
         <div className="d-flex justify-content-center">
@@ -24,7 +26,7 @@ const ActionCost = ({ cost, onChange }) => (
     </fieldset>
 );
 
-const Traditions = ({ chosen, onChange }) => (
+const Traditions = ({ chosen, onChange }: { chosen: string[]; onChange: (chosen: string[]) => void }) => (
     <fieldset className="mb-4">
         <legend className="fs-6">Tradition</legend>
         <ButtonGroup>
@@ -43,9 +45,9 @@ const Traditions = ({ chosen, onChange }) => (
     </fieldset>
 );
 
-function SpellForm({ form, change, errors }) {
+function SpellForm({ form, change, errors }: SpellFieldsProps & { errors: FormErrors }) {
     const { targetStat } = form.check;
-    const lockReason = ({ name }) => name === "attack" && targetStat === "ac"
+    const lockReason = ({ name }: Trait) => name === "attack" && targetStat === "ac"
         && "The Attack trait comes from the spell-attack save type and can't be removed here.";
     return (
         <>
@@ -53,12 +55,12 @@ function SpellForm({ form, change, errors }) {
             <ActionCost cost={form.actionCost} onChange={actionCost => change({ actionCost })} />
             <Row>
                 <SelectField
-                    as={Col} md={6} label="Save Type" name="targetStat" options={SAVE_TYPES}
-                    value={targetStat} onChange={e => change(withSaveType(e.target.value, form))}
+                    as={Col} label="Save Type" name="targetStat" options={SAVE_TYPES}
+                    value={targetStat} onChange={e => change(withSaveType(e.target.value as CheckStat, form))}
                 />
                 <SelectField
-                    as={Col} md={6} label="Target" name="targetType" options={TARGET_TYPES}
-                    value={form.targetType} onChange={e => change({ targetType: e.target.value })}
+                    as={Col} label="Target" name="targetType" options={TARGET_TYPES}
+                    value={form.targetType} onChange={e => change({ targetType: e.target.value as SpellDraft["targetType"] })}
                 />
             </Row>
             <Traditions chosen={form.tradition} onChange={tradition => change({ tradition })} />

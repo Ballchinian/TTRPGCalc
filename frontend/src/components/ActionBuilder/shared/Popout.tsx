@@ -1,17 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type CSSProperties } from "react";
 import { Overlay, Popover } from "react-bootstrap";
 import PlainButton from "../../utility/PlainButton";
 
-const labelStyle = { minWidth: "60px" };
-const triggerStyle = { ...labelStyle, textDecoration: "underline dotted" };
-const rowStyle = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" };
+interface PopoutProps {
+    label: string;
+    items: string[];
+    onRemove: (index: number) => void;
+}
+
+const labelStyle: CSSProperties = { minWidth: "60px" };
+const triggerStyle: CSSProperties = { ...labelStyle, textDecoration: "underline dotted" };
+const rowStyle: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" };
 const LEAVE_MS = 80;
 
-function Popout({ label, items, onRemove }) {
+function Popout({ label, items, onRemove }: PopoutProps) {
     const [show, setShow] = useState(false);
-    const wrapper = useRef(null);
-    const trigger = useRef(null);
-    const leaving = useRef(null);
+    const wrapper = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
     useEffect(() => () => clearTimeout(leaving.current), []);
 
     if (!items.length) return <span style={labelStyle}>{label}</span>;
@@ -21,8 +27,8 @@ function Popout({ label, items, onRemove }) {
         clearTimeout(leaving.current);
         leaving.current = setTimeout(() => setShow(false), LEAVE_MS);
     };
-    const onBlur = ({ relatedTarget }) => { if (!wrapper.current?.contains(relatedTarget)) close(); };
-    const onKeyDown = ({ key }) => { if (key === "Escape") setShow(false); };
+    const onBlur = ({ relatedTarget }: FocusEvent) => { if (!wrapper.current?.contains(relatedTarget)) close(); };
+    const onKeyDown = ({ key }: KeyboardEvent) => { if (key === "Escape") setShow(false); };
 
     return (
         <div ref={wrapper} role="group" aria-label={label} onMouseEnter={open} onMouseLeave={close} onBlur={onBlur} onKeyDown={onKeyDown}>

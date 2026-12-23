@@ -5,10 +5,24 @@ import InputField from "../../utility/InputField";
 import SelectField from "../../utility/SelectField";
 import DialogForm from "../shared/DialogForm";
 import parseDmgDie from "../../../utils/parseDmgDie";
+import type { DamageEffect } from "../../../../../backend/types/action.ts";
+import type { FormErrors } from "../shared/useActionBuilder";
+
+interface PersistentFieldsProps {
+    persistent: boolean;
+    recoveryDC: string | number;
+    onPersistent: (persistent: boolean) => void;
+    onRecoveryDC: (recoveryDC: string) => void;
+}
+
+interface AddDamageProps {
+    onConfirm: (damage: DamageEffect) => void;
+    onCancel: () => void;
+}
 
 const DEFAULT_RECOVERY_DC = 15;
 
-const PersistentFields = ({ persistent, recoveryDC, onPersistent, onRecoveryDC }) => (
+const PersistentFields = ({ persistent, recoveryDC, onPersistent, onRecoveryDC }: PersistentFieldsProps) => (
     <>
         <div className="mb-2">
             {[true, false].map(value => (
@@ -27,20 +41,20 @@ const PersistentFields = ({ persistent, recoveryDC, onPersistent, onRecoveryDC }
     </>
 );
 
-function AddDamage({ onConfirm, onCancel }) {
+function AddDamage({ onConfirm, onCancel }: AddDamageProps) {
     const damageTypes = useGameDataStore(state => state.damageTypes);
     const [dice, setDice] = useState("");
     const [damageType, setDamageType] = useState("");
     const [persistent, setPersistent] = useState(false);
-    const [recoveryDC, setRecoveryDC] = useState(DEFAULT_RECOVERY_DC);
-    const [errors, setErrors] = useState({});
+    const [recoveryDC, setRecoveryDC] = useState<string | number>(DEFAULT_RECOVERY_DC);
+    const [errors, setErrors] = useState<FormErrors>({});
 
     const confirm = () => {
         const number = parseDmgDie(dice);
         const problems = { ...number.errors, ...(!damageType && { damageType: "Select a damage type" }) };
         setErrors(problems);
-        if (Object.keys(problems).length > 0) return;
-        const ongoing = { category: "persistent", recoveryDC: Number(recoveryDC) || DEFAULT_RECOVERY_DC };
+        if (number.errors || Object.keys(problems).length > 0) return;
+        const ongoing = { category: "persistent" as const, recoveryDC: Number(recoveryDC) || DEFAULT_RECOVERY_DC };
         onConfirm({ type: "damage", number, damageType, multiplier: 1, ...(persistent && ongoing) });
     };
 

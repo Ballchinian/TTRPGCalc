@@ -1,8 +1,9 @@
+import type { CSSProperties } from "react";
 import { Button } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import "./actionBuilder.css";
 
-const buttonStyle = { width: "200px" };
+const buttonStyle: CSSProperties = { width: "200px" };
 
 function ActionBuilder() {
     const navigate = useNavigate();

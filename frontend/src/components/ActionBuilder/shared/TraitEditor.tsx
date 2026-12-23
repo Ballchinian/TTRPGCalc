@@ -3,18 +3,28 @@ import { Button } from "react-bootstrap";
 import DarkModal from "../../utility/DarkModal";
 import Popout from "./Popout";
 import TraitPicker from "./TraitPicker";
+import type { Trait } from "../../../../../backend/types/action.ts";
+import type { ItemCategory } from "./useSavedActions";
 
-function traitText({ label, data }) {
-    if (data == null) return label;
-    return `${label} (${typeof data === "object" ? Object.values(data).join(" ") : data})`;
+interface TraitEditorProps {
+    traits: Trait[];
+    onChange: (traits: Trait[]) => void;
+    lockReason: (trait: Trait) => string | false;
+    context: ItemCategory;
 }
 
-function TraitEditor({ traits, onChange, lockReason, context }) {
+function traitText({ name, label = name, data }: Trait) {
+    if (data == null) return label;
+    return `${label} (${Object.values(data).join(" ")})`;
+}
+
+function TraitEditor({ traits, onChange, lockReason, context }: TraitEditorProps) {
     const [picking, setPicking] = useState(false);
     const close = () => setPicking(false);
 
-    const add = (trait) => { onChange([...traits, trait]); close(); };
-    const remove = (trait) => {
+    const add = (trait: Trait) => { onChange([...traits, trait]); close(); };
+    const remove = (trait: Trait | undefined) => {
+        if (!trait) return;
         const reason = lockReason(trait);
         if (reason) alert(reason);
         else onChange(traits.filter(t => t.name !== trait.name));
