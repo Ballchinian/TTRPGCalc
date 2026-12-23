@@ -1,0 +1,42 @@
+import { useState } from "react";
+import { Button, Form } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
+import CharacterCarousel from "./CharacterCarousel";
+import ImportCharacterModal from "./ImportCharacterModal";
+import { useRoster, type RosterEntry } from "./useRoster";
+import "./CharacterSelection.css";
+import type { ImportedCharacter } from "../../utils/importedCharacter";
+
+function CharacterSelection() {
+    const navigate = useNavigate();
+    const { characters, remove } = useRoster();
+    const [search, setSearch] = useState("");
+    const [index, setIndex] = useState(0);
+    const [importing, setImporting] = useState(false);
+    const shown = characters.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
+
+    const open = (id: string, state?: { imported: ImportedCharacter }) => navigate(`/character-selection/character-design/${id}`, { state });
+    const confirmDelete = async ({ id, name }: RosterEntry) => {
+        if (window.confirm(`Are you sure you want to delete "${name}"?`) && await remove(id)) setIndex(0);
+    };
+
+    return (
+        <div className="d-flex flex-column align-items-center" style={{ minHeight: "100vh", padding: "20px", gap: "100px" }}>
+            <Form.Control
+                type="text" placeholder="Search characters..." aria-label="Search characters" style={{ width: "300px" }}
+                value={search} onChange={e => { setSearch(e.target.value); setIndex(0); }}
+            />
+            <CharacterCarousel characters={shown} index={index} onIndex={setIndex} onOpen={c => open(c.id)} onDelete={confirmDelete} />
+            <div className="d-flex gap-3">
+                <Button variant="secondary" onClick={() => open("newCharacterIdentifier")}>↪ Create a new character</Button>
+                <Button variant="outline-secondary" onClick={() => setImporting(true)}>Import character</Button>
+            </div>
+            <ImportCharacterModal
+                show={importing} onHide={() => setImporting(false)}
+                onImported={imported => open("newCharacterIdentifier", { imported })}
+            />
+        </div>
+    );
+}
+
+export default CharacterSelection;

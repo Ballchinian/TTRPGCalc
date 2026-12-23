@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <!-- Bootstrap 5 CSS is bundled via src/index.jsx (import 'bootstrap/dist/css/bootstrap.min.css') -->
+        <!-- Bootstrap 5 CSS is bundled via src/index.tsx (import 'bootstrap/dist/css/bootstrap.min.css') -->
         <!-- Security headers (incl. Content-Security-Policy) are served in production via public/_headers,
              so they don't interfere with the Vite dev server's HMR (which needs inline/eval/ws). -->
         <meta charset="utf-8" />
@@ -13,6 +13,6 @@
         <div id="root"></div>
 
         <!-- react-bootstrap v2 provides its own JS behaviour; the old Bootstrap 4 jQuery/Popper/JS scripts are not needed -->
-        <script type="module" src="/src/index.jsx"></script>
+        <script type="module" src="/src/index.tsx"></script>
     </body>
 </html>

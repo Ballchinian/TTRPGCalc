@@ -142,8 +142,8 @@ If you misclick, you can step back through the actions and round ends one at a t
 
 ## Tech stack
 
-- **Frontend:** React 19, Vite, Zustand, React Router, Bootstrap
-- **Backend:** Node.js, Express, MongoDB with Mongoose, JSON Web Tokens, Cloudinary
+- **Frontend:** TypeScript, React 19, Vite, Zustand, React Router, Bootstrap
+- **Backend:** TypeScript, Node.js, Express, MongoDB with Mongoose, JSON Web Tokens, Cloudinary
 - **Tests:** Node's built-in test runner on the backend, Vitest on the frontend
 
 ## A typical session
