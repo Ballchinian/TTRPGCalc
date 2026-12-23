@@ -43,7 +43,7 @@ export const updateCharacter = async (req, res) => {
         const updatedCharacter = await Character.findOneAndUpdate(
             { _id: req.params.id, playerID: req.userID },
             { $set: fields },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         );
         if (!updatedCharacter) return res.status(404).json({ message: "Character not found" });
         return res.json(updatedCharacter);
