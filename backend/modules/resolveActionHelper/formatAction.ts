@@ -36,7 +36,7 @@ function automaticEntries({ action, actor, targets, diceMode, castRank, rng }: R
             ? { ...e, carry: { preRolledAttack: rollD20(rng?.for(slotOf(actor), PURPOSES.ATTACK)) } }
             : e));
     return (targets.length > 0 ? targets : [actor]).map(({ id, name }) => ({
-        id, name, actionType: "automatic", effects, activeActorName: actor.name, actionName: action.name ?? "?",
+        id, name, actionType: "automatic", effects: effects.map(e => ({ ...e })), activeActorName: actor.name, actionName: action.name ?? "?",
         ...(castRank !== null && { castRank }),
     }));
 }
