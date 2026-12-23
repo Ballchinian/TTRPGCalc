@@ -12,7 +12,7 @@
 */
 
 import {
-    isCoveredByHigher, supersededBy, CONDITION_PASSTHROUGH,
+    isCoveredByHigher, supersededBy, isImmuneToCondition, conditionLevel, CONDITION_PASSTHROUGH,
 } from "../resolveActionHelper/actionResolution.js";
 import { offGuardEffects } from "../effects/effectModules/effectModules.js";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.js";
@@ -172,21 +172,23 @@ export function applyEffectsToChar(char, effects, context, { ignoreHP = false, o
                 continue;
             }
 
+            if (isImmuneToCondition(updated, condName)) continue;
             //Skip if a more severe condition already makes this one redundant
             if (isCoveredByHigher(condName, updated.effects)) continue;
+            const level = conditionLevel(condName, effect.adjustBy || 1);
             const duration = hydrateDuration(effect.duration, context);
             const existing = updated.effects.find(e => e.slug === condName);
             if (existing) {
                 //Apply the highest level; a reapplication always refreshes the duration
-                const newValue = Math.max(existing.value, effect.adjustBy ?? 1);
-                const source = resolveConditionSource(existing, effect.adjustBy ?? 1, condName, provenance);
+                const newValue = Math.max(existing.value, level);
+                const source = resolveConditionSource(existing, level, condName, provenance);
                 updated.effects = updated.effects.map(e => (e.slug === condName ? { ...e, value: newValue, duration, source } : e));
             } else {
                 //Remove the less severe conditions this one supersedes
                 const toRemove = new Set(supersededBy(condName));
                 if (toRemove.size) updated.effects = updated.effects.filter(e => !toRemove.has(e.slug));
                 updated.effects = [...updated.effects, {
-                    slug: condName, value: effect.adjustBy || 1, duration,
+                    slug: condName, value: level, duration,
                     source: buildConditionSource(condName, provenance),
                     ...conditionExtras(effect, opponentId),
                 }];

@@ -121,7 +121,7 @@ const CONDITION_TRAITS = {
 };
 
 //True if the creature is immune to a condition (by the condition's slug or a relevant trait)
-function isImmuneToCondition(char, slug) {
+export function isImmuneToCondition(char, slug) {
     const imm = (char.immunities ?? []).map(i => String(i).toLowerCase());
     if (imm.includes(slug)) return true;
     return (CONDITION_TRAITS[slug] ?? []).some(t => imm.includes(t));
@@ -182,6 +182,12 @@ export const CONDITION_PASSTHROUGH = ["consumedByIncomingStrike", "endsOnObvious
 const pinnedFields = (actionInfo) =>
     Object.fromEntries(CONDITION_PASSTHROUGH.filter(k => actionInfo[k] != null).map(k => [k, actionInfo[k]]));
 
+//The level a condition lands at, held to the cap its module defines
+export function conditionLevel(slug, level = 1) {
+    const cap = effectModules[slug]?.maxLevel;
+    return cap != null && cap !== "infinite" ? Math.min(level, cap) : level;
+}
+
 //provenance: { actor, round, actionName } stamped onto anything this applies, for recap attribution
 export const conditionResolution = (characters, actionInfo, provenance = {}) => {
     if (!actionInfo.condition || typeof actionInfo.condition !== "string") {
@@ -191,11 +197,7 @@ export const conditionResolution = (characters, actionInfo, provenance = {}) => 
     return characters.map(character => {
         const actionName = actionInfo.condition.toLowerCase();
         const mod = effectModules[actionName];
-        const rawLevel = actionInfo.adjustBy ?? 1;
-        //Clamp to maxLevel if the module defines a numeric cap
-        const condLevel = (mod?.maxLevel != null && mod.maxLevel !== "infinite")
-            ? Math.min(rawLevel, mod.maxLevel)
-            : rawLevel;
+        const condLevel = conditionLevel(actionName, actionInfo.adjustBy ?? 1);
         //Prefer the action's own duration over the module default
         const duration = stampActorClock(actionInfo.duration ?? mod?.defaultDuration ?? { type: "manual" }, provenance);
 

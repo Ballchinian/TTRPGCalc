@@ -83,6 +83,24 @@ describe("a condition meeting one already there", () => {
     });
 });
 
+describe("what a creature can take", () => {
+    const applied = (start, condition, adjustBy, extra) => apply(start, [addCondition(condition, adjustBy, extra)]);
+
+    test("a mindless creature is not frightened or put to flight", () => {
+        const mindless = char({ immunities: ["Mental"] });
+        assert.deepEqual(slugs(applied(mindless, "frightened", 2)), []);
+        assert.deepEqual(slugs(applied(mindless, "fleeing")), []);
+    });
+
+    test("immunity to one condition does not stop another", () => {
+        assert.deepEqual(slugs(applied(char({ immunities: ["prone"] }), "slowed")), ["slowed"]);
+    });
+
+    test("a level never passes the condition's own maximum", () => {
+        assert.equal(valueOf(applied(char(), "prone", 3), "prone"), 1);
+    });
+});
+
 describe("persistent damage as a condition", () => {
     const burn = (n) => addCondition("persistent fire", n, { damageType: "fire", duration: { type: "flatCheck" } });
 
