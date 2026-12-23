@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Col, Form, Modal, Row, Tooltip } from "react-bootstrap";
+import { Button, Col, Form, Modal, Row } from "react-bootstrap";
 import Hint from "../../utility/Hint";
 import AddDamage from "./AddDamage";
 import { NO_EFFECTS } from "./spellData";
@@ -33,7 +33,7 @@ function BasicDamage({ onSet }) {
 const BasicSaveFields = ({ form: { basicSave }, change }) => (
     <Row className="mb-4">
         <Col>
-            <Hint overlay={<Tooltip>{HINT}</Tooltip>} style={headingStyle}>Basic Spell ?</Hint>
+            <Hint text={HINT} style={headingStyle}>Basic Spell ?</Hint>
             <Form.Check
                 type="switch" id="basicSave" name="basicSave" aria-label="Basic save" style={{ marginLeft: "5px" }} checked={basicSave}
                 onChange={e => change(e.target.checked ? { basicSave: true } : { basicSave: false, outcomes: NO_EFFECTS })}

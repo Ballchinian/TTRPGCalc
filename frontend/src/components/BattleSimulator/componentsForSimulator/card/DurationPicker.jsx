@@ -1,11 +1,10 @@
-import { Tooltip } from "react-bootstrap";
 import { ACTOR_DURATIONS, DURATION_DEFS } from "../../../../data/durationDefs";
 import { useBattleStore } from "../../../../store/battleStore";
 import Tip from "../../../utility/Tip";
 import { fullWidthFieldStyle, pillRowStyle } from "./fieldStyles";
 import PillButton from "../../../utility/PillButton";
 
-function DurationPicker({ idPrefix, durationType, remaining, onDurationType, onRemaining }) {
+function DurationPicker({ durationType, remaining, onDurationType, onRemaining }) {
     const hasActiveActor = useBattleStore(state => !!state.target.activeActor);
     return (
         <>
@@ -14,7 +13,7 @@ function DurationPicker({ idPrefix, durationType, remaining, onDurationType, onR
                     const needsActor = ACTOR_DURATIONS.has(def.type) && !hasActiveActor;
                     const hint = needsActor ? "Requires an active actor to be selected" : def.desc;
                     return (
-                        <Tip key={def.type} popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`${idPrefix}-${def.type}`}>{hint}</Tooltip>}>
+                        <Tip key={def.type} popperConfig={{ strategy: "fixed" }} text={hint}>
                             <PillButton selected={durationType === def.type} disabled={needsActor} onSelect={() => onDurationType(def.type)}>
                                 {def.label}
                             </PillButton>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, Tooltip } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import { DURATION_DEFS } from "../../../data/durationDefs";
 import { useGameDataStore } from "../../../store/gameDataStore";
 import InputField from "../../utility/InputField";
@@ -15,7 +15,7 @@ const DurationFields = ({ duration: { type, remaining }, onChange }) => (
         <legend className="fs-6">Duration</legend>
         <div className="d-flex gap-1 flex-wrap">
             {DURATION_DEFS.map(def => (
-                <Tip key={def.type} popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`tt-dur-${def.type}`}>{def.desc}</Tooltip>}>
+                <Tip key={def.type} popperConfig={{ strategy: "fixed" }} text={def.desc}>
                     <PillButton selected={type === def.type} onSelect={() => onChange({ type: def.type, remaining })}>{def.label}</PillButton>
                 </Tip>
             ))}

@@ -53,7 +53,7 @@ function StackEditor({ stackEdit, counteract }) {
             )}
             <div style={labelStyle}>Duration:</div>
             <DurationPicker
-                idPrefix="tt-dur-se" durationType={form.durationType} remaining={form.remaining}
+                durationType={form.durationType} remaining={form.remaining}
                 onDurationType={durationType => patch({ durationType })} onRemaining={remaining => patch({ remaining })}
             />
         </div>

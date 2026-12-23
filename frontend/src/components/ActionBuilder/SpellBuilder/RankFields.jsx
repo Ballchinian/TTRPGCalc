@@ -1,4 +1,4 @@
-import { Col, Form, Row, Tooltip } from "react-bootstrap";
+import { Col, Form, Row } from "react-bootstrap";
 import { isCantrip, rankLabel, SPELL_RANKS } from "../../../data/spellRanks";
 import Hint from "../../utility/Hint";
 
@@ -26,13 +26,13 @@ const Heightening = ({ value: { interval, dice, flat }, onChange }) => (
 const RankFields = ({ form: { rank, heightening }, change, error }) => (
     <Row className="mb-4">
         <Col md={4}>
-            <Hint overlay={<Tooltip>{RANK_HINT}</Tooltip>} style={hintStyle}>Rank ?</Hint>
+            <Hint text={RANK_HINT} style={hintStyle}>Rank ?</Hint>
             <Form.Control as="select" name="rank" aria-label="Rank" value={rank} onChange={e => change({ rank: Number(e.target.value) })}>
                 {SPELL_RANKS.map(r => <option key={r} value={r}>{rankLabel(r)}</option>)}
             </Form.Control>
         </Col>
         <Col md={8}>
-            <Hint overlay={<Tooltip>{HEIGHTENING_HINT}</Tooltip>} style={hintStyle}>Heightening ?</Hint>
+            <Hint text={HEIGHTENING_HINT} style={hintStyle}>Heightening ?</Hint>
             <Heightening value={heightening} onChange={patch => change({ heightening: { ...heightening, ...patch } })} />
             {isCantrip(rank) && (
                 <div className="text-muted mt-1" style={{ fontSize: "0.8em" }}>

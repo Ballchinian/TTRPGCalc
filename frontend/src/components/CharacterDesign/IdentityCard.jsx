@@ -1,4 +1,4 @@
-import { Card, CardBody, Form, Tooltip } from "react-bootstrap";
+import { Card, CardBody, Form } from "react-bootstrap";
 import newCharacterPicture from "../../images/characterImages/blank character.png";
 import Hint from "../utility/Hint";
 import PlainButton from "../utility/PlainButton";
@@ -18,7 +18,7 @@ function NameField({ name, locked, onLocked, onChange }) {
 
 const LevelField = ({ level, onChange }) => (
     <div className="d-flex align-items-center justify-content-center gap-2 mt-2">
-        <span className="small text-muted"><Hint overlay={<Tooltip>{LEVEL_TOOLTIP}</Tooltip>}>Level</Hint></span>
+        <span className="small text-muted"><Hint text={LEVEL_TOOLTIP}>Level</Hint></span>
         <Form.Control
             type="number" size="sm" aria-label="Level" style={{ width: "70px" }} min={-1} max={25} value={level}
             onChange={e => onChange(e.target.value === "" ? "" : Number(e.target.value))} onBlur={() => onChange(clampLevel(level))}

@@ -1,4 +1,3 @@
-import { Tooltip } from "react-bootstrap";
 import Hint from "../../../utility/Hint";
 
 const valueStyle = { borderBottom: "1px dotted rgba(255,255,255,0.6)" };
@@ -24,7 +23,7 @@ function RollBreakdown({ label, breakdown }) {
         <span>
             {lines.map((line, i) => <span key={line}>{line}{i < lines.length - 1 && <br />}</span>)}
             {breakdown?.length ? (
-                <Hint overlay={<Tooltip>{explain(statName, value, breakdown)}</Tooltip>} style={valueStyle}>{value}</Hint>
+                <Hint text={explain(statName, value, breakdown)} style={valueStyle}>{value}</Hint>
             ) : value}
         </span>
     );

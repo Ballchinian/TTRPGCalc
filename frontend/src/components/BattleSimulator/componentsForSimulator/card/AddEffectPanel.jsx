@@ -41,7 +41,7 @@ function PendingEffectForm({ character, form }) {
             <div style={sectionLabelStyle}>{isPersistent ? "Persistent Damage" : `${pending.name}: Duration`}</div>
             {isPersistent && <PersistentDamageFields pending={pending} patch={patch} />}
             <DurationPicker
-                idPrefix="tt-dur-cc" durationType={pending.durationType} remaining={pending.remaining}
+                durationType={pending.durationType} remaining={pending.remaining}
                 onDurationType={durationType => patch({ durationType })} onRemaining={remaining => patch({ remaining })}
             />
             {UNSEEN_SLUGS.has(pending.name.toLowerCase()) && (

@@ -1,4 +1,4 @@
-import { Popover, Tooltip } from "react-bootstrap";
+import { Popover } from "react-bootstrap";
 import { capitalise } from "../../../../utils/capitalise";
 import Hint from "../../../utility/Hint";
 
@@ -51,9 +51,9 @@ function DamagePopover({ part: { damageType = "", persistent, tooltip, modifiers
     );
 }
 
-const Explained = ({ overlay, style, suffix, children }) => (
+const Explained = ({ suffix, ...hint }) => (
     <span>
-        <Hint overlay={overlay} style={style}>{children}</Hint>
+        <Hint {...hint} />
         {suffix}
     </span>
 );
@@ -73,9 +73,9 @@ function LogPart({ part, id }) {
                 </Explained>
             );
         case "damage":
-            return <Explained overlay={<Tooltip id={`dmg-${id}`}>{part.tooltip}</Tooltip>} style={damageStyle}>{part.text}</Explained>;
+            return <Explained text={part.tooltip} style={damageStyle}>{part.text}</Explained>;
         case "healing":
-            return <Explained overlay={<Tooltip id={`heal-${id}`}>{part.tooltip}</Tooltip>} style={healingStyle}>{part.text}</Explained>;
+            return <Explained text={part.tooltip} style={healingStyle}>{part.text}</Explained>;
         default:
             return <span>{part.text}</span>;
     }
