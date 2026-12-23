@@ -144,7 +144,7 @@ function ActionSummary({ actions }) {
                     <div key={actionName} className="d-flex justify-content-between ps-3 text-muted" style={actionRowStyle}>
                         <span>
                             ↳ {actionName}
-                            {condParts.length > 0 && <span className="text-warning-emphasis ms-2">-> {condParts.join(", ")}</span>}
+                            {condParts.length > 0 && <span className="text-warning-emphasis ms-2">-&gt; {condParts.join(", ")}</span>}
                         </span>
                         {data.totalDamage > 0 && <span>{data.totalDamage} dmg</span>}
                     </div>
@@ -256,7 +256,7 @@ export function RoundSummary({ round, actions, toggles }) {
                             return (
                             <div key={i}>
                                 <div className="d-flex justify-content-between ps-3 text-muted" style={actionRowStyle}>
-                                    <span>↳ {row.action} -> {row.target}{brackets}</span>
+                                    <span>↳ {row.action} -&gt; {row.target}{brackets}</span>
                                     <span>
                                         {row.damage > 0 && (row.diceTooltip
                                             ? <OverlayTrigger trigger={["hover", "focus"]} placement="top"
