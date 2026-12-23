@@ -1,4 +1,3 @@
-import { pillRowStyle } from "./fieldStyles";
 import PillButton from "../../../utility/PillButton";
 
 function UnseenByPicker({ observers, against = [], onChange }) {
@@ -11,7 +10,7 @@ function UnseenByPicker({ observers, against = [], onChange }) {
                     ? "Only these creatures roll the flat check, and only they are off-guard to this one."
                     : "Nobody named: hidden from everyone, and everyone it attacks is off-guard to it."}
             </div>
-            <div style={pillRowStyle}>
+            <div className="d-flex flex-wrap gap-1 mb-1">
                 {observers.map(o => (
                     <PillButton key={o.id} selected={against.includes(o.id)} onSelect={() => toggle(o.id)}>{o.name}</PillButton>
                 ))}

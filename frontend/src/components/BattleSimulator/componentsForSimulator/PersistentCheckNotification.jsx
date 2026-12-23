@@ -1,4 +1,5 @@
 import { useBattleStore } from "../../../store/battleStore";
+import SmallButton from "../../utility/SmallButton";
 import PromptPanel from "./PromptPanel";
 
 const rowStyle = {
@@ -8,13 +9,6 @@ const rowStyle = {
 const nameStyle = { color: "white", fontSize: "13px" };
 const detailStyle = { color: "var(--app-muted)", fontSize: "13px" };
 const resultStyle = { fontWeight: "600", fontSize: "13px", marginLeft: "12px" };
-const dismissStyle = {
-    marginTop: "10px", width: "100%",
-    padding: "4px 0", fontSize: "12px",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    color: "white", border: "1px solid rgba(255,255,255,0.2)",
-    borderRadius: "4px", cursor: "pointer",
-};
 
 function PersistentCheckNotification() {
     const results = useBattleStore(state => state.persistCheckResults);
@@ -38,7 +32,7 @@ function PersistentCheckNotification() {
                     </span>
                 </div>
             ))}
-            <button type="button" style={dismissStyle} onClick={clear}>Dismiss</button>
+            <div className="d-grid mt-2"><SmallButton onClick={clear}>Dismiss</SmallButton></div>
         </PromptPanel>
     );
 }

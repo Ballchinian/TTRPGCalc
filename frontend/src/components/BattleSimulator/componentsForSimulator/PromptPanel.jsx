@@ -13,9 +13,9 @@ const panelStyle = {
 const titleStyle = { fontWeight: "600", fontSize: "14px", marginBottom: "2px" };
 const subtitleStyle = { color: "var(--app-muted)", fontSize: "12px", marginBottom: "10px" };
 
-function PromptPanel({ layer, borderColor, titleColor, title, subtitle, children }) {
+function PromptPanel({ layer, borderColor, titleColor, title, subtitle, children, ...rest }) {
     return (
-        <div role="alert" style={{ ...panelStyle, zIndex: layer, border: `1px solid ${borderColor}` }}>
+        <div role="alert" style={{ ...panelStyle, zIndex: layer, border: `1px solid ${borderColor}` }} {...rest}>
             <div style={{ ...titleStyle, color: titleColor }}>{title}</div>
             <div style={subtitleStyle}>{subtitle}</div>
             {children}

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "react-bootstrap";
 import PlainButton from "../../../utility/PlainButton";
-import { numberInputStyle } from "./fieldStyles";
 
 const barStyle = (filled) => ({
     background: `linear-gradient(to right, #1e7e34 ${filled}%, #343a40 ${filled}%)`,
@@ -30,7 +29,7 @@ function HealthBar({ stats: { maxHealth = 0, currentHealth = 0, tempHP = 0 } = {
                 type="number" value={typed} min={0} max={maxHealth} autoFocus aria-label="Current health"
                 onChange={e => setTyped(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") commit(); if (e.key === "Escape") setTyped(null); }}
-                style={{ ...numberInputStyle, width: "70px" }}
+                className="small-field" style={{ width: "70px" }}
             />
             <Button size="sm" variant="success" aria-label="Save health" onClick={commit}>✓</Button>
             <Button size="sm" variant="secondary" aria-label="Cancel" onClick={() => setTyped(null)}>✕</Button>

@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { Form } from "react-bootstrap";
 
-const inputStyle = { background: "#222", color: "white", border: "1px solid #555" };
 const listStyle = {
     background: "var(--app-panel)",
     color: "#dfe6e2",
@@ -66,7 +65,7 @@ function SearchbarToggle({ placeholder = "Search...", list = [], onSelect, onBlu
                 placeholder={placeholder} aria-label={placeholder}
                 aria-expanded={matches.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
                 aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-                value={query} style={inputStyle}
+                value={query}
                 onChange={e => search(e.target.value)} onBlur={close} onKeyDown={onKeyDown}
             />
             {matches.length > 0 && (

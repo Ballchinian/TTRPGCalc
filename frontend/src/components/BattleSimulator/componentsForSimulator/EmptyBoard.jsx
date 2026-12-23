@@ -1,14 +1,7 @@
 import { Button } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 
-const panelStyle = {
-    maxWidth: "620px",
-    background: "rgba(255,255,255,0.04)",
-    border: "1px solid rgba(255,255,255,0.12)",
-    borderRadius: "8px",
-    padding: "16px 20px",
-    marginBottom: "10px",
-};
+const panelStyle = { maxWidth: "620px", padding: "16px 20px", marginBottom: "10px" };
 const leadStyle = { color: "var(--app-soft)", fontSize: "0.9rem", marginBottom: "10px" };
 const listStyle = { color: "var(--app-muted)", fontSize: "0.85rem", paddingLeft: "20px", marginBottom: 0 };
 
@@ -16,7 +9,7 @@ function EmptyBoard() {
     const navigate = useNavigate();
 
     return (
-        <div style={panelStyle}>
+        <div className="inset-panel" style={panelStyle}>
             <h5 className="text-white">Nothing on the board yet</h5>
             <p style={leadStyle}>
                 Put both sides on the board, then ask which of two actions deals more damage on average, or play the

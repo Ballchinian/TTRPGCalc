@@ -6,7 +6,6 @@ import { useGameDataStore } from "../../../../store/gameDataStore";
 import SearchbarToggle from "../../../utility/searchbarToggle";
 import ConditionSourcePicker from "../ConditionSourcePicker";
 import DurationPicker from "./DurationPicker";
-import { fullWidthFieldStyle } from "./fieldStyles";
 import UnseenByPicker from "./UnseenByPicker";
 import { useEffectForm } from "./useEffectForm";
 
@@ -17,7 +16,7 @@ function PersistentDamageFields({ pending, patch }) {
     const damageTypes = useGameDataStore(state => state.damageTypes);
     return (
         <>
-            <select aria-label="Damage type" value={pending.damageType} onChange={e => patch({ damageType: e.target.value })} style={fullWidthFieldStyle}>
+            <select aria-label="Damage type" value={pending.damageType} onChange={e => patch({ damageType: e.target.value })} className="small-field w-100 mb-1">
                 <option value="">-- Damage type --</option>
                 {(damageTypes ?? []).map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
             </select>
@@ -26,7 +25,7 @@ function PersistentDamageFields({ pending, patch }) {
                 value={pending.damageAmount}
                 onChange={e => patch({ damageAmount: Math.max(1, parseInt(e.target.value, 10) || 1) })}
                 onWheel={e => e.preventDefault()}
-                style={fullWidthFieldStyle}
+                className="small-field w-100 mb-1"
             />
         </>
     );
