@@ -1,4 +1,6 @@
-export const initialState = {
+import type { BattleState } from "./battleState";
+
+export const initialState: BattleState = {
     ownerUserID: null,
     parties: { heroes: [], foes: [] },
     target: { mode: null, activeActor: null, selectedTargetCharacters: [] },

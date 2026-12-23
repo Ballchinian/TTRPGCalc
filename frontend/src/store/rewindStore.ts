@@ -1,17 +1,36 @@
 import { create } from "zustand";
 import { useBattleStore } from "./battleStore";
+import type { BattleState } from "./battle/battleState";
+
+type Snapshot = Pick<BattleState, "parties" | "round" | "initiative" | "log">
+    & Pick<BattleState["target"], "activeActor" | "selectedTargetCharacters">;
+
+export interface RewindStep {
+    id: number;
+    label: string;
+    round: number;
+    state: Snapshot;
+}
+
+interface RewindStore {
+    steps: RewindStep[];
+    capture: (label: string) => void;
+    rewindTo: (id: number) => void;
+    stepBack: () => void;
+    clearRewind: () => void;
+}
 
 export const MAX_REWIND_STEPS = 25;
 
 let nextStepId = 0;
 
-function captureState() {
+function captureState(): Snapshot {
     const { parties, round, initiative, log, target } = useBattleStore.getState();
     const { activeActor, selectedTargetCharacters } = target;
     return { parties, round, initiative, log, activeActor, selectedTargetCharacters };
 }
 
-const restoreState = ({ activeActor, selectedTargetCharacters, ...battle }) => useBattleStore.setState({
+const restoreState = ({ activeActor, selectedTargetCharacters, ...battle }: Snapshot) => useBattleStore.setState({
     ...battle,
     target: { mode: null, activeActor, selectedTargetCharacters },
     error: "",
@@ -21,7 +40,7 @@ const restoreState = ({ activeActor, selectedTargetCharacters, ...battle }) => u
     persistCheckResults: [],
 });
 
-export const useRewindStore = create((set, get) => ({
+export const useRewindStore = create<RewindStore>()((set, get) => ({
     steps: [],
 
     capture: (label) => set(({ steps }) => {
@@ -31,10 +50,10 @@ export const useRewindStore = create((set, get) => ({
 
     rewindTo: (id) => {
         const { steps } = get();
-        const index = steps.findIndex(s => s.id === id);
-        if (index === -1) return;
-        restoreState(steps[index].state);
-        set({ steps: steps.slice(0, index) });
+        const step = steps.find(s => s.id === id);
+        if (!step) return;
+        restoreState(step.state);
+        set({ steps: steps.slice(0, steps.indexOf(step)) });
     },
 
     stepBack: () => {

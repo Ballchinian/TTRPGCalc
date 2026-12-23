@@ -1,8 +1,9 @@
 import { initialState } from "./initialState";
+import type { GetBattle, SessionActions, SetBattle } from "./battleState";
 
 const { ownerUserID: _owner, settings: _settings, ...freshBattle } = initialState;
 
-export const createSessionSlice = (set, get) => ({
+export const createSessionSlice = (set: SetBattle, get: GetBattle): SessionActions => ({
     updateSetting: (key, value) => set(state => ({
         settings: { ...state.settings, [key]: value },
         ...(key === "diceMode" && { log: {} }),

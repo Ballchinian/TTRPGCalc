@@ -25,7 +25,7 @@ export interface TraitProfile {
     elementalDamage?: TraitData;
 }
 
-interface TraitField {
+export interface TraitField {
     key: keyof TraitData;
     type: "select" | "text" | "number";
     label: string;
@@ -36,7 +36,7 @@ interface TraitField {
     max?: number;
 }
 
-interface TraitModule {
+export interface TraitModule {
     label: string;
     render: { fields: TraitField[] } | null;
     effects: Record<string, boolean | number>;

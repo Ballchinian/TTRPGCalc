@@ -9,8 +9,9 @@ import { createSessionSlice } from "./battle/sessionSlice";
 import { createSpendingSlice } from "./battle/spendingSlice";
 import { createTargetingSlice } from "./battle/targetingSlice";
 import { createTurnSlice } from "./battle/turnSlice";
+import type { BattleStore } from "./battle/battleState";
 
-export const useBattleStore = create(persist(
+export const useBattleStore = create<BattleStore>()(persist(
     (set, get) => ({
         ...initialState,
         ...createPartySlice(set, get),
