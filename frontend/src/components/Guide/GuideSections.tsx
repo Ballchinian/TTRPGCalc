@@ -1,8 +1,21 @@
+import type { ReactNode } from "react";
 import { Table } from "react-bootstrap";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
 import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
 import TitledCard from "../utility/TitledCard";
+
+interface SectionProps {
+    id: string;
+    title: string;
+    children: ReactNode;
+}
+
+interface ReferenceTableProps {
+    headings: [string, string];
+    rows: [name: string, meaning: string][];
+    className: string;
+}
 
 const RESOLUTION_STEPS = [
     "Apply the actor's offensive bonuses and each target's defensive ones.",
@@ -12,7 +25,7 @@ const RESOLUTION_STEPS = [
     "Build the log and the statistics, and return the updated combatants.",
 ];
 
-function Section({ id, title, children }) {
+function Section({ id, title, children }: SectionProps) {
     return (
         <TitledCard heading="h4" className="mb-4" id={id} title={title}>
             {children}
@@ -20,7 +33,7 @@ function Section({ id, title, children }) {
     );
 }
 
-const ReferenceTable = ({ headings: [first, second], rows, className }) => (
+const ReferenceTable = ({ headings: [first, second], rows, className }: ReferenceTableProps) => (
     <Table bordered responsive variant="dark" className={`small ${className}`}>
         <thead>
             <tr><th style={{ width: "12rem" }}>{first}</th><th>{second}</th></tr>

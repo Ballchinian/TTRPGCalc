@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import Navbar from "./Navbar";
@@ -10,7 +10,7 @@ async function loadGameData() {
     useBattleStore.getState().syncPartyStats(useGameDataStore.getState().characterList);
 }
 
-function Layout({ children, onLogout }) {
+function Layout({ children, onLogout }: { children: ReactNode; onLogout?: () => void }) {
     const fetchError = useGameDataStore(state => state.fetchError);
     useEffect(() => { loadGameData(); }, []);
 

@@ -1,17 +1,30 @@
-import { amount, costWarning, degreeLabel, percent } from "./worthWords";
+import type { CSSProperties } from "react";
+import { amount, costWarning, degreeLabel, percent, type Judgement } from "./worthWords";
 
-const PARTS = [
+interface DegreesProps {
+    degrees: Judgement["degrees"];
+    targets: number;
+}
+
+interface OptionResultProps {
+    name: string;
+    result: Judgement;
+    scale: number;
+    wins: boolean;
+}
+
+const PARTS: { key: "direct" | "leftover" | "setUp"; label: string; color: string }[] = [
     { key: "direct", label: "Damage it deals itself", color: "#e0a030" },
     { key: "leftover", label: "Attacks with the actions left over", color: "#7f93a8" },
     { key: "setUp", label: "Extra damage it sets up", color: "#4fb3bf" },
 ];
 
-const swatch = (color) => ({ display: "inline-block", width: 12, height: 12, borderRadius: 2, background: color, marginRight: 8 });
+const swatch = (color: string) => ({ display: "inline-block", width: 12, height: 12, borderRadius: 2, background: color, marginRight: 8 });
 
 //Bootstrap's table text is black whatever the page behind it
-const onDarkPage = { "--bs-table-color": "inherit", "--bs-table-bg": "transparent", borderColor: "var(--bs-secondary)" };
+const onDarkPage = { "--bs-table-color": "inherit", "--bs-table-bg": "transparent", borderColor: "var(--bs-secondary)" } as CSSProperties;
 
-function Bar({ result, scale }) {
+function Bar({ result, scale }: Pick<OptionResultProps, "result" | "scale">) {
     return (
         <div aria-hidden="true" className="d-flex rounded overflow-hidden mb-3" style={{ height: 18, background: "rgba(255,255,255,0.08)", gap: 2 }}>
             {PARTS.filter(p => result[p.key] > 0).map(p => (
@@ -21,7 +34,7 @@ function Bar({ result, scale }) {
     );
 }
 
-function Degrees({ degrees, targets }) {
+function Degrees({ degrees, targets }: DegreesProps) {
     return (
         <table className="table table-sm mb-0" style={onDarkPage}>
             <caption className="caption-top pb-1">{targets > 1 ? "By result, for each target on average" : "By result"}</caption>
@@ -41,7 +54,7 @@ function Degrees({ degrees, targets }) {
     );
 }
 
-function OptionResult({ name, result, scale, wins }) {
+function OptionResult({ name, result, scale, wins }: OptionResultProps) {
     const warning = costWarning(result);
     return (
         <section className={`border rounded p-3 h-100 ${wins ? "border-success" : "border-secondary"}`} aria-label={name}>

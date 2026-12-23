@@ -1,8 +1,9 @@
-import { Button, Card } from "react-bootstrap";
+import { Card } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import calculator from "../../images/homepageImages/calculator.png";
 import shield from "../../images/homepageImages/shield.png";
 import sword from "../../images/homepageImages/sword.png";
+import LinkButton from "../utility/LinkButton";
 import "./Homepage.css";
 
 const ANSWERS = [
@@ -44,9 +45,9 @@ const Intro = () => (
             under the real rules.
         </p>
         <div className="homepageActions">
-            <Button as={Link} to="/example-battle" variant="success" size="lg">See a finished fight</Button>
-            <Button as={Link} to="/battle-calculator/battle-simulator" variant="outline-light" size="lg">Open the simulator</Button>
-            <Button as={Link} to="/guide" variant="outline-light" size="lg">How it works</Button>
+            <LinkButton to="/example-battle" variant="success" size="lg">See a finished fight</LinkButton>
+            <LinkButton to="/battle-calculator/battle-simulator" variant="outline-light" size="lg">Open the simulator</LinkButton>
+            <LinkButton to="/guide" variant="outline-light" size="lg">How it works</LinkButton>
         </div>
     </div>
 );

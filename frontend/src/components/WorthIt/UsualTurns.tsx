@@ -1,31 +1,50 @@
 import { Form } from "react-bootstrap";
 import SelectField from "../utility/SelectField";
 import { ActionSelect } from "./OptionPicker";
+import type { ChosenAction } from "../../../../backend/modules/worth/outcomes.ts";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type { PickedUsual, UsualPicks } from "../../store/worthStore";
+
+interface UsualTurnProps {
+    char: Combatant;
+    actions: ChosenAction[];
+    usual: PickedUsual | null | undefined;
+    opponents: Combatant[];
+    onChange: (usual: PickedUsual) => void;
+}
+
+interface UsualTurnsProps {
+    heroes: Combatant[];
+    foes: Combatant[];
+    usualById: UsualPicks;
+    actionsOf: (char: Combatant) => ChosenAction[];
+    onChange: (id: string, usual: PickedUsual) => void;
+}
 
 const TIMES = [1, 2, 3];
 
-function UsualTurn({ char, actions, usual, opponents, onChange }) {
+function UsualTurn({ char, actions, usual, opponents, onChange }: UsualTurnProps) {
     const actionId = `usual-${char.id}-action`;
-    const pickAction = (action) => onChange(action
+    const pickAction = (action: ChosenAction | null) => onChange(action
         ? { ...action, times: usual?.times || 1, targetId: usual?.targetId ?? opponents[0]?.id ?? null }
         : { type: "weapon", name: "", times: 0, targetId: null });
-    const attacking = usual?.times > 0;
+    const attack = usual && usual.times > 0 ? usual : null;
 
     return (
         <div className="row g-2 align-items-end mb-3">
             <div className="col-12 col-md-5">
                 <Form.Label htmlFor={actionId}>{char.name}</Form.Label>
-                <ActionSelect id={actionId} actions={actions} value={attacking ? usual : null} emptyLabel="Doesn't attack" onChange={pickAction} />
+                <ActionSelect id={actionId} actions={actions} value={attack} emptyLabel="Doesn't attack" onChange={pickAction} />
             </div>
-            {attacking && (
+            {attack && (
                 <>
                     <SelectField
                         arrow label="Times a turn" className="col-5 col-md-3" options={TIMES}
-                        value={usual.times} onChange={e => onChange({ ...usual, times: Number(e.target.value) })}
+                        value={attack.times} onChange={e => onChange({ ...attack, times: Number(e.target.value) })}
                     />
                     <SelectField
                         arrow label="Target" className="col-7 col-md-4" options={opponents.map(o => ({ value: o.id, label: o.name }))}
-                        value={usual.targetId ?? ""} onChange={e => onChange({ ...usual, targetId: e.target.value })}
+                        value={attack.targetId ?? ""} onChange={e => onChange({ ...attack, targetId: e.target.value })}
                     />
                 </>
             )}
@@ -33,8 +52,8 @@ function UsualTurn({ char, actions, usual, opponents, onChange }) {
     );
 }
 
-function UsualTurns({ heroes, foes, usualById, actionsOf, onChange }) {
-    const rowsFor = (chars, opponents) => chars.map(c => (
+function UsualTurns({ heroes, foes, usualById, actionsOf, onChange }: UsualTurnsProps) {
+    const rowsFor = (chars: Combatant[], opponents: Combatant[]) => chars.map(c => (
         <UsualTurn key={c.id} char={c} actions={actionsOf(c)} usual={usualById[c.id]} opponents={opponents} onChange={action => onChange(c.id, action)} />
     ));
     return (

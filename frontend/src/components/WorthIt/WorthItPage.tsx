@@ -5,14 +5,17 @@ import { useGameDataStore } from "../../store/gameDataStore";
 import { useWorthStore } from "../../store/worthStore";
 import SelectField from "../utility/SelectField";
 import OptionPicker from "./OptionPicker";
-import { useComparison } from "./useComparison";
+import { useComparison, type Party, type Sides } from "./useComparison";
 import UsualTurns from "./UsualTurns";
 import Verdict from "./Verdict";
 import { actionsFor } from "./worthRequest";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
 
 const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
 
-function TurnFields({ heroes, hero }) {
+const hasMembers = (party: Combatant[]): party is Party => party.length > 0;
+
+function TurnFields({ heroes, hero }: { heroes: Combatant[]; hero: Combatant }) {
     const { foesOffGuard, setHero, setFoesOffGuard } = useWorthStore();
     return (
         <div className="d-flex flex-wrap gap-4 align-items-end mb-3">
@@ -28,9 +31,9 @@ function TurnFields({ heroes, hero }) {
     );
 }
 
-function Comparison({ heroes, foes }) {
+function Comparison({ heroes, foes }: Sides) {
     const { options, setOption, setUsual } = useWorthStore();
-    const { game, hero, order, isRolled, usualById, ready, comparison } = useComparison({ heroes, foes });
+    const { game, hero, order, isRolled, usualById, comparison } = useComparison({ heroes, foes });
 
     return (
         <>
@@ -39,14 +42,14 @@ function Comparison({ heroes, foes }) {
                 {["This action", "Or this one"].map((label, i) => (
                     <div key={label} className="col-12 col-md-6">
                         <OptionPicker
-                            label={label} name={`worth-${i}`} option={options[i]} actions={actionsFor(hero, game)} game={game}
+                            label={label} name={`worth-${i}`} option={options[i] ?? null} actions={actionsFor(hero, game)} game={game}
                             heroes={heroes} foes={foes} level={hero.level} onChange={option => setOption(i, option)}
                         />
                     </div>
                 ))}
             </div>
-            {comparison?.options.every(Boolean)
-                ? <Verdict comparison={comparison} choices={ready} heroes={heroes} foes={foes} usualById={usualById} order={order} isRolled={isRolled} heroName={hero.name} />
+            {comparison
+                ? <Verdict comparison={comparison} heroes={heroes} foes={foes} usualById={usualById} order={order} isRolled={isRolled} heroName={hero.name} />
                 : <p role="status" className="fs-5">Choose two actions and who they hit to see which deals more damage on average.</p>}
             <UsualTurns heroes={heroes} foes={foes} usualById={usualById} actionsOf={c => actionsFor(c, game)} onChange={setUsual} />
         </>
@@ -68,7 +71,7 @@ function WorthItPage() {
             </div>
             {fetchError && <p role="alert">{fetchError}</p>}
             {loading && <p>Loading game data...</p>}
-            {!loading && !fetchError && (heroes.length && foes.length
+            {!loading && !fetchError && (hasMembers(heroes) && hasMembers(foes)
                 ? <Comparison heroes={heroes} foes={foes} />
                 : <p>Add at least one hero and one enemy in the simulator first.</p>)}
         </div>

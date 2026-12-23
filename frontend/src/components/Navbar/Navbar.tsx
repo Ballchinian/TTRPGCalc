@@ -12,7 +12,7 @@ const LINKS = {
     "/guide": "How It Works",
 };
 
-function Navbar({ onLogout }) {
+function Navbar({ onLogout }: { onLogout?: () => void }) {
     const navigate = useNavigate();
     const logOut = async () => {
         await logout();

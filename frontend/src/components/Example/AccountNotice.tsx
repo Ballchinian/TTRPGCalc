@@ -1,5 +1,4 @@
-import { Button } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import LinkButton from "../utility/LinkButton";
 import TitledCard from "../utility/TitledCard";
 
 const WITHOUT_ACCOUNT = [
@@ -20,8 +19,8 @@ const AccountNotice = () => (
             <ul className="mb-0">{WITH_ACCOUNT.map(item => <li key={item}>{item}</li>)}</ul>
         </div>
         <div className="d-flex flex-wrap gap-2 mt-3">
-            <Button as={Link} to="/register" variant="success">Create a free account</Button>
-            <Button as={Link} to="/" variant="outline-light">Sign in</Button>
+            <LinkButton to="/register" variant="success">Create a free account</LinkButton>
+            <LinkButton to="/" variant="outline-light">Sign in</LinkButton>
         </div>
     </TitledCard>
 );

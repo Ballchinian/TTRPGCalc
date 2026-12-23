@@ -1,12 +1,62 @@
 import blankPicture from "../../images/characterImages/blank character.png";
 import { buildConditionSource } from "../../utils/conditionSource";
+import type { ClassOption } from "../../../../backend/types/classFeature.ts";
+import type { Combatant, DamageAdjustment } from "../../../../backend/types/combatant.ts";
+import type { AppliedCondition, Side } from "../../../../backend/types/condition.ts";
+import type { Save } from "../../../../backend/types/stats.ts";
+import type { BattleState, Parties } from "../../store/battle/battleState";
 
-const LIRIAN = { id: "example-lirian", name: "Lirian Vess", side: "hero" };
-const BRANDT = { id: "example-brandt", name: "Brandt Ironhale", side: "hero" };
-const WARCALLER = { id: "example-warcaller", name: "Ogre Warcaller", side: "foe" };
-const SKELETON = { id: "example-skeleton", name: "Skeletal Champion", side: "foe" };
+interface Fighter {
+    id: string;
+    name: string;
+    side: Side;
+}
 
-function character({ id, name, level, side, hp, currentHp, ac, dc = 0, perception, saves, str = 0, strHit = 0, dexHit = 0, classOption = null, resistances = [], effects = [] }) {
+interface FighterSheet extends Fighter {
+    level: number;
+    hp: number;
+    currentHp: number;
+    ac: number;
+    dc?: number;
+    perception: number;
+    saves: Record<Save, number>;
+    str?: number;
+    strHit?: number;
+    dexHit?: number;
+    classOption?: ClassOption | null;
+    resistances?: DamageAdjustment[];
+    effects?: AppliedCondition[];
+}
+
+interface ConditionWorth {
+    condition: string;
+    damage: number;
+    castBy: string;
+}
+
+interface ActionResult {
+    damage: number;
+    healing: number;
+    resisted: number;
+    ifOffGuard: number;
+    killed: boolean;
+    effects: ConditionWorth[];
+}
+
+export interface FightAction extends ActionResult {
+    actor: Fighter;
+    action: string;
+    target: string;
+}
+
+const LIRIAN: Fighter = { id: "example-lirian", name: "Lirian Vess", side: "hero" };
+const BRANDT: Fighter = { id: "example-brandt", name: "Brandt Ironhale", side: "hero" };
+const WARCALLER: Fighter = { id: "example-warcaller", name: "Ogre Warcaller", side: "foe" };
+const SKELETON: Fighter = { id: "example-skeleton", name: "Skeletal Champion", side: "foe" };
+
+function character({
+    id, name, level, side, hp, currentHp, ac, dc = 0, perception, saves, str = 0, strHit = 0, dexHit = 0, classOption = null, resistances = [], effects = [],
+}: FighterSheet): Combatant {
     return {
         id,
         sourceID: `${id}-sheet`,
@@ -18,6 +68,8 @@ function character({ id, name, level, side, hp, currentHp, ac, dc = 0, perceptio
         effects,
         offGuardSources: [],
         mapAttacks: 0,
+        spentRiders: [],
+        turnEndedRound: null,
         critSpec: false,
         actionsRemaining: [true, true, true],
         stats: {
@@ -36,7 +88,7 @@ function character({ id, name, level, side, hp, currentHp, ac, dc = 0, perceptio
     };
 }
 
-const parties = {
+const parties: Parties = {
     heroes: [
         character({
             ...LIRIAN, level: 5, hp: 68, currentHp: 36, ac: 21, dc: 21, perception: 11,
@@ -69,15 +121,17 @@ const parties = {
     ],
 };
 
-const effect = (condition, damage, castBy) => ({ condition, damage, castBy: castBy.name });
-const byFear = (damage) => effect("frightened", damage, LIRIAN);
-const byPhantomPain = (damage) => effect("sickened", damage, LIRIAN);
-const byDemoralize = (damage) => effect("frightened", damage, BRANDT);
+const effect = (condition: string, damage: number, castBy: Fighter): ConditionWorth => ({ condition, damage, castBy: castBy.name });
+const byFear = (damage: number) => effect("frightened", damage, LIRIAN);
+const byPhantomPain = (damage: number) => effect("sickened", damage, LIRIAN);
+const byDemoralize = (damage: number) => effect("frightened", damage, BRANDT);
 
-const act = (actor, action, target, { damage = 0, healing = 0, resisted = 0, ifOffGuard = 0, killed = false, effects = [] } = {}) =>
-    ({ actor, action, target: target.name, damage, healing, resisted, ifOffGuard, killed, effects });
+const act = (
+    actor: Fighter, action: string, target: Fighter,
+    { damage = 0, healing = 0, resisted = 0, ifOffGuard = 0, killed = false, effects = [] }: Partial<ActionResult> = {},
+): FightAction => ({ actor, action, target: target.name, damage, healing, resisted, ifOffGuard, killed, effects });
 
-export const EXAMPLE_ROUNDS = [
+export const EXAMPLE_ROUNDS: FightAction[][] = [
     [
         act(LIRIAN, "Fear", WARCALLER),
         act(BRANDT, "Greatsword Strike", WARCALLER, { damage: 21, ifOffGuard: 5, effects: [byFear(4)] }),
@@ -98,7 +152,7 @@ export const EXAMPLE_ROUNDS = [
     ],
 ];
 
-const board = {
+const board: Pick<BattleState, "parties" | "round" | "initiative"> = {
     parties,
     round: 4,
     initiative: {

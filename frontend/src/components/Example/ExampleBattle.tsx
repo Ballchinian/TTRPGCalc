@@ -15,7 +15,7 @@ const Highlights = () => (
     </TitledCard>
 );
 
-const ExampleBattle = ({ authed = false }) => (
+const ExampleBattle = ({ authed = false }: { authed?: boolean }) => (
     <div className="container py-4 text-white" style={{ maxWidth: "900px" }}>
         <h2 className="mb-1">{EXAMPLE_BATTLE_NAME}</h2>
         <div className="text-muted small mb-3">An example battle, already played out</div>

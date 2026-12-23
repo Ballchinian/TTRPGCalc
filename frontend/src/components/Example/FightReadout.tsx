@@ -1,9 +1,26 @@
+import type { ReactNode } from "react";
 import { Table } from "react-bootstrap";
 import { capitalise } from "../../utils/capitalise";
 import TitledCard from "../utility/TitledCard";
 import { summarizeFight } from "./summarizeFight";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type { Parties } from "../../store/battle/battleState";
+import type { FightAction } from "./fightData";
 
-const RESULTS = [
+type Summary = ReturnType<typeof summarizeFight>;
+
+interface RowProps {
+    label: string;
+    value: number;
+    indent?: boolean;
+}
+
+interface FightReadoutProps {
+    parties: Parties;
+    rounds: FightAction[][];
+}
+
+const RESULTS: { key: Exclude<keyof Summary, "byCondition" | "byActor">; label: string }[] = [
     { key: "rounds", label: "Rounds" },
     { key: "actions", label: "Actions taken" },
     { key: "totalDamage", label: "Total damage (both sides)" },
@@ -14,20 +31,20 @@ const RESULTS = [
     { key: "kills", label: "Kills" },
 ];
 
-const Row = ({ label, value, indent = false }) => (
+const Row = ({ label, value, indent = false }: RowProps) => (
     <tr>
         <td className={indent ? "ps-4" : undefined}>{label}</td>
         <td className="text-end">{value}</td>
     </tr>
 );
 
-const SectionRow = ({ children }) => (
+const SectionRow = ({ children }: { children: ReactNode }) => (
     <tr><td colSpan={2} className="text-muted small pt-3">{children}</td></tr>
 );
 
-const names = (side) => side.map(c => c.name).join(", ");
+const names = (side: Combatant[]) => side.map(c => c.name).join(", ");
 
-function FightReadout({ parties, rounds }) {
+function FightReadout({ parties, rounds }: FightReadoutProps) {
     const summary = summarizeFight(rounds);
 
     return (
