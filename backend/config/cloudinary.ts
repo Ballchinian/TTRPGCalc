@@ -1,8 +1,6 @@
+import "./env.ts";
 import { v2 as cloudinary } from "cloudinary";
-import multer from "multer";
-//dotenv must be called here because this module loads before server.js finishes configuring env
-import dotenv from "dotenv";
-dotenv.config({ quiet: true });
+import multer, { type Options } from "multer";
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -10,20 +8,19 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const fileFilter = (_req, file, cb) => {
-    const allowed = ["image/jpeg", "image/png"];
-    if (allowed.includes(file.mimetype)) cb(null, true);
-    else cb(new Error("Invalid file type. Only JPEG and PNG are allowed."), false);
+const fileFilter: Options["fileFilter"] = (_req, file, cb) => {
+    if (["image/jpeg", "image/png"].includes(file.mimetype)) cb(null, true);
+    else cb(new Error("Invalid file type. Only JPEG and PNG are allowed."));
 };
 
 //Held in memory because uploadToCloudinary streams the buffer, with no storage adapter in between
 export const parser = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter });
 
-export const uploadToCloudinary = (buffer) =>
-    new Promise((resolve, reject) => {
+export const uploadToCloudinary = (buffer: Buffer) =>
+    new Promise<string>((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             { folder: "characters", allowed_formats: ["jpg", "png"] },
-            (err, result) => (err ? reject(err) : resolve(result.secure_url)),
+            (err, result) => (result ? resolve(result.secure_url) : reject(err ?? new Error("Cloudinary returned no image"))),
         );
         stream.end(buffer);
     });

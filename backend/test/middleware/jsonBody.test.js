@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { jsonBody } from "../../middleware/jsonBody.js";
+import { jsonBody } from "../../middleware/jsonBody.ts";
 
 let server;
 let url;

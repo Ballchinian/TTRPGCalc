@@ -1,6 +1,21 @@
-import mongoose from "mongoose";
+import mongoose, { type HydratedDocument } from "mongoose";
 
-const userSchema = new mongoose.Schema({
+export interface StoredUser {
+    email: string;
+    name: string;
+    password?: string;
+    googleId?: string;
+    facebookId?: string;
+    resetToken?: string | null;
+    resetTokenExpiry?: Date | null;
+    refreshToken?: string | null;
+    refreshTokenExpiry?: Date | null;
+}
+
+export type UserDocument = HydratedDocument<StoredUser>;
+export type ProviderField = "googleId" | "facebookId";
+
+const userSchema = new mongoose.Schema<StoredUser>({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
     name: { type: String, required: true, maxlength: 128 },
     //Optional: accounts created via an OAuth provider (Google, ...) have no password

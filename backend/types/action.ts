@@ -132,7 +132,6 @@ export interface Heightening {
 export type Grip = "one" | "two";
 
 export interface ActionModule<Effect = ActionEffect> {
-    _id?: string;
     name: string;
     type: "roll" | "automatic";
     category?: "weapon" | "spell";

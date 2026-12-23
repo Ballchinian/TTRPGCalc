@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+import mongoose, { type InferSchemaType } from "mongoose";
+
 const statConstant = { type: Number, min: -9999, max: 9999, default: 0 };
 
 const dmgModSchema = new mongoose.Schema(
@@ -174,5 +175,7 @@ const characterSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 characterSchema.index({ playerID: 1 });
+
+export type CharacterRecord = InferSchemaType<typeof characterSchema>;
 
 export default mongoose.model("Character", characterSchema);

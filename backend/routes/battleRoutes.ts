@@ -1,5 +1,5 @@
 import express from "express";
-import { resolveAction } from "../controllers/battleController.js";
+import { resolveAction } from "../controllers/battleController.ts";
 
 const router = express.Router();
 
