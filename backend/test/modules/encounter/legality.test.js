@@ -5,12 +5,6 @@ import {
     gatingFlatChecks, targetFlatChecks, traitSpendKey,
 } from "../../../modules/encounter/legality.ts";
 
-/*
-    `classFeatures.test.js` next door checks the
-    registry's shape; these check what it decides, which is the half that can drift without anything
-    looking broken.
-*/
-
 const swashbuckler = (overrides = {}) => ({
     id: "a1", name: "Swash", side: "hero",
     classOption: { feature: "swashbuckler", style: "braggart", config: { preciseStrike: 2, finisherDice: { numRolled: 2, diceRolled: 6 } } },
@@ -47,7 +41,6 @@ test("eligibleStrikeRider: panache opens Precise Strike and the Finisher", () =>
 });
 
 test("eligibleStrikeRider: a weapon the filter rejects gets no rider at all", () => {
-    //The swashbuckler's filter wants an agile or finesse melee weapon, which a bow is not
     assert.equal(eligibleStrikeRider(withPanache(), bow), null);
 });
 

@@ -5,11 +5,7 @@ import { formatAction } from "../../../../modules/resolveActionHelper/formatActi
 import { exactAvgOfDice } from "../../../../utility/diceUtils.ts";
 import { mage, ogre, fighter, longsword, fear } from "./fixtures.js";
 
-/*
-    The numbers every later branches test leans on. Read off the first two steps of
-    resolveActionHelper, which is where the odds and the unfloored average are decided: the HP it
-    hands back is floored, so 9.35 would read as 9.
-*/
+//resolveActionHelper floors the HP it hands back, so the unfloored average is read a step earlier
 
 const read = (actor, target, actionData) => {
     const adjustedTarget = applyStatChanges({}, target, actor.id);

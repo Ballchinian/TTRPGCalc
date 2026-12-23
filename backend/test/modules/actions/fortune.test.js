@@ -4,12 +4,6 @@ import { rollAdjustment, keptRoll, rollCount, faceWeights, FORTUNE, MISFORTUNE }
 import likelihoodTable from "../../../utility/likelihoodTable.ts";
 import { MULTIPLIER_TABLE } from "../../../data/outcomeDefs.ts";
 
-/*
-    Rolling twice changes the odds without changing a single modifier, so the averaged modes have to
-    reweight the die rather than count faces. A wrong weighting here is invisible: every number still
-    looks plausible, it is just the wrong hit rate for the whole fight.
-*/
-
 const D20 = 20;
 
 test("rollAdjustment: fortune and misfortune cancel rather than stacking", () => {
@@ -47,10 +41,9 @@ test("faceWeights: every distribution still adds up to the whole die", () => {
 test("faceWeights: fortune leans on the high faces and misfortune on the low ones", () => {
     const fortune = faceWeights(FORTUNE).weights;
     const misfortune = faceWeights(MISFORTUNE).weights;
-    //Keeping the better of two rolls lands on a 20 in 39 of the 400 pairs, and on a 1 in exactly 1
+    //Of the 400 pairs of rolls, 39 contain a 20 and exactly 1 is a double 1
     assert.equal(fortune[20], 39);
     assert.equal(fortune[1], 1);
-    //Misfortune is that distribution read backwards
     assert.equal(misfortune[1], 39);
     assert.equal(misfortune[20], 1);
     for (let face = 1; face <= D20; face++) assert.equal(fortune[face], misfortune[D20 + 1 - face]);
@@ -75,7 +68,7 @@ test("likelihoodTable: an adjusted distribution still adds up to 1", () => {
 });
 
 test("likelihoodTable: fortune and misfortune are mirror images of each other", () => {
-    //A DC that needs an 11 is symmetric about the middle of the die, so the two swap places exactly
+    //A DC that needs an 11 is symmetric about the middle of the die
     const lucky = likelihoodTable(11, 0, MULTIPLIER_TABLE, 20, 0, FORTUNE);
     const cursed = likelihoodTable(11, 0, MULTIPLIER_TABLE, 20, 0, MISFORTUNE);
     assert.ok(Math.abs(lucky.chanceOfOutcome.success + lucky.chanceOfOutcome.criticalSuccess

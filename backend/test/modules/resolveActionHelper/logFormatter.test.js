@@ -2,14 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { logFormatter } from "../../../modules/resolveActionHelper/logFormatter.ts";
 
-/*
-    What the combat log says out loud. Averaged estimates are the interesting half: the number that
-    reaches a hit point is whole, but the estimate beside it is not, and a log that rounds the two
-    together cannot tell a 6.0 from a 6.9.
-
-    Fixtures use 1d8+4 (average 8.5) and 2d6+3 (average 10), so the arithmetic reads by hand.
-*/
-
 const D8_PLUS_4 = { numRolled: 1, diceRolled: 8, modifier: 4 };
 const TWO_D6_PLUS_3 = { numRolled: 2, diceRolled: 6, modifier: 3 };
 
@@ -25,7 +17,6 @@ test("a whole average drops the trailing zero, and now means exactly that", () =
 });
 
 test("the resistance-adjusted figure wins over the raw dice when the resolver left one", () => {
-    //_rawDamage is the whole number HP lost; _rawDamageExact is the estimate the log reports
     const effects = [{ type: "damage", damageType: "fire", number: D8_PLUS_4, _rawDamage: 3, _rawDamageExact: 3.5 }];
     assert.equal(bodyOf(effects), "~3.5 (fire) dmg");
 });
