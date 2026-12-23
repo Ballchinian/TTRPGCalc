@@ -135,7 +135,7 @@ function ImportCharacterModal({ show, onHide }) {
                 {source === "pathbuilder" && method === "code" ? (
                     <Form.Group>
                         <Form.Label className="small">
-                            In Pathbuilder: <em>Export -> Export to JSON</em>, then enter the number it gives you.
+                            In Pathbuilder: <em>Export -&gt; Export to JSON</em>, then enter the number it gives you.
                         </Form.Label>
                         <Form.Control
                             type="text" inputMode="numeric" placeholder="e.g. 163111"
