@@ -1,26 +1,35 @@
-import type { RequestHandler, Response } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import User, { type ProviderField } from "../models/userModel.ts";
 import { answerSignedIn } from "../services/session.ts";
 import {
     facebookProfile, googleProfileFromAccessToken, googleProfileFromIdToken, type OAuthProfile,
 } from "../services/oauthProfiles.ts";
-import { normaliseEmail } from "../utility/credentials.ts";
+import { isPasswordOf, normaliseEmail } from "../utility/credentials.ts";
 
 type Body = Record<string, unknown>;
 
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 const refuse = (res: Response, status: number, message: string) => res.status(status).json({ success: false, message });
 
-async function findOrLinkUser(providerField: ProviderField, profile: OAuthProfile) {
+async function signInWithProfile(req: Request<unknown, unknown, Body>, res: Response, providerField: ProviderField, profile: OAuthProfile) {
+    const login = { [providerField]: profile.providerId };
+    const joined = await User.findOne(login);
+    if (joined) return answerSignedIn(req, res, joined);
+
     const email = normaliseEmail(profile.email);
-    const link = { [providerField]: profile.providerId };
-    const user = await User.findOne({ $or: [link, { email }] });
-    if (!user) return User.create({ email, name: profile.name?.trim() || email.split("@")[0], ...link });
-    if (!user[providerField]) {
-        user[providerField] = profile.providerId;
-        await user.save();
+    const user = await User.findOne({ email }).select("+password");
+    if (!user) {
+        const name = profile.name?.trim() || email.split("@")[0];
+        return answerSignedIn(req, res, await User.create({ email, name, ...login }));
     }
-    return user;
+    //Registering never proves the email, so the password may belong to someone waiting for its real owner
+    if (user.password && !await isPasswordOf(user, req.body.password)) {
+        const message = req.body.password ? "Incorrect password" : "This email already has an account with a password";
+        return res.status(409).json({ success: false, needsPassword: true, message });
+    }
+    user[providerField] = profile.providerId;
+    await user.save();
+    return answerSignedIn(req, res, user);
 }
 
 export const googleLogin: RequestHandler<unknown, unknown, Body> = async (req, res) => {
@@ -41,7 +50,7 @@ export const googleLogin: RequestHandler<unknown, unknown, Body> = async (req, r
         }
         //An unverified email could link this sign-in to an account its owner never proved is theirs
         if (!profile.email || !profile.emailVerified) return refuse(res, 401, "Google account email is not verified");
-        return await answerSignedIn(req, res, await findOrLinkUser("googleId", profile));
+        return await signInWithProfile(req, res, "googleId", profile);
     } catch (err) {
         console.error(err);
         return refuse(res, 500, "Google sign-in failure");
@@ -65,7 +74,7 @@ export const facebookLogin: RequestHandler<unknown, unknown, Body> = async (req,
         }
         //Facebook leaves the email out unless the user granted it
         if (!profile.email) return refuse(res, 401, "Facebook didn't share an email. Please use another sign-in method.");
-        return await answerSignedIn(req, res, await findOrLinkUser("facebookId", profile));
+        return await signInWithProfile(req, res, "facebookId", profile);
     } catch (err) {
         console.error(err);
         return refuse(res, 500, "Facebook sign-in failure");

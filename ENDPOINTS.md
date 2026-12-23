@@ -58,11 +58,13 @@ Sign in with Google. The client obtains a Google access token and posts it here.
 
 * `access_token`: the Google access token, or `credential`: a Google ID token (JWT)
 * `remember`: as for `/api/auth/login`
+* `password`: only to join this login to an account that has a password
 
 ### Effects
 
 * Verifies that the token was issued to this app (`GOOGLE_CLIENT_ID`) and has not expired.
-* Requires a Google-verified email; links to an existing account with the same email, or creates a new one.
+* Requires a Google-verified email; joins the account with the same email, or creates a new one.
+* When that account has a password, answers 409 with `needsPassword: true` until the right one is sent. This happens once per provider.
 
 ### Returns
 
@@ -84,11 +86,13 @@ Sign in with Facebook. The client obtains a Facebook user access token (via the 
 
 * `access_token`: the Facebook user access token
 * `remember`: as for `/api/auth/login`
+* `password`: only to join this login to an account that has a password
 
 ### Effects
 
 * Validates the token against the app (`debug_token`) and reads the profile (Graph `/me`).
-* Requires an email from Facebook; links to an existing account with the same email, or creates a new one.
+* Requires an email from Facebook; joins the account with the same email, or creates a new one.
+* When that account has a password, answers 409 with `needsPassword: true` until the right one is sent. This happens once per provider.
 
 ### Returns
 

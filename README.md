@@ -126,6 +126,7 @@ Accounts use short lived access tokens with a rotating session token.
 - The access token is a JWT kept in memory and good for 15 minutes.
 - The session token lives in an httpOnly cookie and rotates on every refresh. "Remember me" keeps a login for 30 days. Without it, the login ends when the browser closes, or after 12 hours. Only a hash of it is stored, so a database leak can't be turned into a hijacked session.
 - Password resets go out by email with a single-use, time-limited token, and finishing a reset ends the login on every device.
+- The first time Google or Facebook meets an account that has a password, it asks for that password once. Otherwise someone could register with another person's email and wait for them to sign in.
 - The auth and import routes are rate limited.
 
 ## Running a battle

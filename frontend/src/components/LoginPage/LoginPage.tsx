@@ -5,9 +5,9 @@ import { Link, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 import { setToken } from "../../auth";
 import AccountField from "../account/AccountField";
-import { postAuth, signInWith } from "../account/postAuth";
+import ForgotPassword from "../account/ForgotPassword";
+import { signInWith } from "../account/postAuth";
 import SocialLogin from "../account/SocialLogin";
-import PlainButton from "../utility/PlainButton";
 
 interface Credentials {
     email: string;
@@ -31,18 +31,6 @@ const APP_TAGLINE = "Build characters, simulate tabletop RPG encounters turn by 
 const titleStyle: CSSProperties = { fontSize: "28px", fontWeight: 700, color: "#fff" };
 const linkStyle: CSSProperties = { color: "#f0ad4e" };
 
-async function requestReset() {
-    const email = prompt("Enter your email to receive a reset link:");
-    if (!email) return;
-    try {
-        const { ok, data } = await postAuth("/request-reset-password", { email });
-        alert(ok ? "Password reset email has been sent." : data.message || "Failed to send reset email.");
-    } catch (err) {
-        console.error("Password reset error:", err);
-        alert("Server error. Please try again later.");
-    }
-}
-
 function LoginForm({ onSubmit, remember, setRemember }: LoginFormProps) {
     return (
         <Formik initialValues={{ email: "", password: "" }} validationSchema={loginSchema} onSubmit={onSubmit}>
@@ -52,7 +40,7 @@ function LoginForm({ onSubmit, remember, setRemember }: LoginFormProps) {
                     <AccountField name="password" label="Password" type="password" placeholder="Enter your password" autoComplete="current-password" />
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small">
                         <Form.Check type="checkbox" id="rememberMe" label="Remember me for 30 days" checked={remember} onChange={e => setRemember(e.target.checked)} />
-                        <PlainButton style={linkStyle} onClick={requestReset}>Forgot Password?</PlainButton>
+                        <ForgotPassword />
                     </div>
                     <Button type="submit" variant="success" className="w-100" disabled={isSubmitting}>Sign In</Button>
                 </Form>
