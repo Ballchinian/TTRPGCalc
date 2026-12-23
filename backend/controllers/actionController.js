@@ -39,7 +39,7 @@ export const updateAction = async (req, res) => {
         const updatedAction = await Action.findOneAndUpdate(
             { _id: id, playerID: req.userID },
             { $set: pickActionFields(req.body) },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         );
         if (!updatedAction) return res.status(404).json({ message: "Action not found" });
         return res.json(updatedAction);

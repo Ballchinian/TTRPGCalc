@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 import express from "express";
 import cors from "cors";
@@ -7,6 +7,7 @@ import helmet from "helmet";
 import mongoose from "mongoose";
 import { tokenVerification } from "./middleware/tokenVerification.js";
 import cookieParser from "cookie-parser";
+import { jsonBody } from "./middleware/jsonBody.js";
 import { FRONTEND_BASE_URL } from "./config/mainConfig.js";
 import characterRoutes from "./routes/characterRoutes.js";
 import battleRoutes from "./routes/battleRoutes.js";
@@ -49,7 +50,7 @@ app.use(cors({
 }));
 
 //50 KB cap prevents oversized single-action resolve payloads
-app.use(express.json({ limit: "50kb" }));
+app.use(jsonBody("50kb"));
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
@@ -71,6 +72,9 @@ app.use((err, _req, res, _next) => {
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB connected");
-        app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+        app.listen(PORT, (err) => {
+            if (err) throw err;
+            console.log(`Server running on port ${PORT}`);
+        });
     })
     .catch((err) => { console.error(err); process.exit(1); });

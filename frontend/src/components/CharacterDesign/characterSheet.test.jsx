@@ -9,8 +9,8 @@ import { ABILITY_LABELS, DERIVED_STATS } from "../../utils/proficiency";
     rather than from the fields themselves, so the case worth catching is the page going down when
     something it reads from moves.
 
-    Rendered to static markup rather than into a DOM, as the other page tests are: jsdom does not
-    load in this install. Effects do not run under a static render, which suits what is asserted
+    Rendered to static markup rather than into a DOM, as the other page tests are.
+    Effects do not run under a static render, which suits what is asserted
     here, because a built stat shows the build's own number during render and the effect only
     copies that number into the stats the payload is made of.
 */
