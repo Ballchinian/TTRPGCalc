@@ -85,3 +85,15 @@ describe("stepping back over an action", () => {
         expect(steps()).toEqual([]);
     });
 });
+
+describe("an action that fails", () => {
+    test.each([
+        ["the reason a turn was refused", { message: "Too many targets" }, "Too many targets"],
+        ["the reason the request itself was refused", { error: "request entity too large" }, "request entity too large"],
+        ["a general message when no reason is given", {}, "Failed to resolve action"],
+    ])("shows %s", async (_, body, shown) => {
+        answer(body, false);
+        await resolveTurn();
+        expect(battle().error).toBe(shown);
+    });
+});

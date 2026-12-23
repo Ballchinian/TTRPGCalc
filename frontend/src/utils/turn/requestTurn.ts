@@ -57,7 +57,7 @@ export async function requestTurn(plan: TurnPlan): Promise<Answer> {
     if (!res) return { failure: "Session expired. Please refresh the page." };
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        return { failure: err.error || "Failed to resolve action" };
+        return { failure: err.message || err.error || "Failed to resolve action" };
     }
     const data = await res.json();
     const complete = data?.updatedActiveActor && Array.isArray(data?.updatedTargetCharacters);
