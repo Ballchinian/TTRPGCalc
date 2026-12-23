@@ -1,6 +1,6 @@
-export type DurationType =
-    | "manual" | "rounds" | "endOfRound" | "decrement" | "endOfNextTurn" | "startOfNextTurn" | "startOfTargetTurn"
-    | "currentTurn" | "flatCheck" | "sustained";
+import type { DurationType } from "../data/durationDefs.ts";
+
+export type { DurationType };
 
 export interface Duration {
     type: DurationType;
