@@ -3,9 +3,11 @@
   "private": true,
   "scripts": {
     "lint": "biome lint --diagnostic-level=error",
-    "lint:all": "biome lint --max-diagnostics=none"
+    "lint:all": "biome lint --max-diagnostics=none",
+    "typecheck": "tsc --project frontend"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12"
+    "@biomejs/biome": "2.6.12",
+    "typescript": "^7.1.2"
   }
 }
