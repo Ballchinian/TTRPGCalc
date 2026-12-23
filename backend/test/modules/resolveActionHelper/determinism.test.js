@@ -2,12 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolveActionHelper } from "../../../modules/resolveActionHelper/resolveActionHelper.js";
 import { roundStreams, PURPOSES, slotOf } from "../../../modules/encounter/rng.js";
-import { idFactory, runPrefix } from "../../../modules/encounter/ids.js";
 
 /*
     A run that cannot be reproduced cannot be debugged, and two runs handed different dice can only be
-    compared on noise. These are the assertions that keep that true: everything else in phase 1 is
-    plumbing towards them.
+    compared on noise. These are the assertions that keep that true.
 */
 
 const actor = (overrides = {}) => ({
@@ -59,9 +57,14 @@ const demoralize = {
     },
 };
 
+const countedIds = () => {
+    let n = 0;
+    return (slug) => `${slug}-${n++}`;
+};
+
 const seeded = (seed, runIndex, round = 1) => ({
     rng: roundStreams(seed, runIndex, round),
-    newId: idFactory(runPrefix({ runIndex, round, actorId: "a1", actionIndex: 0 })),
+    newId: countedIds(),
     round,
 });
 
@@ -90,7 +93,7 @@ test("a different run index is a different fight", () => {
 
 test("a Demoralize spent before a Strike does not move the Strike's dice", () => {
     /*
-        Two arms of an ablation. One Demoralizes and then Strikes, the other only Strikes, and both
+        Two fights. One Demoralizes and then Strikes, the other only Strikes, and both
         Strikes have to roll the same die or the gap between the arms is mostly noise. Purpose-split
         streams are what buys this: an intimidation check draws on "skill" and a Strike on "attack".
     */

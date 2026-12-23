@@ -1,6 +1,6 @@
 /*
-    The turn rules are the engine's own, imported from the server's copy so the store and the plan mode
-    loop cannot disagree about when a condition steps down. Vite bundles the import across the two
+    The turn rules are the engine's own, imported from the server's copy so the store and the worth
+    comparison cannot disagree about when a condition steps down. Vite bundles the import across the two
     build roots.
 */
 import {

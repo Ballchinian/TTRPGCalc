@@ -4,8 +4,7 @@
 
     In luck and avg mode the resolver has applied everything and only the turn-relative durations and
     the off-guard ledger are left. In choose mode nothing is applied yet, and this is where the
-    condition hierarchy, the reapplication rules, the temp HP pool and the off-guard sourcing live. A
-    pinned plan line is choose mode, so the loop depends on that half.
+    condition hierarchy, the reapplication rules, the temp HP pool and the off-guard sourcing live.
 
     frontend/src/utils/applyPendingAction.js applies the same rules in the same order for live play.
     Here the off-guard list and the character write arrive as arguments, so nothing touches a store.
@@ -127,7 +126,7 @@ function conditionExtras(effect, opponentId) {
 }
 
 /*
-    The choose path, and so the pinned-line path. Nothing has been applied yet, so every rule about
+    The choose path. Nothing has been applied yet, so every rule about
     what a condition does when it meets one already there is enforced here.
 */
 export function applyEffectsToChar(char, effects, context, { ignoreHP = false, opponentId = null } = {}) {

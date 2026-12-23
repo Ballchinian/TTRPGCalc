@@ -1,6 +1,6 @@
 /*
-    From the action someone picked to the payload the resolver takes. The live simulator, the plan loop
-    and the worth comparison all build it here, so none of them can resolve a different action.
+    From the action someone picked to the payload the resolver takes. The live simulator
+    and the worth comparison both build it here, so neither can resolve a different action.
 
     The order of a Strike's steps matters: the versatile damage type is chosen before the rider so a
     precision rider inherits it, augments come after the rider, and grants come last.

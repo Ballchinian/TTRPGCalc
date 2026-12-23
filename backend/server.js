@@ -10,7 +10,6 @@ import cookieParser from "cookie-parser";
 import { FRONTEND_BASE_URL } from "./config/mainConfig.js";
 import characterRoutes from "./routes/characterRoutes.js";
 import battleRoutes from "./routes/battleRoutes.js";
-import planRoutes from "./routes/planRoutes.js";
 import actionRoutes from "./routes/actionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import importRoutes from "./routes/importRoutes.js";
@@ -67,7 +66,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/actions", tokenVerification, actionRoutes);
 app.use("/api/characters", tokenVerification, characterRoutes);
 app.use("/api/battles", tokenVerification, battleRoutes);
-app.use("/api/plans", tokenVerification, planRoutes);
 app.use("/api/import", tokenVerification, importRoutes);
 
 //Catch-all 404: returns JSON instead of Express default HTML

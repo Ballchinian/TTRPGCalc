@@ -1,14 +1,7 @@
 /*
     A character sheet becomes a creature in a fight.
 
-    The store has built this since there was a store, and the loop needs exactly the same thing: a run
-    whose creatures differ from the simulator's, by so much as a folded resilient rune, is measuring a
-    different character than the one on the screen. So this is the one copy and the frontend reads it,
-    the way resources.js and classFeatures.js already do.
-
-    The engine's combatant is the store's battle character rather than a normalised shape of its own
-    (planModeDesign D1). A tidier engine shape would cost a translation layer on every endpoint, a
-    second shape inside the saved-battle blob, and a migration for every battle saved before it.
+    The one copy, which the store reads too.
 */
 
 import { createResourcePool } from "../../utility/resources.js";
@@ -33,13 +26,11 @@ export function foldResilientSaves(stats) {
     };
 }
 
-//An id off the clock cannot be reproduced, so a run passes its own (see modules/encounter/ids.js)
 const clockedId = (char) => `${char.characterName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 /*
-    options: { id, slotId, image, critSpec }. Live play supplies the image and lets the clock name the
-    creature; a run supplies both from the scenario, because two runs of the same seed have to produce
-    the same fight down to the ids.
+    options: { id, image }. Live play supplies the image and lets the clock name the creature. An id
+    is passed in where it has to be known beforehand.
 */
 export function createBattleCharacter(char, side, displayName, options = {}) {
     return {
@@ -51,12 +42,6 @@ export function createBattleCharacter(char, side, displayName, options = {}) {
         level: char.level ?? 1,
         image: options.image ?? char.image ?? null,
         side,
-        /*
-            Which slot this creature stands in, which is the half of an rng address that lets a class
-            comparison pair at all (planModeDesign D3). Absent in live play, where a creature addresses
-            itself.
-        */
-        ...(options.slotId ? { slotId: options.slotId } : {}),
         effects: [],
         offGuardSources: [],
         mapAttacks: 0,
@@ -67,9 +52,9 @@ export function createBattleCharacter(char, side, displayName, options = {}) {
         /*
             Critical-specialization toggle, remembered per character for the whole battle (a fighter
             always has it, a wizard never does) instead of resetting on every action select. Nothing on
-            the sheet records it, so live it starts off and a scenario declares it per slot.
+            the sheet records it, so it starts off.
         */
-        critSpec: options.critSpec ?? false,
+        critSpec: false,
         actionsRemaining: [true, true, true],
         stats: {
             ...foldResilientSaves(char.stats),
@@ -85,31 +70,4 @@ export function createBattleCharacter(char, side, displayName, options = {}) {
         //Spell slots and focus points as they stand this fight; empty when the sheet records none
         resources: createResourcePool(char.resources),
     };
-}
-
-/*
-    Everyone in a scenario, in the shape the engine reads.
-
-    The creature's id is the slot's, which is what makes a comparison legible: the run record keys
-    damage and firings by id, so the two arms of "swashbuckler or fighter in the melee slot" report
-    against the same key rather than against two creature ids nothing can line up.
-
-    A slot whose character is missing is named rather than skipped. A fight quietly run a creature
-    short is a wrong answer that looks exactly like a right one.
-*/
-export function combatantsFor({ scenario, charactersById }) {
-    const combatants = [];
-    const missing = [];
-
-    for (const [slots, side] of [[scenario.heroes ?? [], "hero"], [scenario.foes ?? [], "foe"]]) {
-        for (const slot of slots) {
-            const char = charactersById?.[slot.characterId] ?? null;
-            if (!char) { missing.push(slot.id); continue; }
-            combatants.push(createBattleCharacter(char, side, char.characterName, {
-                id: slot.id, slotId: slot.id, critSpec: slot.critSpec ?? false,
-            }));
-        }
-    }
-
-    return { combatants, missing };
 }

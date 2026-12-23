@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { useBattleStore } from "../../../store/battleStore";
-import { usePlanRecorderStore } from "../../../store/planRecorderStore";
 import { useRecapStore, describeDroppedRounds } from "../../../store/recapStore";
 import { useRewindStore } from "../../../store/rewindStore";
 import { hasUnsavedChanges } from "../../SavedBattles/battleSnapshot";
@@ -13,7 +12,6 @@ function resetEverything() {
     useRecapStore.getState().clearRecap();
     useBattleStore.getState().resetBattle();
     useRewindStore.getState().clearRewind();
-    usePlanRecorderStore.getState().clearTakes();
 }
 
 function startOver() {

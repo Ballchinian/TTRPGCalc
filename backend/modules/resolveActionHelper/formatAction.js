@@ -66,8 +66,8 @@ function weightedDamageEffects(mod, chanceOfOutcome, multiplierTable, reverseOut
 
 /*
     options.rng is the round's seeded streams (modules/encounter/rng.js), absent in live play. Every
-    draw here says whose stream it is on and what it is for, because that is what lets two runs of
-    nearly the same plan keep the same dice where they overlap.
+    draw here says whose stream it is on and what it is for, because that is what lets two
+    nearly identical fights keep the same dice where they overlap.
 */
 export const formatAction = (diceMode, activeActor, targetCharacters, action, options = {}) => {
     const rng = options.rng ?? null;
@@ -81,7 +81,7 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
     /*
         Which of the actor's streams this action rolls on. Split finely on purpose: an Intimidation
         check and a Strike drawing on the same stream would mean removing a Demoralize shifted every
-        attack roll after it, which is the one thing an ablation cannot survive.
+        attack roll after it.
     */
     const rollPurpose = module.category === "weapon" ? PURPOSES.ATTACK
         : module.category === "spell" ? PURPOSES.SPELL_ATTACK

@@ -1,11 +1,8 @@
 /*
-    The turn and round machinery, one copy that the live store and the plan loop both call, so they
-    cannot disagree about when frightened steps down. It stays out of the store because a thousand runs
-    of a twenty action battle would be twenty thousand React settles.
+    The turn and round machinery, one copy that the live store and the worth comparison both call, so
+    they cannot disagree about when frightened steps down.
 
-    Everything here is pure. It takes the combatants and hands back new ones, which is the shape `POST
-    /api/battles` has, so the live simulator drives it a turn at a time and the loop drives it in
-    process.
+    Everything here is pure. It takes the combatants and hands back new ones.
 
     The extra action quickened grants is read off the effect module, and resistance and weakness go
     through the resolver's own `applyDamageModifiers`, so neither rule has a second copy here.
@@ -202,8 +199,7 @@ export function expiryOf({ duration }, { charId, actorId, round }) {
 /*
     The start of a creature's turn: the conditions timed to run out on it, and the previous actor's
     per-turn ledger being cleared. Live these surface as a notification a person dismisses, which is
-    why they sat in the store's card-click handler; headless they are just expiry, so they are reported
-    and the caller decides whether anyone is shown them.
+    why they are reported here and the caller decides whether anyone is shown them.
 */
 export function startTurn({ combatants, round, actorId, previousActorId = null, settings = {} }) {
     const auto = settings.autoDecrementConditions ?? true;

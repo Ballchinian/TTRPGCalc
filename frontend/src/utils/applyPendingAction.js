@@ -1,17 +1,11 @@
 import { useBattleStore } from '../store/battleStore';
 import { useRecapStore } from '../store/recapStore';
 import { useRewindStore } from '../store/rewindStore';
-/*
-    What a resolved action does to a character, from the server's copy. It moved so a pinned line
-    could be applied inside the plan mode loop, where there is no store to write through: the choose
-    branch below is the path a pin takes, and it is the one carrying the condition hierarchy.
-*/
 import {
     applyEffectsToChar as engineApplyEffects, commitResolved,
 } from '../../../backend/modules/encounter/commit.js';
 import { buildRecapEntry } from './buildRecapEntry';
 import { queueCritSpecPrompts } from './critSpecPrompts';
-import { usePlanRecorderStore } from '../store/planRecorderStore';
 
 //The outcomes that count as landing a Strike, mirroring the resolver's own list
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
@@ -150,8 +144,6 @@ export function applyPendingAction(applyKey = null, targetId = null) {
                 applyEffectsToChar(c, onActor, recapContext, pendingAction.ignoreHP, target.id));
         }
         spendRidersOnHit(effects, applyKey, recapContext);
-        //The one place a chosen degree exists: the resolver rolled nothing, so the recording takes it here
-        usePlanRecorderStore.getState().recordOutcome(targetId, applyKey);
 
         //Update that target's log line to show the chosen outcome
         const updatedLines = (log.lines || []).map(line => {
@@ -249,8 +241,7 @@ function computeTheoreticalHP(char, effects) {
 
 /*
     Kept under this name and signature because critSpecPrompts and the tests call it that way. The
-    rules themselves are the engine's, so a pinned line in a loop and a chosen outcome in the
-    simulator apply a condition by exactly the same code.
+    rules themselves are the engine's.
 */
 export const applyEffectsToChar = (char, effects, recapContext, ignoreHP = false, opponentId = null) =>
     engineApplyEffects(char, effects, recapContext, { ignoreHP, opponentId });

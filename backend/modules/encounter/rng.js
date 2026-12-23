@@ -1,17 +1,15 @@
 /*
     Seeded dice for the encounter engine.
 
-    Two properties are wanted and one global sequence cannot give both: a run has to reproduce, and two
-    runs being compared have to be able to share dice. The moment two arms of a comparison consume a
-    different number of draws, which is the entire point of an ablation, a single sequence is
-    misaligned from that point on and the pairing is gone.
+    Two properties are wanted and one global sequence cannot give both: a fight has to reproduce, and
+    two fights being compared have to be able to share dice. The moment one of them consumes a
+    different number of draws, a single sequence is misaligned from that point on.
 
     So a stream is addressed rather than drawn in order. Its address is the seed, the run, the round,
     the slot and what is being rolled, and the counter lives inside the address, which bounds the
     damage of a divergence to the round and the purpose it happened in.
 
-    Nothing here is reached in live play: every consumer defaults to Math.random and only the loop
-    passes an rng in.
+    Live play never passes an rng in: every consumer defaults to Math.random.
 */
 
 //Four 32 bit words from the address string
@@ -48,9 +46,8 @@ function sfc32(a, b, c, d) {
 /*
     The purposes, which are not a tidy-up: they are what decides whether pairing works. If a
     Demoralize's Intimidation check drew on the same stream as a Strike's attack roll, removing the
-    Demoralize would shift every attack roll after it, and the ablation the split exists for would be
-    measuring its own noise. So the taxonomy is set by what an ablation removes, and a save is drawn on
-    the stream of the creature rolling it rather than the one who forced it.
+    Demoralize would shift every attack roll after it. A save is drawn on the stream of the creature
+    rolling it rather than the one who forced it.
 */
 export const PURPOSES = Object.freeze({
     ATTACK: "attack",
@@ -61,9 +58,6 @@ export const PURPOSES = Object.freeze({
     FLAT_CHECK: "flatCheck",
     RECOVERY: "recovery",
     CRIT_SPEC: "critSpec",
-    INITIATIVE: "initiative",
-    TARGET_PICK: "targetPick",
-    ASSUMPTION: "assumption",
 });
 
 /*

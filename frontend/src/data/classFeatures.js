@@ -1,7 +1,6 @@
 /*
-    The class registry, re-exported from the engine's copy. Eligibility comes from the same legality.js
-    the loop fires against, so a line the editor allows is a line the simulator will take, by
-    construction rather than by test.
+    The class registry, re-exported from the engine's copy. Eligibility comes from the
+    engine's legality.js.
 */
 export * from "../../../backend/data/classFeatures.js";
 

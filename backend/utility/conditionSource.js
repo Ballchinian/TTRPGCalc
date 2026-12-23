@@ -5,10 +5,8 @@
 */
 
 /*
-    Same id shape as battle character ids (see battleStoreUtils.createBattleCharacter). `newId` is the
-    run's own factory (modules/encounter/ids.js): an id off the clock cannot be reproduced, and an
-    ablation has to be able to name the instance it removed. Absent in live play, where the clock is
-    what there is.
+    Same id shape as battle character ids (see battleStoreUtils.createBattleCharacter). `newId`
+    replaces the clock where a resolve has to be repeatable. Absent in live play.
 */
 export function newConditionInstanceId(slug, newId = null) {
     if (newId) return newId(slug);

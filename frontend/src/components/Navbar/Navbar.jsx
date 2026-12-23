@@ -53,13 +53,6 @@ function Navbar({ onLogout }) {
                     </Nav.Link>
 
                     <Nav.Link
-                        onClick={() => navigate("/plan-mode")}
-                        style={linkStyle}
-                    >
-                        Plan Mode
-                    </Nav.Link>
-
-                    <Nav.Link
                         onClick={() => navigate("/saved-battles")}
                         style={linkStyle}
                     >

@@ -2,9 +2,7 @@ import blankPicture from '../images/characterImages/blank character.png';
 import { createBattleCharacter as buildCombatant } from '../../../backend/modules/encounter/combatant.js';
 
 /*
-    The battle character is built on the server, because the loop builds the same thing and a run whose
-    creatures differ from the simulator's is measuring a different character. Only the placeholder
-    portrait stays here: what a creature looks like is a view concern and the engine has no use for it.
+    The battle character comes from the engine's copy. Only the placeholder portrait stays here: what a creature looks like is a view concern and the engine has no use for it.
 */
 export { foldResilientSaves } from '../../../backend/modules/encounter/combatant.js';
 

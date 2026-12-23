@@ -7,9 +7,8 @@ export const parseDiceString = (str) => {
 };
 
 /*
-    `rng` is the seeded stream a run draws from; live play passes nothing and gets Math.random, which
-    is why every signature here takes it last and defaults it. A run that cannot be reproduced cannot
-    be debugged, and two runs handed different dice can only be compared on noise.
+    `rng` is the seeded stream a repeatable resolve draws from; live play passes nothing and gets Math.random, which
+    is why every signature here takes it last and defaults it.
 */
 export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1, rng = Math.random) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {

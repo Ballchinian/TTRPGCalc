@@ -7,7 +7,6 @@ import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 import { castCost, costLabel } from '../utils/resources';
 import { readBattleSession } from '../utils/battleSession';
 import { getEligibleStrikeRider, traitSpendKey } from '../data/classFeatures';
-import { usePlanRecorderStore } from '../store/planRecorderStore';
 
 //Encapsulates the full async turn-resolution pipeline.
 //Uses getState() so it always reads the latest values, not stale closure values.
@@ -220,49 +219,6 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
 
         //Written after the actor merge, which echoes the effects as they stood before this action
         takeObviousAction(freshActorRef ?? target.activeActor, obviousActionEnds);
-
-        /*
-            What was asked of the resolver, kept so a played fight can be drafted into a plan. The recap
-            cannot supply this: it records what happened, and every answer below is an input that no
-            result carries a trace of. Recorded after the server confirms, so a refused action is not
-            written down as a decision anyone made.
-        */
-        usePlanRecorderStore.getState().record({
-            round: currentRound,
-            actorId: activeActor.id,
-            actorSourceID: activeActor.sourceID,
-            actionName: action.selected,
-            actionType,
-            //Under the ids the question registry knows them by, so a line can carry them unchanged
-            answers: {
-                ...(strikeRider?.optionId && { strikeRider: strikeRider.optionId }),
-                ...(versatileDamageType && { versatileDamageType }),
-                ...(grip && { grip }),
-                ...(rangeIncrement != null && { rangeIncrement }),
-                ...(movedBeforeStrike && { movedBeforeStrike }),
-                ...(castRank != null && { castRank }),
-                ...(critSpecGroup && { critSpecGroup }),
-            },
-            //Kept nowhere else: battleSession is not saved with a battle, so a replayed plan without
-            //this would quietly resolve as a different action
-            bonuses: { offensive: offensiveBonuses, defensive: characterDefensiveBonuses },
-            targetIds: targetCharacters.map(t => t.id),
-            /*
-                The same creatures under the ids a scenario knows them by. A fight names its creatures
-                off the clock and a slot names the sheet they were built from, so this is the only join
-                between a recording and the scenario it gets replayed in.
-            */
-            targetSourceIDs: targetCharacters.map(t => t.sourceID),
-            /*
-                What each roll came to, which is what a replay pins so the dice stop being a reason the
-                replayed fight and the played one differ. Present and empty for an action that rolls
-                nothing; absent entirely on a take recorded before this was kept, and the replay tells
-                those two apart.
-            */
-            outcomes: data.outcomeByTarget ?? {},
-            //How much of the turn was left, which is what says whether a line was only ever taken last
-            actionsLeftBefore: (activeActor.actionsRemaining ?? []).filter(Boolean).length,
-        });
 
         const recapContext = {
             //Identifies the one recap entry this turn produces, so crit spec results attach to their

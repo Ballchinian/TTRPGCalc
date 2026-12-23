@@ -43,15 +43,14 @@ function withUnseenOffGuard(targetCharacter, actor, newId = null) {
 }
 
 /*
-    options.lite (used by plan mode's loop) skips the per-call log + stats
-    collection, which the simulator doesn't need - it reads damage from the returned HP deltas.
-    Keeps the HP/condition mutations intact so a scripted sequence still resolves correctly.
+    options.lite skips the log and the stats, which "Is it worth it?" does not read. The HP and
+    condition changes are the same either way.
 
     options.round and options.actionName stamp condition provenance (see utility/conditionSource.js).
     The round is client state, so it only arrives if the caller sends it.
 
-    options.rng and options.newId are the run's seeded streams and its id factory
-    (modules/encounter/). Both are absent in live play, where the dice are Math.random and the ids come
+    options.rng and options.newId are seeded dice (modules/encounter/rng.js) and an id factory, which
+    make a resolve repeatable. Both are absent in live play, where the dice are Math.random and the ids come
     off the clock, so nothing about a played fight changes.
 */
 export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, action, diceMode, offensiveBonuses, characterDefensiveBonuses, options = {}) => {
@@ -400,10 +399,8 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         }
     }
 
-    //Uncapped damage/healing dealt per target (sum of resistance-adjusted _rawDamage / _rawHealing,
-    //ignoring remaining HP) - lets plan mode report true output and net-of-healing totals.
+    //Damage dealt per target after its defences, however little HP it had left
     const rawDamageByTarget = {};
-    const rawHealingByTarget = {};
     //The same damage unfloored, for an expected value rather than a hit point
     const exactDamageByTarget = {};
     actionInfo.forEach(t => {
@@ -411,21 +408,10 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
         const exact = t.effects.reduce((sum, e) => sum + (e._rawDamageExact ?? 0), 0);
         if (exact) exactDamageByTarget[t.id] = (exactDamageByTarget[t.id] ?? 0) + exact;
         if (t.rawDamage) rawDamageByTarget[t.id] = (rawDamageByTarget[t.id] ?? 0) + t.rawDamage;
-        if (t.rawHealing) rawHealingByTarget[t.id] = (rawHealingByTarget[t.id] ?? 0) + t.rawHealing;
     });
 
-    /*
-        The degree each target's roll came to. Present in the log, and the log is off in the sim's hot
-        loop, so a thousand runs had no way of counting whether the Demoralize that fired 690 times
-        actually landed. An automatic action rolls nothing and reports nothing.
-    */
-    const outcomeByTarget = {};
-    actionInfo.forEach(t => {
-        if (t.id != null && t.outcomeKey) outcomeByTarget[t.id] = t.outcomeKey;
-    });
-
-    //Step 4: Format logs and collect stats for the frontend (skipped in lite mode for the sim's hot loop)
+    //Step 4: Format logs and collect stats for the frontend (skipped in lite mode)
     const log = options.lite ? null : logFormatter(actionInfo, diceMode);
     const actionStats = options.lite ? null : collectStats(actionInfo, diceMode, adjustedTargetCharacters, adjustedActiveActor, damageRng);
-    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, exactDamageByTarget, rawHealingByTarget, outcomeByTarget };
+    return { updatedActiveActor: mutableActiveActor, updatedTargetCharacters: resolvedTargetCharacters, log, pendingOutcomes, actionStats, rawDamageByTarget, exactDamageByTarget };
 };

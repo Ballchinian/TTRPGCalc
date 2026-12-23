@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    eligibleStrikeRider, legalityOf, actionCostOf, canSpendActions, canAffordCast,
-    gatingFlatChecks, targetFlatChecks, traitSpendKey, REFUSAL,
+    eligibleStrikeRider, actionCostOf, canSpendActions, canAffordCast,
+    gatingFlatChecks, targetFlatChecks, traitSpendKey,
 } from "../../../modules/encounter/legality.js";
 
 /*
-    The rules the plan editor and the loop both read. `classFeatures.test.js` next door checks the
+    `classFeatures.test.js` next door checks the
     registry's shape; these check what it decides, which is the half that can drift without anything
     looking broken.
 */
@@ -81,65 +81,6 @@ test("canSpendActions: counts what is left rather than what there was", () => {
 
 test("canAffordCast: an untracked pool never stops anyone", () => {
     assert.equal(canAffordCast({ resources: undefined }, { kind: "slot", rank: 1 }), true);
-});
-
-test("legalityOf: a Finisher with no panache is refused, and says which rule refused it", () => {
-    const out = legalityOf({
-        actor: swashbuckler(), action: { name: "Rapier", type: "weapon" },
-        answers: { strikeRider: { optionId: "finisher" } }, weapon: rapier,
-    });
-    assert.equal(out.ok, false);
-    assert.equal(out.code, REFUSAL.RIDER_UNAVAILABLE);
-});
-
-test("legalityOf: the same Finisher with panache up is legal and costs one action", () => {
-    const out = legalityOf({
-        actor: withPanache(), action: { name: "Rapier", type: "weapon" },
-        answers: { strikeRider: { optionId: "finisher" } }, weapon: rapier,
-    });
-    assert.equal(out.ok, true);
-    assert.equal(out.cost, 1);
-    assert.equal(out.riderOption.id, "finisher");
-});
-
-test("legalityOf: Vicious Swing on one action left is refused by the economy, and names the cost", () => {
-    const out = legalityOf({
-        actor: fighter({ actionsRemaining: [false, false, true] }), action: { name: "Longsword", type: "weapon" },
-        answers: { strikeRider: { optionId: "powerAttack" } }, weapon: longsword,
-    });
-    assert.equal(out.code, REFUSAL.NOT_ENOUGH_ACTIONS);
-    assert.match(out.reason, /costs 2 actions/);
-});
-
-test("legalityOf: a spell with no slot left is refused on the resource", () => {
-    const caster = fighter({ resources: { focus: { max: 0, current: 0 }, slots: { 1: { max: 1, current: 0 } } } });
-    const spell = { name: "Magic Missile", category: "spell", rank: 1, traits: [] };
-    const out = legalityOf({ actor: caster, action: { name: "Magic Missile", type: "spell" }, module: spell });
-    assert.equal(out.code, REFUSAL.MISSING_RESOURCE);
-    assert.match(out.reason, /rank 1 slot/);
-});
-
-test("legalityOf: a feature action the class does not have is refused", () => {
-    const out = legalityOf({
-        actor: fighter(), action: { name: "Rage", type: "global_action" },
-        module: { name: "Rage", _feature: true },
-    });
-    assert.equal(out.code, REFUSAL.NO_ACTION);
-});
-
-test("legalityOf: a name the catalog does not hold is refused rather than guessed at", () => {
-    const out = legalityOf({ actor: fighter(), action: { name: "Greatsword", type: "weapon" }, weapon: null });
-    assert.equal(out.code, REFUSAL.NO_SUCH_ACTION);
-});
-
-test("legalityOf: a dead actor takes no actions, which is what nothing enforced before", () => {
-    const dead = fighter({ stats: { currentHealth: 0, maxHealth: 40 } });
-    assert.equal(legalityOf({ actor: dead, action: { name: "Longsword", type: "weapon" }, weapon: longsword }).code, REFUSAL.OUT_OF_FIGHT);
-});
-
-test("legalityOf: an action with every target gone is refused", () => {
-    const out = legalityOf({ actor: fighter(), action: { name: "Longsword", type: "weapon" }, weapon: longsword, targets: [] });
-    assert.equal(out.code, REFUSAL.NO_LEGAL_TARGET);
 });
 
 test("gatingFlatChecks: grabbed puts a check on a spell, because casting is manipulate", () => {
