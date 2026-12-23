@@ -24,9 +24,6 @@ export const BASE_ACTIONS = 3;
 //Default DC of a persistent damage recovery flat check
 const RECOVERY_DC = 15;
 
-//Durations that run out on the applying creature's turn, so they need to know whose turn that is
-const ACTOR_CLOCK_DURATIONS = new Set(["endOfNextTurn", "startOfNextTurn", "sustained"]);
-
 const byId = (combatants, id) => combatants.find(c => c.id === id) ?? null;
 const mapOne = (combatants, id, fn) => combatants.map(c => (c.id === id ? fn(c) : c));
 
@@ -190,6 +187,19 @@ export function endRound({ combatants, round, settings = {}, rng = null }) {
 }
 
 /*
+    Whether a condition on charId runs out on actorId's turn, and at which end of it. Sustained shares the
+    endOfNextTurn clock; live, it offers the caster a way to push it on.
+*/
+export function expiryOf({ duration }, { charId, actorId, round }) {
+    if (duration?.type === "startOfTargetTurn") {
+        return charId === actorId && (duration.appliedRound ?? round) < round ? "start" : null;
+    }
+    if (duration?.actorId !== actorId || !(duration.appliedRound < round)) return null;
+    if (duration.type === "startOfNextTurn") return "start";
+    return duration.type === "endOfNextTurn" || duration.type === "sustained" ? "end" : null;
+}
+
+/*
     The start of a creature's turn: the conditions timed to run out on it, and the previous actor's
     per-turn ledger being cleared. Live these surface as a notification a person dismisses, which is
     why they sat in the store's card-click handler; headless they are just expiry, so they are reported
@@ -210,31 +220,20 @@ export function startTurn({ combatants, round, actorId, previousActorId = null, 
     if (auto) {
         for (const char of next) {
             for (const effect of char.effects ?? []) {
-                /*
-                    Sustained runs on the endOfNextTurn clock; it just offers the caster a way to push
-                    it on. startOfNextTurn shares the trigger but is already over by the time the
-                    prompt appears, which is what expiresNow says.
-                */
-                if (ACTOR_CLOCK_DURATIONS.has(effect.duration?.type)
-                    && effect.duration.actorId === actorId
-                    && effect.duration.appliedRound < round) {
-                    expiring.push({
-                        charId: char.id, charName: char.name, charSide: char.side,
-                        effectName: effect.slug, effectNumber: effect.value,
+                if (!expiryOf(effect, { charId: char.id, actorId, round })) continue;
+                const notice = {
+                    charId: char.id, charName: char.name, charSide: char.side,
+                    effectName: effect.slug, effectNumber: effect.value,
+                };
+                expiring.push(effect.duration.type === "startOfTargetTurn"
+                    ? { ...notice, actorName: char.name }
+                    : {
+                        ...notice,
                         actorName: effect.duration.actorName,
                         sustained: effect.duration.type === "sustained",
+                        //Already over by the time the prompt appears
                         expiresNow: effect.duration.type === "startOfNextTurn",
                     });
-                }
-                //startOfTargetTurn expires at the start of the afflicted creature's turn
-                if (effect.duration?.type === "startOfTargetTurn"
-                    && char.id === actorId
-                    && (effect.duration.appliedRound ?? round) < round) {
-                    expiring.push({
-                        charId: char.id, charName: char.name, charSide: char.side,
-                        effectName: effect.slug, effectNumber: effect.value, actorName: char.name,
-                    });
-                }
             }
         }
     }

@@ -1,6 +1,7 @@
 export default {
     name: "unconscious",
     maxLevel: 1,
+    cannotAttack: true,
     defaultDuration: { type: "manual" },
     offGuard: true,
     /*

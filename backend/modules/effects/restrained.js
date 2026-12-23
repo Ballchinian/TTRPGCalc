@@ -1,6 +1,7 @@
 export default {
     name: "restrained",
     maxLevel: 1,
+    cannotAttack: true,
     //defaultDuration: no auto-decrement; persists until escaped or bonds are broken (manual removal)
     defaultDuration: { type: "manual" },
     offGuard: true,
