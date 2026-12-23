@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLASS_FEATURES, getFeatureActions, getAutoRiders, getStrikeRider, featureFocusPoints } from "../../data/classFeatures.ts";
-import { featureActions } from "../../modules/classFeatures/featureActions/featureActions.js";
-import { actionModules } from "../../modules/actions/actionModules/actionModules.js";
-import { effectModules } from "../../modules/effects/effectModules/effectModules.js";
-import { hydrateFeatureAction, injectStrikeRider } from "../../modules/classFeatures/classFeatureResolution.js";
+import { featureActions } from "../../modules/classFeatures/featureActions/featureActions.ts";
+import { actionModules } from "../../modules/actions/actionModules/actionModules.ts";
+import { effectModules } from "../../modules/effects/effectModules/effectModules.ts";
+import { hydrateFeatureAction, injectStrikeRider } from "../../modules/classFeatures/classFeatureResolution.ts";
 
 /*
     The registry is the claim that every class is supported at its simplest. A class listed here whose

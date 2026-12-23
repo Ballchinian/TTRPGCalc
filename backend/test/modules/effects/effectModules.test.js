@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { effectModules, offGuardEffects } from "../../../modules/effects/effectModules/effectModules.js";
-import STAT_EXPANSIONS from "../../../modules/effects/statExpansions.js";
+import { effectModules, offGuardEffects } from "../../../modules/effects/effectModules/effectModules.ts";
+import STAT_EXPANSIONS from "../../../modules/effects/statExpansions.ts";
 import { conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
 
 /*

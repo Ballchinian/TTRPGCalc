@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { featureActions } from "../../../modules/classFeatures/featureActions/featureActions.js";
-import { actionModules } from "../../../modules/actions/actionModules/actionModules.js";
+import { featureActions } from "../../../modules/classFeatures/featureActions/featureActions.ts";
+import { actionModules } from "../../../modules/actions/actionModules/actionModules.ts";
 
 /*
     The class/style actions, checked as data rather than through the resolver: an action cost, a

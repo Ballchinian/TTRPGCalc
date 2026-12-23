@@ -4,8 +4,8 @@
 */
 
 import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.js";
-import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { prepareAction } from "../encounter/prepare.js";
 import { actionCostOf, gatingFlatChecks, targetFlatChecks } from "../encounter/legality.js";
 

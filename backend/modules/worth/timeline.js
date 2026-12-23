@@ -11,7 +11,7 @@ import {
 } from "../encounter/turn.js";
 import { actionsLeft, isOutOfFight } from "../encounter/legality.js";
 import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.js";
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { chanceToPass } from "./outcomes.js";
 
 export const TURNS = 3;

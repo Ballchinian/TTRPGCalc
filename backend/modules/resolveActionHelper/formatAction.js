@@ -1,12 +1,12 @@
 import successTable, { outcomeFaces } from "../../utility/successTable.ts";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
-import { actionModules } from "../actions/actionModules/actionModules.js";
-import { buildTraitProfile, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
+import { actionModules } from "../actions/actionModules/actionModules.ts";
+import { buildTraitProfile, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.ts";
 import { avgOfDice, exactAvgOfDice, parseDiceString } from "../../utility/diceUtils.ts";
 import { getStat } from "../../utility/statAccess.ts";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.ts";
-import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.js";
-import { incapacitationShift } from "../actions/incapacitation.js";
+import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.ts";
+import { incapacitationShift } from "../actions/incapacitation.ts";
 import { rollAdjustment, keptRoll, rollCount } from "../actions/fortune.ts";
 import { PURPOSES, slotOf } from "../encounter/rng.js";
 

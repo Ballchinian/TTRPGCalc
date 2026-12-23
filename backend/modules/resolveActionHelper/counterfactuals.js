@@ -1,5 +1,5 @@
-import { effectModules } from "../effects/effectModules/effectModules.js";
-import STAT_EXPANSIONS from "../effects/statExpansions.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
+import STAT_EXPANSIONS from "../effects/statExpansions.ts";
 import successTable from "../../utility/successTable.ts";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
 import { sumOfDiceDetailed } from "../../utility/diceUtils.ts";

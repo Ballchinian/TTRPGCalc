@@ -8,7 +8,7 @@
     through the resolver's own `applyDamageModifiers`, so neither rule has a second copy here.
 */
 
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.js";
 import { applyDamageToPools } from "../../utility/hpPools.ts";
 import { PURPOSES, slotOf } from "./rng.js";

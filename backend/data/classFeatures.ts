@@ -12,7 +12,7 @@ type StrikeWeapon = Pick<ActionModule, "group" | "traits">;
 //Declarative registry of optional class abilities a character can take. Each entry describes
 //everything the resolver and UI need, so adding a new class (e.g. rogue sneak attack, barbarian
 //rage) is mostly a data entry rather than new plumbing. Two pipelines consume this (see
-//modules/classFeatures/classFeatureResolution.js):
+//modules/classFeatures/classFeatureResolution.ts):
 //  - grantOnOutcome: a bravado/skill action that, on the listed outcomes, grants a condition.
 //  - strikeRider:    conditional bonus ("precision") damage gated by a condition + a weapon filter,
 //                    chosen at confirm-time. `consumesCondition` removes the resource (e.g. finisher).

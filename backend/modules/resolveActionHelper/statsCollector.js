@@ -1,4 +1,4 @@
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import successTable from "../../utility/successTable.ts";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
 import { OUTCOME_KEYS, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";

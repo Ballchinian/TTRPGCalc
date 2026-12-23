@@ -7,9 +7,9 @@ import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../u
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.ts";
 import { buildConditionSource } from "../../utility/conditionSource.ts";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
-import { resolveCastRank } from "../actions/heightening.js";
+import { resolveCastRank } from "../actions/heightening.ts";
 import { getStat } from "../../utility/statAccess.ts";
-import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
+import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
 import { PURPOSES, slotOf } from "../encounter/rng.js";
 
 //The outcomes that count as landing a Strike, for riders spent by the hit rather than by position

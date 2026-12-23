@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hydrateFeatureAction, injectGrants, injectStrikeRider, injectStrikeAugments, spendsFromEffects } from "../../../modules/classFeatures/classFeatureResolution.js";
-import rageAction from "../../../modules/classFeatures/featureActions/rage.js";
+import { hydrateFeatureAction, injectGrants, injectStrikeRider, injectStrikeAugments, spendsFromEffects } from "../../../modules/classFeatures/classFeatureResolution.ts";
+import rageAction from "../../../modules/classFeatures/featureActions/rage.ts";
 
 /*
     Class features add damage to a Strike by rewriting the action before it is resolved: bonus damage

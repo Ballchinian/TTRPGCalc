@@ -5,8 +5,8 @@
     database.
 */
 
-import { actionModules } from "../actions/actionModules/actionModules.js";
-import { featureActions } from "../classFeatures/featureActions/featureActions.js";
+import { actionModules } from "../actions/actionModules/actionModules.ts";
+import { featureActions } from "../classFeatures/featureActions/featureActions.ts";
 
 /*
     A feature action is tagged `_feature` so whoever fires it knows to check the class grants it; a

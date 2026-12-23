@@ -1,5 +1,5 @@
 import { exactAvgOfDice, diceFormat } from "../../utility/diceUtils.ts";
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { OUTCOME_KEYS, OUTCOME_LABELS } from "../../data/outcomeDefs.ts";
 
 /*

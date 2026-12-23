@@ -13,7 +13,7 @@
 import {
     isCoveredByHigher, supersededBy, isImmuneToCondition, conditionLevel, CONDITION_PASSTHROUGH,
 } from "../resolveActionHelper/actionResolution.js";
-import { offGuardEffects } from "../effects/effectModules/effectModules.js";
+import { offGuardEffects } from "../effects/effectModules/effectModules.ts";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.ts";
 import { applyDamageToPools } from "../../utility/hpPools.ts";
 import { OFF_GUARD } from "./turn.js";

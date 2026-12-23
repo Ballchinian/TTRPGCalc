@@ -1,4 +1,4 @@
-import { effectModules } from "../effects/effectModules/effectModules.js";
+import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.ts";
 
 /*

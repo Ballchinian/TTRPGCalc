@@ -9,9 +9,9 @@
 import { getCritSpecEffect } from "../../data/critSpecDefs.ts";
 import {
     injectGrants, injectStrikeRider, injectStrikeAugments, hydrateFeatureAction,
-} from "../classFeatures/classFeatureResolution.js";
-import { applyVersatileDamageType } from "../actions/versatileDamage.js";
-import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
+} from "../classFeatures/classFeatureResolution.ts";
+import { applyVersatileDamageType } from "../actions/versatileDamage.ts";
+import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.ts";
 import { MAX_RANGE_INCREMENTS } from "../resolveActionHelper/formatAction.js";
 import { actorHasFeatureAction } from "../../data/classFeatures.ts";
 

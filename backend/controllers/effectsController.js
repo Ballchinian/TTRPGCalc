@@ -1,4 +1,4 @@
-import { effectModules } from "../modules/effects/effectModules/effectModules.js";
+import { effectModules } from "../modules/effects/effectModules/effectModules.ts";
 
 export const fetchAllEffects = (req, res) => {
     //Creates readable format for frontend on inbuilt effects
