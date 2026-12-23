@@ -2,7 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import multer from "multer";
 //dotenv must be called here because this module loads before server.js finishes configuring env
 import dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
