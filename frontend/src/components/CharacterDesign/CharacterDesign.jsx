@@ -14,6 +14,7 @@ import { BACKEND_BASE_URL } from "../../config";
 import { useGameDataStore } from '../../store/gameDataStore';
 import { useBattleStore } from '../../store/battleStore';
 import { CLASS_FEATURES, getFeatureConfigFields, featureFocusPoints } from '../../data/classFeatures';
+import { forgetCharacterSession } from '../../utils/battleSession';
 import parseDmgDie from '../ActionBuilder/utill/parseDmgDie';
 import DerivedStatRow from './DerivedStatRow';
 import {
@@ -425,9 +426,7 @@ function CharacterDesign() {
                     useGameDataStore.getState().upsertCharacter(updated);
                     useBattleStore.getState().syncPartyStats([updated]);
                     //Edited stats invalidate any saved battle bonuses for this character
-                    const battleSession = JSON.parse(localStorage.getItem("battleSession") || "{}");
-                    delete battleSession[characterID];
-                    localStorage.setItem("battleSession", JSON.stringify(battleSession));
+                    forgetCharacterSession(characterID);
                 } catch { /* best-effort autosave; nothing to surface once unmounted */ }
             })();
         };
@@ -527,11 +526,7 @@ function CharacterDesign() {
                 useBattleStore.getState().syncPartyStats([updated]);
 
                 //Edited stats invalidate any saved battle bonuses for this character
-                try {
-                    const battleSession = JSON.parse(localStorage.getItem("battleSession") || "{}");
-                    delete battleSession[characterID];
-                    localStorage.setItem("battleSession", JSON.stringify(battleSession));
-                } catch { /* corrupt session data, leave as-is */ }
+                forgetCharacterSession(characterID);
             }
             //Saved successfully - the upcoming navigation must not trigger the unmount auto-save
             skipAutoSaveRef.current = true;

@@ -15,6 +15,7 @@ import {
 } from '../../../backend/modules/encounter/turn.js';
 import { buildConditionSource } from '../utils/conditionSource';
 import { canAfford, spendResource, refillPool } from '../utils/resources';
+import { readBattleSession } from '../utils/battleSession';
 import { RECAP_TOGGLE_DEFAULTS } from '../data/recapViews';
 
 //PF2e initiative tie-break: a foe tied with a PC acts first, so foes sort ahead of heroes
@@ -555,17 +556,11 @@ export const useBattleStore = create(
                     ? (target.activeActor.side === "hero" ? parties.heroes : parties.foes)
                         .find(c => c.id === target.activeActor.id)
                     : null;
-                try {
-                    const session = JSON.parse(localStorage.getItem("battleSession") || "{}");
-                    const actorSession = session?.[activeActor?.sourceID];
-                    return {
-                        selectedWeapons: Array.isArray(actorSession?.selectedWeapons) ? actorSession.selectedWeapons : [],
-                        selectedSpells:  Array.isArray(actorSession?.selectedSpells)  ? actorSession.selectedSpells  : [],
-                    };
-                } catch (err) {
-                    console.warn("Failed to parse battleSession:", err);
-                    return { selectedWeapons: [], selectedSpells: [] };
-                }
+                const actorSession = readBattleSession()?.[activeActor?.sourceID];
+                return {
+                    selectedWeapons: Array.isArray(actorSession?.selectedWeapons) ? actorSession.selectedWeapons : [],
+                    selectedSpells:  Array.isArray(actorSession?.selectedSpells)  ? actorSession.selectedSpells  : [],
+                };
             },
 
             //Updates base stats for all persisted party members from fresh DB data, preserving live battle state

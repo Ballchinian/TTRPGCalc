@@ -4,6 +4,7 @@ import { Card, Button, Dropdown } from "react-bootstrap";
 import { useBattleStore } from "../../store/battleStore";
 import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
+import { readBattleSession, writeBattleSession } from "../../utils/battleSession";
 import ItemPickerModal from "./ItemPickerModal";
 import { OffensiveInputForm, DefensiveInputForm } from "./renderBonusInputForm";
 
@@ -16,16 +17,6 @@ const dropdownInnerStyle = { marginBottom: "20px" };
 /* listStylePosition:inside keeps the bullet within the card's padding (a bare <li> with no <ul>
    otherwise hangs its marker off the left edge); paddingLeft adds breathing room from the side. */
 const arsenalItemStyle = { cursor: "pointer", marginBottom: "8px", listStylePosition: "inside", paddingLeft: "0.75rem" };
-
-function readBattleSession() {
-    try { return JSON.parse(localStorage.getItem("battleSession") || "{}"); }
-    catch { return {}; }
-}
-
-function writeBattleSession(session) {
-    try { localStorage.setItem("battleSession", JSON.stringify(session)); }
-    catch { /* ignore */ }
-}
 
 //Default values for all offensive bonuses
 //weapon.attack applies to both strHit and dexHit; dc.attack applies to the spell DC stat

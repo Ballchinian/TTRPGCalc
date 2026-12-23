@@ -6,6 +6,7 @@ import { FaTrash } from 'react-icons/fa';
 import characterImageTemplate from "../../images/characterImages/blank character.png";
 import { apiFetch } from '../../auth';
 import { BACKEND_BASE_URL } from "../../config";
+import { forgetCharacterSession } from '../../utils/battleSession';
 import ImportCharacterModal from './ImportCharacterModal';
 
 function CharacterSelection() {
@@ -59,14 +60,7 @@ function CharacterSelection() {
                 setCharacters(prev => prev.filter(c => c.id !== characterID));
                 setFilteredCharacters(prev => prev.filter(c => c.id !== characterID));
 
-                //Delete from battle session storage, keyed by MongoDB _id, not name
-                try {
-                    const battleSession = JSON.parse(localStorage.getItem("battleSession") || "{}");
-                    const updatedSessions = Object.fromEntries(
-                        Object.entries(battleSession).filter(([key]) => key !== characterID)
-                    );
-                    localStorage.setItem("battleSession", JSON.stringify(updatedSessions));
-                } catch { /* corrupt session data, leave as-is */ }
+                forgetCharacterSession(characterID);
                 setIndex(0);
             } else {
                 console.error("Failed to delete character");

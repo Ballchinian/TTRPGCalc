@@ -5,6 +5,7 @@ import { BACKEND_BASE_URL } from '../config';
 import { applyPendingAction } from '../utils/applyPendingAction';
 import { queueCritSpecPrompts } from '../utils/critSpecPrompts';
 import { castCost, costLabel } from '../utils/resources';
+import { readBattleSession } from '../utils/battleSession';
 import { getEligibleStrikeRider, traitSpendKey } from '../data/classFeatures';
 import { usePlanRecorderStore } from '../store/planRecorderStore';
 
@@ -131,10 +132,7 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
         return striking ? { ...base, numRolled: (base.numRolled ?? 0) + striking } : base;
     })();
 
-    const battleSession = (() => {
-        try { return JSON.parse(localStorage.getItem("battleSession") || "{}"); }
-        catch (err) { console.warn("Failed to parse battleSession:", err); return {}; }
-    })();
+    const battleSession = readBattleSession();
     const offensiveBonuses = battleSession?.[activeActor.sourceID]?.offensiveBonuses ?? {};
     const characterDefensiveBonuses = targetCharacters.reduce((acc, t) => {
         acc[t.sourceID] = battleSession?.[t.sourceID]?.defensiveBonuses ?? {};
