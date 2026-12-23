@@ -42,7 +42,7 @@ export function useCharacterCardActions(character) {
         [globalEffects]
     );
 
-    //Mirrors the no-mode branch of selectTarget: a click lands on the target list without entering a mode
+    //The same rule selectTarget applies with no mode set: a click lands on the target list without entering a mode
     const canTargetDirectly = !target.mode && (action.targetType === "single" || action.targetType === "aoe");
 
     const everyone = [...parties.heroes, ...parties.foes];
