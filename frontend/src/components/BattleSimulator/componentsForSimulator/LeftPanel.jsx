@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button, OverlayTrigger, Tooltip, Row, Col } from "react-bootstrap";
 import { useBattleStore } from "../../../store/battleStore";
 import { useRewindStore } from "../../../store/rewindStore";
@@ -10,11 +11,14 @@ import RecapPanel from "./RecapPanel";
 import RewindPanel from "./RewindPanel";
 import InitiativeTracker from "./InitiativeTracker";
 
+const WORTH_PATH = "/battle-calculator/battle-simulator/worth-it";
+
 /*
     Every panel here is a cell of .sim-sidebar-grid, so spacing between them is the grid gap: a panel
     that sets its own bottom margin doubles it on a wide window and misaligns the columns on a narrow one.
 */
 function LeftPanel() {
+    const navigate = useNavigate();
     const [showSettings, setShowSettings] = useState(false);
 
     const round = useBattleStore(state => state.round);
@@ -50,6 +54,10 @@ function LeftPanel() {
                 <div className="d-flex flex-column">
                     <Button variant="outline-light" className="mb-2" onClick={handleEndRound} disabled={!!pendingAction} title="Shortcut: E">
                         Round {round ?? 1}: End Round
+                    </Button>
+
+                    <Button variant="secondary" className="mb-2" onClick={() => navigate(WORTH_PATH)}>
+                        ↪ Is it worth it?
                     </Button>
 
                     <RewindPanel />
