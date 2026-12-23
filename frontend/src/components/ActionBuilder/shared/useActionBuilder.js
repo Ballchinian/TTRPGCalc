@@ -1,131 +1,55 @@
-import { useState, useEffect } from "react";
-import { apiFetch } from '../../../auth';
-import { BACKEND_BASE_URL } from "../../../config";
-import { useBattleStore } from '../../../store/battleStore';
-import { useGameDataStore } from '../../../store/gameDataStore';
-import { readBattleSession, writeBattleSession } from '../../../utils/battleSession';
+import { useState } from "react";
+import { useGameDataStore } from "../../../store/gameDataStore";
+import { capitalise } from "../../../utils/capitalise";
+import { removeFromArsenals, renameInArsenals } from "./arsenalNames";
+import { deleteAction, saveAction, useSavedActions } from "./useSavedActions";
 
-const sessionKey = (category) => category === "weapon" ? "selectedWeapons" : "selectedSpells";
-
-//Removes a deleted action from all characters' arsenals and clears it from the live store
-function cleanupBattleSession(actionName, category) {
-    const session = readBattleSession();
-    const key = sessionKey(category);
-    let changed = false;
-    for (const charID in session) {
-        const list = session[charID]?.[key];
-        if (Array.isArray(list) && list.includes(actionName)) {
-            session[charID][key] = list.filter(n => n !== actionName);
-            changed = true;
-        }
-    }
-    if (changed) writeBattleSession(session);
-    const { action, setSelectedAction } = useBattleStore.getState();
-    if (action.selected === actionName) setSelectedAction("", "", "");
+function nameProblem(name, others, category) {
+    if (!name.trim()) return "Name is required";
+    const taken = others.some(a => a.name.toLowerCase() === name.trim().toLowerCase());
+    return taken ? `A ${capitalise(category)} With This Name Already Exists.` : null;
 }
 
-//Renames an action across all characters' arsenals and updates the live store if it is selected
-function renameBattleSession(oldName, newName, category) {
-    const session = readBattleSession();
-    const key = sessionKey(category);
-    let changed = false;
-    for (const charID in session) {
-        const list = session[charID]?.[key];
-        if (Array.isArray(list) && list.includes(oldName)) {
-            session[charID][key] = list.map(n => n === oldName ? newName : n);
-            changed = true;
-        }
-    }
-    if (changed) writeBattleSession(session);
-    const state = useBattleStore.getState();
-    if (state.action.selected === oldName) {
-        useBattleStore.setState({ action: { ...state.action, selected: newName } });
-    }
-}
-
-export default function useActionBuilder({ initialData, category }) {
-    const fetchKey = `${category}s`;
-    const [actionData, setActionData] = useState(initialData);
-    const [choices, setChoices] = useState([]);
+export function useActionBuilder({ category, blank, fromSaved, toPayload }) {
+    const { choices, refresh } = useSavedActions(category);
+    const [form, setForm] = useState(blank);
+    const [saved, setSaved] = useState(null);
+    const [isEditing, setEditing] = useState(false);
     const [errors, setErrors] = useState({});
-    const [selectedID, setSelectedID] = useState(null);
-    //Controls if edit or create UI is shown, also resets values on swap
-    const [divVisibility, setDivVisibility] = useState(false);
     const [saveError, setSaveError] = useState("");
 
-    async function fetchActions() {
-        try {
-            const res = await apiFetch(`${BACKEND_BASE_URL}/actions`);
-            if (!res?.ok) { console.error("FailedToFetchActions: bad response"); return; }
-            const data = await res.json();
-            setChoices(data[fetchKey] || []);
-        } catch (err) { console.error("FailedToFetchActions:", err); }
-    }
-
-    useEffect(() => { fetchActions(); }, []);
-
-    function resetValues() {
-        setActionData(initialData);
-        setSelectedID(null);
-        setErrors({});
-        setSaveError("");
-    }
-
-    function handleSwapUI() {
-        setDivVisibility(prev => !prev);
-        resetValues();
-    }
-
-    async function handleDelete(id) {
-        try {
-            const res = await apiFetch(`${BACKEND_BASE_URL}/actions/${id}`, { method: "DELETE" });
-            if (!res?.ok) { setSaveError("Failed to delete. Please try again."); return; }
-            //After the request succeeds, so a failed delete leaves the saved arsenals intact
-            const action = choices.find(c => c._id === id);
-            if (action) cleanupBattleSession(action.name, category);
-            await fetchActions();
-            resetValues();
-            setSaveError("");
-        } catch (err) {
-            console.error("FailedToDelete:", err);
-            setSaveError("Failed to delete. Please try again.");
+    const open = (action) => { setSaved(action); setForm(action ? fromSaved(action) : blank); setErrors({}); };
+    const reset = () => { open(null); setSaveError(""); };
+    const attempt = async (verb, work) => {
+        try { await work(); reset(); }
+        catch (err) {
+            console.error(`Failed to ${verb}:`, err);
+            setSaveError(`Failed to ${verb}. Please try again.`);
         }
-    }
+    };
 
-    async function handleSave(payload) {
-        try {
-            const oldAction = selectedID ? choices.find(c => c._id === selectedID) : null;
-            const url = selectedID ? `${BACKEND_BASE_URL}/actions/${selectedID}` : `${BACKEND_BASE_URL}/actions`;
-            const res = await apiFetch(url, {
-                method: selectedID ? "PUT" : "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            if (!res?.ok) { setSaveError("Failed to save. Please try again."); return; }
-            //After the request succeeds, so a failed rename leaves the saved arsenals intact
-            if (oldAction && oldAction.name !== payload.name) {
-                renameBattleSession(oldAction.name, payload.name, category);
-            }
-            await fetchActions();
+    const save = () => {
+        const name = nameProblem(form.name, choices.filter(a => a._id !== saved?._id), category);
+        const { errors: problems, payload } = toPayload(form);
+        const found = { ...problems, ...(name && { name }) };
+        setErrors(found);
+        if (Object.keys(found).length > 0) return;
+        attempt("save", async () => {
+            await saveAction(saved?._id, payload);
+            if (saved && saved.name !== payload.name) renameInArsenals(category, saved.name, payload.name);
+            await refresh();
             await useGameDataStore.getState().refreshItems();
-            resetValues();
-            setSaveError("");
-        } catch (err) {
-            console.error("FailedToSave:", err);
-            setSaveError("Failed to save. Please try again.");
-        }
-    }
+        });
+    };
+    const remove = () => attempt("delete", async () => {
+        await deleteAction(saved._id);
+        removeFromArsenals(category, saved.name);
+        await refresh();
+    });
 
     return {
-        actionData, setActionData,
-        choices,
-        errors, setErrors,
-        saveError,
-        selectedID, setSelectedID,
-        divVisibility,
-        resetValues,
-        handleSwapUI,
-        handleDelete,
-        handleSave
+        form, choices, saved, isEditing, errors, saveError, open, save, remove,
+        change: (patch) => setForm(f => ({ ...f, ...patch })),
+        swap: () => { setEditing(e => !e); reset(); },
     };
 }

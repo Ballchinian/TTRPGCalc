@@ -1,5 +1,5 @@
 import { pillRowStyle } from "./fieldStyles";
-import PillButton from "./PillButton";
+import PillButton from "../../../utility/PillButton";
 
 function UnseenByPicker({ observers, against = [], onChange }) {
     const toggle = (id) => onChange(against.includes(id) ? against.filter(x => x !== id) : [...against, id]);

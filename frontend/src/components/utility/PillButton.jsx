@@ -1,4 +1,4 @@
-import PlainButton from "../../../utility/PlainButton";
+import PlainButton from "./PlainButton";
 
 const pillStyle = (selected, disabled) => ({
     cursor: disabled ? "not-allowed" : "pointer",

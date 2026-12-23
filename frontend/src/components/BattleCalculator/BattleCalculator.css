@@ -1,0 +1,22 @@
+.arsenal-item:hover {
+    color: var(--app-success);
+}
+
+.item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 8px 12px;
+    border-radius: 4px;
+}
+
+.item-row:hover {
+    background-color: #1a2a1a;
+}
+
+.item-row[aria-pressed="true"] {
+    background-color: #1a3a2a;
+    color: #5fd07a;
+}

@@ -1,72 +1,59 @@
-import { Button, Card, Form, Row, Col, ButtonGroup, Dropdown } from 'react-bootstrap';
+import { Button, ButtonGroup, Card, Dropdown, Form } from "react-bootstrap";
 import { FaTrashAlt } from "react-icons/fa";
+import InputField from "../../utility/InputField";
+import "../actionBuilder.css";
 
-function ActionBuilderShell({ title, choices, nameValue, onNameChange, onSelect, onSave, onDelete, selectedID, divVisibility, onSwap, errors, saveError, children }) {
-    const nameError = errors.name || errors.duplicate;
+const shellStyle = { display: "flex", justifyContent: "center", maxWidth: "320px", margin: "0 auto" };
 
+const SavedPicker = ({ title, builder: { form, choices, saved, open, change } }) => (
+    <ButtonGroup className="d-flex align-items-end mb-3">
+        <Form.Control
+            type="text" name="name" aria-label="Name" placeholder={`Select ${title.toLowerCase()} to change`}
+            value={form.name} disabled={!saved} onChange={e => change({ name: e.target.value })}
+        />
+        <Dropdown as={ButtonGroup} onSelect={i => open(choices[Number(i)])}>
+            <Dropdown.Toggle split aria-label={`Select ${title.toLowerCase()} to change`} />
+            <Dropdown.Menu>
+                {choices.map((action, i) => <Dropdown.Item key={action._id} eventKey={i}>{action.name}</Dropdown.Item>)}
+            </Dropdown.Menu>
+        </Dropdown>
+    </ButtonGroup>
+);
+
+const EditButtons = ({ title, builder: { saved, save, remove, swap } }) => (
+    <div className="d-grid gap-2">
+        <div className="d-flex gap-2">
+            <Button variant="success" className="flex-grow-1" onClick={save}>✔️ Change {title}</Button>
+            {saved && <Button variant="danger" onClick={remove}><FaTrashAlt /> Delete</Button>}
+        </div>
+        <Button variant="secondary" onClick={swap}>↪ Add New {title}s</Button>
+    </div>
+);
+
+const AddButtons = ({ title, builder: { save, swap } }) => (
+    <div className="d-grid gap-2">
+        <Button variant="success" onClick={save}>✔️ Add {title}</Button>
+        <Button variant="secondary" onClick={swap}>↪ Edit Previous {title}s</Button>
+    </div>
+);
+
+function ActionBuilderShell({ title, builder, children }) {
+    const { form, isEditing, errors, saveError, change } = builder;
+    const Buttons = isEditing ? EditButtons : AddButtons;
     return (
-        <div className="action-builder mt-5" style={{ display: "flex", justifyContent: "center", maxWidth: "320px", margin: "0 auto" }}>
-            <Card className="flex-column" style={{ display: divVisibility ? "none" : "flex" }}>
-                <h2 className="text-center">Add {title}</h2>
-                <Form>
-                    <Form.Group as={Row} className="mb-4">
-                        <Col>
-                            <Form.Label column>Name</Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="name"
-                                value={nameValue}
-                                onChange={onNameChange}
-                                isInvalid={!!nameError}
-                            />
-                            <Form.Control.Feedback type="invalid">{nameError}</Form.Control.Feedback>
-                        </Col>
-                    </Form.Group>
-                    {children}
-                    {saveError && <div className="text-danger mb-2" style={{ fontSize: "13px" }}>{saveError}</div>}
-                    {/* Stacked, full-width: primary save on top, the UI-swap below with ↪ to hint it switches view */}
-                    <div className="d-grid gap-2">
-                        <Button variant="success" onClick={onSave}>✔️ Add {title}</Button>
-                        <Button variant="secondary" onClick={onSwap}>↪ Edit Previous {title}s</Button>
-                    </div>
-                </Form>
-            </Card>
-
-            <Card className="flex-column" style={{ display: divVisibility ? "flex" : "none" }}>
-                <h2 className="text-center mb-4">Change {title}</h2>
-                <Form>
-                    <ButtonGroup className="d-flex align-items-end mb-3">
-                        <Form.Control
-                            placeholder={`Select ${title.toLowerCase()} to change`}
-                            name="name"
-                            type="text"
-                            value={nameValue}
-                            onChange={onNameChange}
-                            disabled={!selectedID}
+        <div className="action-builder mt-5" style={shellStyle}>
+            <Card>
+                <h2 className="text-center mb-4">{isEditing ? "Change" : "Add"} {title}</h2>
+                <Form key={isEditing ? "edit" : "add"} onSubmit={e => e.preventDefault()}>
+                    {isEditing ? <SavedPicker title={title} builder={builder} /> : (
+                        <InputField
+                            label="Name" type="text" name="name" error={errors.name}
+                            value={form.name} onChange={e => change({ name: e.target.value })}
                         />
-                        <Dropdown as={ButtonGroup} onSelect={idx => onSelect(choices[Number(idx)])}>
-                            <Dropdown.Toggle split />
-                            <Dropdown.Menu>
-                                {choices.map((action, i) => (
-                                    <Dropdown.Item key={i} eventKey={i}>{action.name}</Dropdown.Item>
-                                ))}
-                            </Dropdown.Menu>
-                        </Dropdown>
-                    </ButtonGroup>
+                    )}
                     {children}
-                    {saveError && <div className="text-danger mb-2" style={{ fontSize: "13px" }}>{saveError}</div>}
-                    <div className="d-grid gap-2">
-                        <div className="d-flex gap-2">
-                            <Button variant="success" className="flex-grow-1" onClick={onSave}>✔️ Change {title}</Button>
-                            {selectedID && (
-                                <Button variant="danger" onClick={() => onDelete(selectedID)}>
-                                    <FaTrashAlt /> Delete
-                                </Button>
-                            )}
-                        </div>
-                        {/* Full-width swap back to the Add view, with ↪ to mirror the Add card */}
-                        <Button variant="secondary" onClick={onSwap}>↪ Add New {title}s</Button>
-                    </div>
+                    {saveError && <div role="alert" className="text-danger mb-2" style={{ fontSize: "13px" }}>{saveError}</div>}
+                    <Buttons title={title} builder={builder} />
                 </Form>
             </Card>
         </div>

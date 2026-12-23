@@ -1,7 +1,7 @@
 import { CLASS_FEATURES, getFeatureConfigFields } from "../../data/classFeatures";
 import { ABILITIES, DERIVED_STATS, NO_DEX_CAP, defaultArmour, emptyProficiencies } from "../../utils/proficiency";
-import parseDmgDie from "../ActionBuilder/utill/parseDmgDie";
-import dmgDieToString from "../ActionBuilder/utill/dmgDieToString";
+import parseDmgDie from "../../utils/parseDmgDie";
+import dmgDieToString from "../../utils/dmgDieToString";
 
 //The Speed most PF2e ancestries walk at; the sheet starts here rather than at an immobile 0
 const DEFAULT_SPEED = 25;

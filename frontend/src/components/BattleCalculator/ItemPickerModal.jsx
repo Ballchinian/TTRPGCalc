@@ -1,91 +1,57 @@
-import { Modal, Button, Form } from "react-bootstrap";
-import { useState, useMemo } from "react";
+import { useState } from "react";
+import { Button, Form, Modal } from "react-bootstrap";
+import { capitalise } from "../../utils/capitalise";
+import PlainButton from "../utility/PlainButton";
 
-//Generic picker modal used for both weapons (tag=group) and spells (tag=tradition)
+const TagFilter = ({ tags, active, onPick }) => (
+    <div className="d-flex flex-wrap gap-2 mb-3">
+        {[null, ...tags].map(tag => (
+            <Button
+                key={tag ?? "all"} size="sm" aria-pressed={active === tag}
+                variant={active === tag ? "primary" : "outline-secondary"}
+                onClick={() => onPick(active === tag ? null : tag)}
+            >
+                {tag ? capitalise(tag) : "All"}
+            </Button>
+        ))}
+    </div>
+);
+
+const ItemRow = ({ item, selected, onToggle }) => (
+    <PlainButton className="item-row" aria-pressed={selected} onClick={onToggle}>
+        <span>{item.name}</span>
+        <span style={{ fontSize: "0.75rem", opacity: 0.8 }}>
+            {item.tags.map(capitalise).join(" / ")}{selected ? " ✓" : ""}
+        </span>
+    </PlainButton>
+);
+
 function ItemPickerModal({ show, onHide, title, items, selectedItems, onToggle }) {
-    const [activeTag, setActiveTag] = useState(null);
-    const [searchText, setSearchText] = useState("");
-
-    //Derive unique tags across all items (each item has a tags array)
-    const tags = useMemo(() => {
-        const seen = new Set();
-        items.forEach(item => item.tags?.forEach(t => seen.add(t)));
-        return [...seen].sort();
-    }, [items]);
-
-    const filtered = useMemo(() => items.filter(item => {
-        const tagMatch = !activeTag || item.tags?.includes(activeTag);
-        const searchMatch = !searchText || item.name.toLowerCase().includes(searchText.toLowerCase());
-        return tagMatch && searchMatch;
-    }), [items, activeTag, searchText]);
+    const [tag, setTag] = useState(null);
+    const [search, setSearch] = useState("");
+    const tags = [...new Set(items.flatMap(item => item.tags))].sort();
+    const shown = items.filter(item =>
+        (!tag || item.tags.includes(tag)) && item.name.toLowerCase().includes(search.toLowerCase()));
+    const close = () => { setTag(null); setSearch(""); onHide(); };
+    const placeholder = `Search ${title.toLowerCase()}s...`;
 
     return (
-        <Modal show={show} onHide={() => { setActiveTag(null); setSearchText(""); onHide(); }} size="lg">
-            <Modal.Header closeButton>
-                <Modal.Title>{title}</Modal.Title>
-            </Modal.Header>
+        <Modal show={show} onHide={close} size="lg">
+            <Modal.Header closeButton closeVariant="white"><Modal.Title>{title}</Modal.Title></Modal.Header>
             <Modal.Body>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                    <Button
-                        size="sm"
-                        variant={activeTag === null ? "primary" : "outline-secondary"}
-                        onClick={() => setActiveTag(null)}
-                    >
-                        All
-                    </Button>
-                    {tags.map(t => (
-                        <Button
-                            key={t}
-                            size="sm"
-                            variant={activeTag === t ? "primary" : "outline-secondary"}
-                            onClick={() => setActiveTag(prev => prev === t ? null : t)}
-                        >
-                            {t.charAt(0).toUpperCase() + t.slice(1)}
-                        </Button>
-                    ))}
-                </div>
+                <TagFilter tags={tags} active={tag} onPick={setTag} />
                 <Form.Control
-                    type="text"
-                    placeholder={`Search ${title.toLowerCase()}s...`}
-                    value={searchText}
-                    onChange={e => setSearchText(e.target.value)}
-                    className="mb-3"
+                    type="text" className="mb-3" placeholder={placeholder} aria-label={placeholder}
+                    value={search} onChange={e => setSearch(e.target.value)}
                 />
                 <div style={{ maxHeight: "350px", overflowY: "auto" }}>
-                    {filtered.length === 0 && <p className="text-muted">No items found.</p>}
-                    {filtered.map(item => {
-                        const isSelected = selectedItems.includes(item.name);
-                        return (
-                            <div
-                                key={item.name}
-                                onClick={() => onToggle(item.name)}
-                                style={{
-                                    cursor: "pointer",
-                                    padding: "8px 12px",
-                                    borderRadius: "4px",
-                                    marginBottom: "4px",
-                                    backgroundColor: isSelected ? "#1a3a2a" : "transparent",
-                                    color: isSelected ? "var(--app-success)" : "var(--app-text)",
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center"
-                                }}
-                                onMouseEnter={e => { if (!isSelected) e.currentTarget.style.backgroundColor = "#1a2a1a"; }}
-                                onMouseLeave={e => { if (!isSelected) e.currentTarget.style.backgroundColor = "transparent"; }}
-                            >
-                                <span>{item.name}</span>
-                                <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>
-                                    {item.tags?.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(" / ")}
-                                    {isSelected ? " ✓" : ""}
-                                </span>
-                            </div>
-                        );
-                    })}
+                    {shown.length === 0 && <p className="text-muted">No items found.</p>}
+                    {shown.map(item => (
+                        <ItemRow key={item.name} item={item} selected={selectedItems.includes(item.name)} onToggle={() => onToggle(item.name)} />
+                    ))}
                 </div>
             </Modal.Body>
-            <Modal.Footer>
-                <Button variant="outline-secondary" onClick={() => { setActiveTag(null); setSearchText(""); onHide(); }}>Done</Button>
-            </Modal.Footer>
+            <Modal.Footer><Button variant="outline-secondary" onClick={close}>Done</Button></Modal.Footer>
         </Modal>
     );
 }

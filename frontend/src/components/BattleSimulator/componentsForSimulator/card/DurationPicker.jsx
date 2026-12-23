@@ -3,7 +3,7 @@ import { ACTOR_DURATIONS, DURATION_DEFS } from "../../../../data/durationDefs";
 import { useBattleStore } from "../../../../store/battleStore";
 import Tip from "../../../utility/Tip";
 import { fullWidthFieldStyle, pillRowStyle } from "./fieldStyles";
-import PillButton from "./PillButton";
+import PillButton from "../../../utility/PillButton";
 
 function DurationPicker({ idPrefix, durationType, remaining, onDurationType, onRemaining }) {
     const hasActiveActor = useBattleStore(state => !!state.target.activeActor);
