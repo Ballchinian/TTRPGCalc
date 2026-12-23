@@ -16,6 +16,7 @@ const game = {
 const mage = { id: "h1", sourceID: "mage" };
 const fighter = { id: "h2", sourceID: "fighter" };
 const foes = [{ id: "f1" }, { id: "f2" }];
+const fallen = { id: "f0", stats: { currentHealth: 0 } };
 
 describe("what a hero can pick", () => {
     test("their own arsenal and the actions open to anyone, without anything deleted since", () => {
@@ -32,6 +33,13 @@ describe("a newly picked option", () => {
     test("an area starts on every enemy, a single target on the first", () => {
         expect(newOption({ type: "spell", name: "Fireball" }, game, foes, 5).targetIds).toEqual(["f1", "f2"]);
         expect(newOption({ type: "spell", name: "Fear" }, game, foes, 5).targetIds).toEqual(["f1"]);
+    });
+
+    test("the fallen are passed over, unless nobody is left standing", () => {
+        const targets = (name, enemies) => newOption({ type: "spell", name }, game, enemies, 5).targetIds;
+        expect(targets("Fear", [fallen, ...foes])).toEqual(["f1"]);
+        expect(targets("Fireball", [fallen, ...foes])).toEqual(["f1", "f2"]);
+        expect(targets("Fear", [fallen])).toEqual(["f0"]);
     });
 
     test("a spell is cast at its own rank, a cantrip at half the caster's level rounded up", () => {
@@ -68,6 +76,10 @@ describe("a usual turn", () => {
 
     test("two Strikes with the first weapon that still exists", () => {
         expect(ask(fighter)).toEqual({ type: "weapon", name: "Longsword", times: 2, targetId: "f1" });
+    });
+
+    test("starts on the first enemy still standing", () => {
+        expect(usualFor(fighter, { ...game, saved: {}, opponents: [fallen, ...foes] }).targetId).toBe("f1");
     });
 
     test("nothing for a creature with no weapon", () => {

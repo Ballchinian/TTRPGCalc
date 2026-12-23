@@ -1,3 +1,4 @@
+import { isOutOfFight } from "../../../../backend/modules/encounter/legality.js";
 import { getFeatureActions } from "../../data/classFeatures";
 import { castableRanks, cantripRankFor, isCantrip } from "../../data/spellRanks";
 
@@ -35,10 +36,16 @@ export const ranksFor = (action, module) =>
 //A spell written for one target can reach several at a higher rank, as Fear does from 3rd
 export const catchesMany = (action, module) => module?.targetType === "aoe" || action?.type === "spell";
 
-//An area starts out catching everyone; anything else starts on the first enemy
+//Everyone, when nobody is left standing, so there is still someone to aim at
+function standing(creatures) {
+    const up = creatures.filter(c => !isOutOfFight(c));
+    return up.length ? up : creatures;
+}
+
+//An area starts out catching everyone still standing; anything else starts on the first of them
 export function defaultTargets(module, foes) {
     if (!module || module.targetType === "self") return [];
-    return (module.targetType === "aoe" ? foes : foes.slice(0, 1)).map(f => f.id);
+    return (module.targetType === "aoe" ? standing(foes) : standing(foes).slice(0, 1)).map(f => f.id);
 }
 
 export function newOption(action, game, foes, level) {
@@ -51,12 +58,13 @@ export function newOption(action, game, foes, level) {
 //Until someone says otherwise, a creature makes two Strikes a turn with its first weapon
 export function usualFor(char, { saved, opponents, session, allItems }) {
     const chosen = saved[char.id];
+    const firstTargetId = standing(opponents)[0]?.id ?? null;
     if (chosen) {
-        const targetId = opponents.some(o => o.id === chosen.targetId) ? chosen.targetId : opponents[0]?.id ?? null;
+        const targetId = opponents.some(o => o.id === chosen.targetId) ? chosen.targetId : firstTargetId;
         return { ...chosen, targetId };
     }
     const weapon = names(session[char.sourceID]?.selectedWeapons).find(name => allItems.weapons?.some(w => w.name === name));
-    return weapon ? { type: "weapon", name: weapon, times: USUAL_STRIKES, targetId: opponents[0]?.id ?? null } : null;
+    return weapon ? { type: "weapon", name: weapon, times: USUAL_STRIKES, targetId: firstTargetId } : null;
 }
 
 //Rolled initiative, with anyone who joined since at the end. Heroes then foes when none is rolled
