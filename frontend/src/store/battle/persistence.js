@@ -1,45 +1,27 @@
+const REMOVED_KEYS = ["loadedBattle", "lastSavedSignature", "actionBuilder"];
+const REMOVED_SETTINGS = ["recapToggles", "showDamageModifiers", "capOverkill"];
+
+function migrate(persisted) {
+    if (!persisted) return persisted;
+    if (persisted.settings?.diceMode === "actionBuilder") {
+        persisted.settings = { ...persisted.settings, diceMode: "avg" };
+    }
+    REMOVED_SETTINGS.forEach(key => { delete persisted.settings?.[key]; });
+    REMOVED_KEYS.forEach(key => { delete persisted[key]; });
+    return persisted;
+}
+
 export const persistence = {
-    //_v2: bumped when the stored shape changed (Foundry-aligned outcome keys, damage
-    //category, slug/value conditions, namespaced stats) - discards incompatible old state
-    name: 'battleData_v2',
-    /*
-        version 1: the Rotation Lab / Action Builder was removed - coerce its dice mode back
-        to "avg" and drop the stale actionBuilder plan data from any persisted battle.
-        versions 2 to 5: state for pages that no longer exist, dropped from storage.
-    */
+    name: "battleData_v2",
     version: 5,
-    migrate: (persisted) => {
-        if (!persisted) return persisted;
-        if (persisted.settings?.diceMode === "actionBuilder") {
-            persisted.settings = { ...persisted.settings, diceMode: "avg" };
-        }
-        delete persisted.settings?.recapToggles;
-        delete persisted.settings?.showDamageModifiers;
-        delete persisted.settings?.capOverkill;
-        delete persisted.loadedBattle;
-        delete persisted.lastSavedSignature;
-        delete persisted.actionBuilder;
-        return persisted;
-    },
-    //Only persist the state shape, not the action functions
-    partialize: (state) => ({
-        ownerUserID: state.ownerUserID,
-        parties: state.parties,
-        target: {
-            activeActor: state.target.activeActor,
-            selectedTargetCharacters: state.target.selectedTargetCharacters,
-            //mode excluded: UI selection mode that must reset on reload
-        },
-        action: {
-            selected: state.action.selected,
-            selectedType: state.action.selectedType,
-            targetType: state.action.targetType,
-            //choosing excluded: transient search-picker visibility flag
-        },
-        settings: state.settings,
-        round: state.round,
-        //Initiative order is battle data - persist it with the battle
-        initiative: state.initiative,
-        //log, error, pendingAction, expiringConditions, persistCheckResults excluded: transient UI state
+    migrate,
+    partialize: ({ ownerUserID, parties, target, action, settings, round, initiative }) => ({
+        ownerUserID,
+        parties,
+        target: { activeActor: target.activeActor, selectedTargetCharacters: target.selectedTargetCharacters },
+        action: { selected: action.selected, selectedType: action.selectedType, targetType: action.targetType },
+        settings,
+        round,
+        initiative,
     }),
 };

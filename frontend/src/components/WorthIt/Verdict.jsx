@@ -1,7 +1,6 @@
 import OptionResult from "./OptionResult";
 import { attackerLines, catchUpLine, headline, healthLine, joinNames, optionNames } from "./worthWords";
 
-//The enemies whose conditions decide what an option sets up
 const weakenedBy = (comparison, choices, foes) => {
     const ids = new Set(choices.filter((_, i) => comparison.options[i].degrees.length > 0 && comparison.options[i].direct === 0)
         .flatMap(choice => choice.targetIds));

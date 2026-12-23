@@ -17,13 +17,6 @@ interface SaveSpec {
 
 export type CritSpecDef = NarrativeSpec | SaveSpec;
 
-//Critical specialization definitions for the frontend: tooltip text + how the effect is resolved.
-//`kind` drives behaviour:
-//  "auto" - backend injects the effect on a crit; nothing to do here.
-//  "info" - narrative forced movement; tooltip only, no mechanical effect.
-//  "save" - target rolls `save` vs the attacker's class DC; on a failure apply `condition`.
-//                     Resolved by the NichePrompt system (luck rolls, avg computes, choose asks the user).
-//  "adjacentDamage" - choose an adjacent creature that takes the weapon's damage dice (axe).
 export const CRIT_SPEC_DEFS: Partial<Record<string, CritSpecDef>> = {
     axe: {
         description: "Choose one creature adjacent to the target and within your reach. If its AC is lower than your attack roll for the critical hit, it takes damage equal to the weapon damage dice you rolled (not doubled, no bonuses). A prompt appears after a critical hit.",

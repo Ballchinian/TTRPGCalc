@@ -55,7 +55,10 @@ Conditions sit on each combatant with a value (when one applies) and a duration 
 | `decrement` | Drops by one at end of turn, gone at zero |
 | `rounds` | After a set number of rounds |
 | `endOfRound` | At the end of the current round |
+| `currentTurn` | When the current actor's turn ends |
 | `endOfNextTurn` | At the end of the applying actor's next turn |
+| `startOfNextTurn` | At the start of the applying actor's next turn |
+| `sustained` | At the end of the applying actor's next turn, unless they Sustain it |
 | `startOfTargetTurn` | At the start of the affected creature's turn |
 | `flatCheck` | When a recovery flat check passes |
 
@@ -129,7 +132,7 @@ Accounts use short lived access tokens with rotating refresh tokens.
 
 You add characters to a battle as **heroes** or **foes**, and duplicate names get sorted out automatically. The whole battle (parties, round, initiative, and settings) is saved locally and tied to whoever's logged in.
 
-Initiative can be rolled off Perception, rolled on a flat d20, or just dragged into whatever order you want. Ties go to the higher Perception, then a coin flip.
+Initiative can go straight by Perception, be rolled on a d20 plus Perception, or be dragged into whatever order you want. When a foe ties with a hero, the foe goes first. Ties on the same side are yours to reorder.
 
 On a turn you choose an actor, an action, and the targets, then resolve. Action economy and the multiple attack penalty are tracked for you, and you can switch that off if you'd rather. Run someone out of actions and initiative moves on to the next combatant.
 

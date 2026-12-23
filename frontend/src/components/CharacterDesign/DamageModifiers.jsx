@@ -1,161 +1,59 @@
-import { useState, useMemo } from "react";
-import { Button, Card, CardBody, Modal, Form, Row, Col } from "react-bootstrap";
+import { useState } from "react";
+import { Button, Card, CardBody, Col, Row } from "react-bootstrap";
+import PlainButton from "../utility/PlainButton";
+import AddModifierModal from "./AddModifierModal";
 
-const MODAL_CONFIG = {
-    resistances: { title: "Add Resistance", needsValue: true },
-    weaknesses:  { title: "Add Weakness",   needsValue: true },
-    immunities:  { title: "Add Immunity",   needsValue: false },
+const KINDS = {
+    resistances: { heading: "Resistances", title: "Add Resistance", hasValue: true },
+    weaknesses: { heading: "Weaknesses", title: "Add Weakness", hasValue: true },
+    immunities: { heading: "Immunities", title: "Add Immunity", hasValue: false },
 };
+const typeOf = (modifier) => modifier.damageType ?? modifier;
 
-const itemRowStyle = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "4px",
-    fontSize: "13px",
-    color: "var(--app-text)",
-};
-
-const itemHoverStyle = { cursor: "pointer" };
-
-export function DamageModifiers({ damageTypes, damageCategories = [], resistances, setResistances, weaknesses, setWeaknesses, immunities, setImmunities }) {
-    const [modalType, setModalType] = useState(null);
-    const [search, setSearch] = useState("");
-    const [addValue, setAddValue] = useState(5);
-
-    //Precision and its kin are immunities a creature can hold but nothing can be built to deal
-    const offered = useMemo(
-        () => (modalType === "immunities" ? [...damageTypes, ...damageCategories] : damageTypes),
-        [damageTypes, damageCategories, modalType],
+function ModifierCard({ heading, modifiers, onRemove, onAdd }) {
+    return (
+        <Card style={{ maxWidth: "215px" }}>
+            <CardBody>
+                <h4>{heading}</h4>
+                {modifiers.map(modifier => {
+                    const type = typeOf(modifier);
+                    return (
+                        <PlainButton
+                            key={type} className="list-choice d-block w-100 text-start text-capitalize text-truncate"
+                            title={`Remove ${type}`} onClick={() => onRemove(type)}
+                        >
+                            {type}{modifier.value !== undefined && ` (${modifier.value})`}
+                        </PlainButton>
+                    );
+                })}
+                <Button size="sm" variant="outline-primary" className="w-100 mt-1" aria-label={`Add to ${heading.toLowerCase()}`} onClick={onAdd}>+ Add</Button>
+            </CardBody>
+        </Card>
     );
-    const filtered = useMemo(() =>
-        offered.filter(t => !search || t.toLowerCase().includes(search.toLowerCase()))
-    , [offered, search]);
+}
 
-    const config = MODAL_CONFIG[modalType] ?? {};
-
-    const handleClose = () => { setModalType(null); setSearch(""); setAddValue(5); };
-
-    const handleAdd = (type) => {
-        if (modalType === "resistances")
-            setResistances(prev => [...prev.filter(r => r.damageType !== type), { damageType: type, value: addValue }]);
-        else if (modalType === "weaknesses")
-            setWeaknesses(prev => [...prev.filter(w => w.damageType !== type), { damageType: type, value: addValue }]);
-        else if (modalType === "immunities")
-            setImmunities(prev => prev.includes(type) ? prev : [...prev, type]);
-    };
+function DamageModifiers({ sheet: { form, change } }) {
+    const [adding, setAdding] = useState(null);
+    const without = (kind, type) => form[kind].filter(m => typeOf(m) !== type);
+    const add = (type, value) => change({
+        [adding]: [...without(adding, type), KINDS[adding].hasValue ? { damageType: type, value } : type],
+    });
 
     return (
         <>
             <Row className="gx-3">
-                <Col xs={4}>
-                    <Card style={{ maxWidth: "215px" }}>
-                        <CardBody>
-                            <h4>Resistances</h4>
-                            {resistances.map((r, i) => (
-                                <div key={i} style={{ ...itemRowStyle, ...itemHoverStyle }}
-                                    onClick={() => setResistances(prev => prev.filter((_, j) => j !== i))}
-                                    onMouseEnter={e => e.currentTarget.style.color = "var(--app-success)"}
-                                    onMouseLeave={e => e.currentTarget.style.color = "var(--app-text)"}
-                                >
-                                    <span className="text-capitalize text-truncate">{r.damageType} ({r.value})</span>
-                                </div>
-                            ))}
-                            <Button size="sm" variant="outline-primary" className="w-100 mt-1" onClick={() => setModalType("resistances")}>
-                                + Add
-                            </Button>
-                        </CardBody>
-                    </Card>
-                </Col>
-
-                <Col xs={4}>
-                    <Card style={{ maxWidth: "215px" }}>
-                        <CardBody>
-                            <h4>Weaknesses</h4>
-                            {weaknesses.map((w, i) => (
-                                <div key={i} style={{ ...itemRowStyle, ...itemHoverStyle }}
-                                    onClick={() => setWeaknesses(prev => prev.filter((_, j) => j !== i))}
-                                    onMouseEnter={e => e.currentTarget.style.color = "var(--app-success)"}
-                                    onMouseLeave={e => e.currentTarget.style.color = "var(--app-text)"}
-                                >
-                                    <span className="text-capitalize text-truncate">{w.damageType} ({w.value})</span>
-                                </div>
-                            ))}
-                            <Button size="sm" variant="outline-primary" className="w-100 mt-1" onClick={() => setModalType("weaknesses")}>
-                                + Add
-                            </Button>
-                        </CardBody>
-                    </Card>
-                </Col>
-
-                <Col xs={4}>
-                    <Card style={{ maxWidth: "215px" }}>
-                        <CardBody>
-                            <h4>Immunities</h4>
-                            {immunities.map((imm, i) => (
-                                <div key={i} style={{ ...itemRowStyle, ...itemHoverStyle }}
-                                    onClick={() => setImmunities(prev => prev.filter((_, j) => j !== i))}
-                                    onMouseEnter={e => e.currentTarget.style.color = "var(--app-success)"}
-                                    onMouseLeave={e => e.currentTarget.style.color = "var(--app-text)"}
-                                >
-                                    <span className="text-capitalize text-truncate">{imm}</span>
-                                </div>
-                            ))}
-                            <Button size="sm" variant="outline-primary" className="w-100 mt-1" onClick={() => setModalType("immunities")}>
-                                + Add
-                            </Button>
-                        </CardBody>
-                    </Card>
-                </Col>
+                {Object.entries(KINDS).map(([kind, { heading }]) => (
+                    <Col xs={4} key={kind}>
+                        <ModifierCard
+                            heading={heading} modifiers={form[kind]} onAdd={() => setAdding(kind)}
+                            onRemove={type => change({ [kind]: without(kind, type) })}
+                        />
+                    </Col>
+                ))}
             </Row>
-
-            <Modal show={!!modalType} onHide={handleClose}>
-                <Modal.Header closeButton>
-                    <Modal.Title>{config.title ?? ""}</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {config.needsValue && (
-                        <div className="d-flex align-items-center gap-4 mb-3">
-                            <span>Value</span>
-                            <Form.Control
-                                type="number" min="0" value={addValue}
-                                style={{ width: "80px" }}
-                                onChange={e => setAddValue(Number(e.target.value))}
-                            />
-                        </div>
-                    )}
-                    <Form.Control
-                        type="text" placeholder="Search damage types..."
-                        value={search} onChange={e => setSearch(e.target.value)}
-                        className="mb-3" autoFocus
-                    />
-                    <div style={{ maxHeight: "350px", overflowY: "auto" }}>
-                        {(() => {
-                            const available = filtered.filter(type =>
-                                modalType === "resistances" ? !resistances.some(r => r.damageType === type) :
-                                modalType === "weaknesses"  ? !weaknesses.some(w => w.damageType === type) :
-                                modalType === "immunities"  ? !immunities.includes(type) : true
-                            );
-                            return <>
-                                {available.length === 0 && <p className="text-muted">No damage types found.</p>}
-                                {available.map(type => (
-                                    <div
-                                        key={type} onClick={() => handleAdd(type)}
-                                        style={{ cursor: "pointer", marginBottom: "4px", fontSize: "13px", color: "var(--app-text)" }}
-                                        onMouseEnter={e => e.currentTarget.style.color = "var(--app-success)"}
-                                        onMouseLeave={e => e.currentTarget.style.color = "var(--app-text)"}
-                                    >
-                                        {type}
-                                    </div>
-                                ))}
-                            </>;
-                        })()}
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="outline-secondary" onClick={handleClose}>Done</Button>
-                </Modal.Footer>
-            </Modal>
+            {adding && <AddModifierModal {...KINDS[adding]} taken={form[adding].map(typeOf)} onAdd={add} onClose={() => setAdding(null)} />}
         </>
     );
 }
+
+export default DamageModifiers;

@@ -1,0 +1,51 @@
+import { useState } from "react";
+import { Button, Carousel, Modal } from "react-bootstrap";
+import Popout from "../shared/Popout";
+import AddDamage from "./AddDamage";
+import AddHealing from "./AddHealing";
+import AddOrRemoveCondition from "./AddOrRemoveCondition";
+import { describeEffect } from "./describeEffect";
+
+const AddCondition = (props) => <AddOrRemoveCondition isAdding {...props} />;
+const KINDS = [
+    { label: "Damage", variant: "danger", Editor: AddDamage },
+    { label: "Healing", variant: "success", Editor: AddHealing },
+    { label: "+Condition", variant: "primary", Editor: AddCondition },
+    { label: "-Condition", variant: "warning", Editor: AddOrRemoveCondition },
+];
+
+const KindPicker = ({ index, onIndex, onOpen }) => (
+    <Carousel
+        activeIndex={index} onSelect={onIndex} style={{ marginLeft: "14px" }}
+        indicators={false} slide={false} interval={null} prevLabel="Previous kind of effect" nextLabel="Next kind of effect"
+    >
+        {KINDS.map(({ label, variant }) => (
+            <Carousel.Item style={{ width: "140px" }} key={label}>
+                <div className="d-flex justify-content-center">
+                    <Button style={{ width: "120px", fontSize: "0.8rem" }} variant={variant} onClick={onOpen}>{label}</Button>
+                </div>
+            </Carousel.Item>
+        ))}
+    </Carousel>
+);
+
+function EffectTier({ label, effects, onChange }) {
+    const [index, setIndex] = useState(0);
+    const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
+    const { label: kind, Editor } = KINDS[index];
+
+    return (
+        <li className="effect-tier">
+            <Popout label={label} items={effects.map(describeEffect)} onRemove={i => onChange(effects.filter((_, j) => j !== i))} />
+            <KindPicker index={index} onIndex={setIndex} onOpen={() => setOpen(true)} />
+            <Modal show={open} onHide={close} aria-label={`${label}: ${kind}`}>
+                <Modal.Body>
+                    <Editor onConfirm={effect => { onChange([...effects, effect]); close(); }} onCancel={close} />
+                </Modal.Body>
+            </Modal>
+        </li>
+    );
+}
+
+export default EffectTier;

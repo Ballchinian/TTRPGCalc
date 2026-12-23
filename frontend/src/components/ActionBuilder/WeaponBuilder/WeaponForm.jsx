@@ -1,86 +1,38 @@
-import { Form, Row, Col } from "react-bootstrap";
-import WeaponTraitController from './WeaponTraitController';
+import { Col, Row } from "react-bootstrap";
 import { WEAPON_GROUPS } from "../../../data/weaponGroups";
+import { useGameDataStore } from "../../../store/gameDataStore";
+import { capitalise } from "../../../utils/capitalise";
+import InputField from "../../utility/InputField";
+import SelectField from "../../utility/SelectField";
+import TraitEditor from "../shared/TraitEditor";
 
-function WeaponForm({ handleDamageChange, handleWeaponChange, weaponData, setWeaponData, errors, damageTypes, traitDefs }) {
-    const { damage, group, potency = 0, striking = 0 } = weaponData;
-    const { dmgDieNumbers, damageType } = damage;
+const numbered = (labels) => labels.map((label, value) => ({ value, label }));
+const POTENCY_RUNES = numbered(["None", "+1 to hit", "+2 to hit", "+3 to hit"]);
+const STRIKING_RUNES = numbered(["None", "Striking (+1 die)", "Greater (+2 dice)", "Major (+3 dice)"]);
+const GROUPS = [{ value: "", label: "-- None --" }, ...WEAPON_GROUPS.map(g => ({ value: g, label: capitalise(g) }))];
+
+const lockReason = ({ name }) => name === "attack" && "The Attack trait is inherent to all weapons and cannot be removed.";
+
+function WeaponForm({ form, change, errors }) {
+    const damageTypes = useGameDataStore(state => state.damageTypes);
+    const set = (key) => (e) => change({ [key]: e.target.value });
     return (
-        <div>
-            <Form.Group as={Row} className="mb-4">
-                <Col>
-                    <Form.Label column>Damage Die (XdY + c)</Form.Label>
-                    <Form.Control
-                        type="text"
-                        name="dmgDieNumbers"
-                        value={dmgDieNumbers}
-                        onChange={handleDamageChange}
-                        placeholder="e.g. 2d6"
-                        isInvalid={!!errors.dmgDieNumbers}
-                    />
-                    <Form.Control.Feedback type="invalid">{errors.dmgDieNumbers}</Form.Control.Feedback>
-                </Col>
-            </Form.Group>
-
-            <Form.Group className="mb-4">
-                <Form.Label>Damage Type</Form.Label>
-                <Form.Control
-                    as="select"
-                    name="damageType"
-                    value={damageType}
-                    onChange={handleDamageChange}
-                    isInvalid={!!errors.damageType}
-                >
-                    <option value="" disabled>Select damage type...</option>
-                    {damageTypes.map((type) => (
-                        <option key={type} value={type}>{type}</option>
-                    ))}
-                </Form.Control>
-                <Form.Control.Feedback type="invalid">{errors.damageType}</Form.Control.Feedback>
-            </Form.Group>
-
-            <Form.Group className="mb-4">
-                <Form.Label>Weapon Group</Form.Label>
-                <Form.Control
-                    as="select"
-                    name="group"
-                    value={group}
-                    onChange={handleWeaponChange}
-                >
-                    <option value="">-- None --</option>
-                    {WEAPON_GROUPS.map(g => (
-                        <option key={g} value={g}>{g.charAt(0).toUpperCase() + g.slice(1)}</option>
-                    ))}
-                </Form.Control>
-            </Form.Group>
-
-            <Form.Group as={Row} className="mb-4">
-                <Col>
-                    <Form.Label>Potency Rune</Form.Label>
-                    <Form.Control as="select" name="potency" value={potency} onChange={handleWeaponChange}>
-                        <option value={0}>None</option>
-                        <option value={1}>+1 to hit</option>
-                        <option value={2}>+2 to hit</option>
-                        <option value={3}>+3 to hit</option>
-                    </Form.Control>
-                </Col>
-                <Col>
-                    <Form.Label>Striking Rune</Form.Label>
-                    <Form.Control as="select" name="striking" value={striking} onChange={handleWeaponChange}>
-                        <option value={0}>None</option>
-                        <option value={1}>Striking (+1 die)</option>
-                        <option value={2}>Greater (+2 dice)</option>
-                        <option value={3}>Major (+3 dice)</option>
-                    </Form.Control>
-                </Col>
-            </Form.Group>
-
-            <Form.Group as={Row} className="mb-4">
-                <Col>
-                    <WeaponTraitController weaponData={weaponData} setWeaponData={setWeaponData} traitDefs={traitDefs} />
-                </Col>
-            </Form.Group>
-        </div>
+        <>
+            <InputField
+                label="Damage Die (XdY + c)" type="text" name="dmgDieNumbers" placeholder="e.g. 2d6"
+                value={form.dice} onChange={set("dice")} error={errors.dmgDieNumbers}
+            />
+            <SelectField
+                label="Damage Type" name="damageType" placeholder="Select damage type..." options={damageTypes}
+                value={form.damageType} onChange={set("damageType")} error={errors.damageType}
+            />
+            <SelectField label="Weapon Group" name="group" options={GROUPS} value={form.group} onChange={set("group")} />
+            <Row>
+                <SelectField as={Col} label="Potency Rune" name="potency" options={POTENCY_RUNES} value={form.potency} onChange={set("potency")} />
+                <SelectField as={Col} label="Striking Rune" name="striking" options={STRIKING_RUNES} value={form.striking} onChange={set("striking")} />
+            </Row>
+            <TraitEditor traits={form.traits} onChange={traits => change({ traits })} lockReason={lockReason} context="weapon" />
+        </>
     );
 }
 

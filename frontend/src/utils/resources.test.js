@@ -4,12 +4,6 @@ import {
     spendResource, refillPool, slotRanks, costLabel,
 } from "./resources";
 
-/*
-    "Was that worth the slot" is only answerable if the slot was actually taken off the sheet, and only
-    fair if a character who never recorded any slots is left alone. Both halves are load-bearing: an
-    over-eager pool would block a fighter from swinging, and a lazy one would report a free lunch.
-*/
-
 const spell = (overrides = {}) => ({ category: "spell", rank: 3, traits: [], ...overrides });
 const pool = () => createResourcePool({ focusPoints: 2, spellSlots: [{ rank: 1, slots: 3 }, { rank: 3, slots: 2 }] });
 

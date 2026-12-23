@@ -1,0 +1,52 @@
+import { getEligibleStrikeRider } from "../../../../data/classFeatures";
+import { RANGED_GROUPS } from "../../../../data/weaponGroups";
+
+const SAVED_TWO_HANDED = "Two hands";
+
+const traitOf = (weapon, name) => weapon.traits?.find(t => t.name === name);
+
+function versatileChoice(weapon) {
+    const alternate = traitOf(weapon, "versatile")?.data?.damageType;
+    const primary = weapon.outcomes?.success?.effects?.find(e => e.type === "damage")?.damageType;
+    if (!alternate || !primary || alternate === primary) return null;
+    return { damageTypes: [primary, alternate], default: primary };
+}
+
+function joustingChoice(weapon) {
+    const die = traitOf(weapon, "jousting")?.data?.die;
+    return die ? { die } : null;
+}
+
+function gripChoice(weapon) {
+    const twoHand = traitOf(weapon, "two-hand");
+    const fatalAim = traitOf(weapon, "fatal-aim");
+    if (!twoHand && !fatalAim) return null;
+    const note = [
+        twoHand?.data?.die && `${twoHand.data.die} damage die`,
+        fatalAim?.data?.die && `fatal ${fatalAim.data.die}`,
+    ].filter(Boolean).join(", ");
+    return {
+        default: twoHand?.data?.wielded === SAVED_TWO_HANDED ? "two" : "one",
+        options: [
+            { id: "one", label: "One hand" },
+            { id: "two", label: "Two hands", note: note || null },
+        ],
+    };
+}
+
+function rangeChoice(weapon) {
+    const shoots = traitOf(weapon, "ranged") || traitOf(weapon, "thrown") || RANGED_GROUPS.has(weapon.group);
+    return shoots ? { increments: [1, 2, 3, 4, 5, 6] } : null;
+}
+
+export function attackChoices(weapon, actor) {
+    if (!weapon) return null;
+    const choices = {
+        versatile: versatileChoice(weapon),
+        rider: getEligibleStrikeRider(actor, weapon),
+        jousting: joustingChoice(weapon),
+        grip: gripChoice(weapon),
+        range: rangeChoice(weapon),
+    };
+    return Object.values(choices).some(Boolean) ? choices : null;
+}

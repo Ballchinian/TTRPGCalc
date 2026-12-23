@@ -1,14 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { useBattleStore } from "./battleStore";
 
-/*
-    Create a Diversion's hidden is bought on the promise of doing nothing obvious, and PF2e ends it
-    the moment the diverter does anything other than Step, Hide or Sneak. None of those three is an
-    action this app resolves, so resolveTurn hands the store the ids the actor was holding before the
-    action and they all go. The other end of the same condition, the end of the diverter's turn, is
-    the currentTurn duration, cleared in endTurn.
-*/
-
 const hiddenBy = (instanceId, extra = {}) => ({
     slug: "hidden",
     value: 1,

@@ -1,12 +1,6 @@
 import { describe, test, expect, beforeEach } from "vitest";
 import { useBattleStore } from "./battleStore";
 
-/*
-    A click on a card with no mode set lands on the target list whenever the selected action takes
-    targets, so the mode buttons are the exception rather than the path. Choosing the active actor is
-    deliberately left out of that: it resets the previous actor's MAP, which a stray click must not do.
-*/
-
 const hero = { side: "hero", id: "h1", sourceID: "s1", name: "Hero", stats: {}, effects: [] };
 const foe = { side: "foe", id: "f1", sourceID: "s2", name: "Foe", stats: {}, effects: [] };
 

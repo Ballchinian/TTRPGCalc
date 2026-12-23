@@ -8,7 +8,6 @@ const DEGREE_LABELS = {
 
 export const degreeLabel = (degree) => DEGREE_LABELS[degree] ?? degree;
 
-//One decimal, and never "-0.0"
 export function amount(value) {
     const rounded = Math.round(value * 10) / 10;
     return (rounded === 0 ? 0 : rounded).toFixed(1);
@@ -23,7 +22,6 @@ export function joinNames(list) {
 
 const attacks = (count) => `${count} ${count === 1 ? "attack" : "attacks"}`;
 
-//The two options share a name when only the rank or the targets differ
 export function optionNames(options, choices) {
     if (options[0].name !== options[1].name) return options.map(o => o.name);
     const byRank = choices[0].castRank !== choices[1].castRank;
@@ -45,10 +43,6 @@ export function catchUpLine({ catchUp, winner, options }, names) {
         + `It would need to improve ${catchUp.needed} to draw level.`;
 }
 
-/*
-    Damage is never capped at hit points, so an area over weak enemies can win on damage nobody was left
-    to take. Said out loud whenever it would change the answer.
-*/
 export function healthLine({ winner, winnerWithinHealth, options }, names) {
     const past = [...new Set(options.flatMap(o => o.pastHealth))];
     if (past.length === 0) return null;
@@ -58,7 +52,6 @@ export function healthLine({ winner, winnerWithinHealth, options }, names) {
     return `${who} Without the extra damage, ${names[winnerWithinHealth]} comes out ahead.`;
 }
 
-//Who makes use of a weakened enemy, which is what a debuff's worth hangs on
 export function attackerLines(affected, heroes, usualById, order) {
     return affected.map(foe => {
         const attackers = heroes.filter(h => usualById[h.id]?.times > 0 && usualById[h.id].targetId === foe.id);

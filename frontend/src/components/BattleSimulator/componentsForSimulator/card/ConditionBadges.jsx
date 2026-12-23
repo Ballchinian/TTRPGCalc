@@ -1,6 +1,8 @@
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Tooltip } from "react-bootstrap";
 import { OFF_GUARD } from "../../../../data/effectNames";
 import { useGameDataStore } from "../../../../store/gameDataStore";
+import PlainButton from "../../../utility/PlainButton";
+import Tip from "../../../utility/Tip";
 
 const effectListStyle = {
     maxHeight: "100px", overflowY: "auto", padding: "5px",
@@ -8,9 +10,8 @@ const effectListStyle = {
     display: "flex", flexWrap: "wrap", justifyContent: "center",
     gap: "6px", backgroundColor: "rgba(0,0,0,0.2)",
 };
-const effectBadgeStyle = { padding: "5px 8px", background: "rgba(255,255,255,0.1)", borderRadius: "6px", cursor: "pointer", fontSize: "14px", whiteSpace: "nowrap" };
+const effectBadgeStyle = { padding: "5px 8px", background: "rgba(255,255,255,0.1)", borderRadius: "6px", fontSize: "14px", whiteSpace: "nowrap" };
 const compactEffectBadgeStyle = { ...effectBadgeStyle, padding: "2px 5px", fontSize: "11px" };
-//Class state (panache, rage, ...) reads apart from a formal PF2e condition
 const classState = { background: "rgba(150,120,255,0.22)", border: "1px solid rgba(170,140,255,0.55)", fontStyle: "italic" };
 
 const DURATION_TAGS = {
@@ -48,17 +49,15 @@ function ConditionBadges({ effects, compact, onSelect }) {
                     const isCondition = (info?.category ?? "condition") === "condition";
                     const tag = DURATION_TAGS[effect.duration?.type]?.(effect.duration);
                     return (
-                        <OverlayTrigger key={effect.slug} placement="top" overlay={<Tooltip>{describe(effect, info)}</Tooltip>}>
-                            <div
-                                onClick={e => { e.stopPropagation(); onSelect(effect); }}
-                                style={isCondition ? base : { ...base, ...classState }}
-                                onMouseEnter={e => { e.currentTarget.style.color = "var(--app-success)"; e.currentTarget.style.transform = "scale(1.05)"; }}
-                                onMouseLeave={e => { e.currentTarget.style.color = ""; e.currentTarget.style.transform = "scale(1)"; }}
+                        <Tip key={effect.slug} overlay={<Tooltip>{describe(effect, info)}</Tooltip>}>
+                            <PlainButton
+                                className="condition-badge" style={isCondition ? base : { ...base, ...classState }}
+                                onClick={() => onSelect(effect)}
                             >
                                 {effect.slug}{showsValue(effect) ? ` (${effect.value})` : ""}
-                                {tag && <span style={{ fontSize: "11px", opacity: 0.6 }}> [{tag}]</span>}
-                            </div>
-                        </OverlayTrigger>
+                                {tag && <span style={{ fontSize: "11px" }}> [{tag}]</span>}
+                            </PlainButton>
+                        </Tip>
                     );
                 })}
             </div>

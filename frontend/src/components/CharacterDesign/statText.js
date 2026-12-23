@@ -1,4 +1,3 @@
-//Names camelCase would not give a readable label for
 export const STAT_LABELS = {
     ac: "AC", dc: "Spell / Class DC", health: "Health",
     str: "STR Mod", strHit: "Melee attack", dexHit: "Ranged attack", intHit: "INT attack",
@@ -17,3 +16,7 @@ export const STAT_TOOLTIPS = {
 };
 
 export const ABILITY_TOOLTIP = "Ability modifiers, not scores: enter 4, not the 18 it came from. The builder works every proficiency-based stat out from these.";
+
+export const LEVEL_TOOLTIP = "Creature level. PF2e runs -1 to 25; player characters are 1 to 20. Used to compare like with like, and by rules that weigh a spell against the target's level.";
+
+export const WEAPON_PROFICIENCY_TOOLTIP = "Your proficiency with the weapons you fight with. One rank covers them all: the sheet keeps a single melee and ranged bonus, so there is nowhere for a simple/martial/advanced split to land.";

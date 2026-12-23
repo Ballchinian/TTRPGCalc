@@ -46,15 +46,15 @@ Authenticate with email and password.
 
 ## POST `/api/auth/google`
 
-Sign in with Google. The client obtains a Google ID token (via the Google Identity button) and posts it here.
+Sign in with Google. The client obtains a Google access token and posts it here.
 
 ### Input
 
-* `credential`: the Google ID token (JWT)
+* `access_token`: the Google access token, or `credential`: a Google ID token (JWT)
 
 ### Effects
 
-* Verifies the token's signature, audience (`GOOGLE_CLIENT_ID`), and expiry.
+* Verifies that the token was issued to this app (`GOOGLE_CLIENT_ID`) and has not expired.
 * Requires a Google-verified email; links to an existing account with the same email, or creates a new one.
 
 ### Returns

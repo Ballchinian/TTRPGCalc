@@ -6,16 +6,6 @@ import ExampleBattle from "../Example/ExampleBattle";
 import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
 
-/*
-    The two pages a visitor with no account can reach. Both render data owned elsewhere (the mode
-    list, the duration list, a finished fight), so a smoke test is what catches the case
-    where one of those moves and takes a page down with it.
-
-    Rendered to static markup rather than into a DOM: nothing asserted here needs a document. Move to
-    @testing-library when an interaction needs testing.
-*/
-
-//Apostrophes come back escaped, and every string asserted below is written with a real one
 const markup = (ui) => renderToStaticMarkup(<MemoryRouter>{ui}</MemoryRouter>).replaceAll("&#x27;", "'");
 
 describe("the guide", () => {

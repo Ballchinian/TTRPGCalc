@@ -3,10 +3,6 @@ import { persist } from "zustand/middleware";
 
 const NOTHING_PICKED = { heroId: null, options: [null, null], usual: {}, foesOffGuard: false };
 
-/*
-    What is being compared on "Is it worth it?". The creatures themselves stay in the battle store, so
-    ids here can outlive the battle they came from and are checked against the board when read.
-*/
 export const useWorthStore = create(persist(
     (set) => ({
         ...NOTHING_PICKED,

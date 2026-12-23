@@ -1,103 +1,36 @@
-import { useNavigate } from 'react-router-dom';
-import { logout } from '../../auth';
-import { Navbar as BsNavbar, Container, Nav } from 'react-bootstrap';
+import { Container, Nav, Navbar as BsNavbar } from "react-bootstrap";
+import { Link, useNavigate } from "react-router-dom";
+import { logout } from "../../auth";
+import "./Navbar.css";
+
+const LINKS = {
+    "/home": "Home",
+    "/action-builder": "Weapon/Spell Builder",
+    "/battle-calculator": "Calculator",
+    "/battle-calculator/battle-simulator/worth-it": "Is It Worth It?",
+    "/character-selection": "Character Select",
+    "/guide": "How It Works",
+};
 
 function Navbar({ onLogout }) {
     const navigate = useNavigate();
+    const logOut = async () => {
+        await logout();
+        onLogout?.();
+        navigate("/");
+    };
 
     return (
-        <BsNavbar 
-            bg="dark" 
-            variant="dark" 
-            expand="md"
-            style={{
-                padding: "10px 20px",
-                marginBottom: "20px",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.3)"
-            }}
-        >
+        <BsNavbar bg="dark" variant="dark" expand="md" className="site-navbar">
             <Container className="d-flex justify-content-between align-items-center">
-                
-                <h4 
-                    style={{
-                        color: "white",
-                        margin: 0,
-                        fontWeight: "500",
-                        letterSpacing: "0.5px",
-                        cursor: "pointer"
-                    }}
-                    onClick={() => navigate("/home")}
-                >
-                    TTRPG Calculator
-                </h4>
-
+                <Link to="/home" className="site-name h4">TTRPG Calculator</Link>
                 <Nav className="ms-auto">
-                    <Nav.Link 
-                        onClick={() => navigate("/home")} 
-                        style={linkStyle}
-                    >
-                        Home
-                    </Nav.Link>
-                    <Nav.Link 
-                        onClick={() => navigate("/action-builder")} 
-                        style={linkStyle}
-                    >
-                        Weapon/Spell Builder
-                    </Nav.Link>
-
-                    <Nav.Link
-                        onClick={() => navigate("/battle-calculator")}
-                        style={linkStyle}
-                    >
-                        Calculator
-                    </Nav.Link>
-
-                    <Nav.Link
-                        onClick={() => navigate("/battle-calculator/battle-simulator/worth-it")}
-                        style={linkStyle}
-                    >
-                        Is It Worth It?
-                    </Nav.Link>
-
-                    <Nav.Link
-                        onClick={() => navigate("/character-selection")}
-                        style={linkStyle}
-                    >
-                        Character Select
-                    </Nav.Link>
-
-                    <Nav.Link
-                        onClick={() => navigate("/guide")}
-                        style={linkStyle}
-                    >
-                        How It Works
-                    </Nav.Link>
-                    
-                    <Nav.Link className="text-warning"
-                        onClick={async () => {
-                            //Keep the battle on logout - it's restored when this same user logs back in
-                            //(a different user logging in clears it; see App.handleLogin / claimForUser)
-                            await logout();
-                            onLogout?.();
-                            navigate("/");
-                        }}
-                        style={linkStyle}
-                    >
-                        Log Out
-                    </Nav.Link>
+                    {Object.entries(LINKS).map(([path, label]) => <Nav.Link key={path} as={Link} to={path}>{label}</Nav.Link>)}
+                    <Nav.Link as="button" type="button" className="log-out" onClick={logOut}>Log Out</Nav.Link>
                 </Nav>
             </Container>
         </BsNavbar>
     );
 }
-
-const linkStyle = {
-    color: "white",
-    margin: "0 10px",
-    fontWeight: "400",
-    textDecoration: "none",
-    transition: "color 0.2s ease",
-    cursor: "pointer"
-};
 
 export default Navbar;

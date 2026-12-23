@@ -1,12 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { manageOffGuardFrontend } from "./manageOffGuard";
 
-/*
-    Off-guard is not applied directly, it is fed by whatever conditions grant it (prone, grabbed,
-    restrained). It has to survive while any one of them is still there and clear the moment the last
-    one goes, which is why the sources are tracked as a list rather than a flag.
-*/
-
 const character = (overrides = {}) => ({
     id: "t1",
     name: "Goblin",

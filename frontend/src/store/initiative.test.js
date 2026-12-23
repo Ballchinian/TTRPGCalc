@@ -1,12 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { useBattleStore } from "./battleStore";
 
-/*
-    Turn order decides who acts before whom, which is the difference between a debuff landing in
-    time and landing a round late. Ties are the only interesting part: PF2e breaks them by side,
-    with a foe tied against a PC going first.
-*/
-
 const char = (id, side, perception) => ({
     id, sourceID: `src-${id}`, name: id, side,
     stats: { perception, currentHealth: 10, maxHealth: 10 },

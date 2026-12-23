@@ -1,35 +1,62 @@
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { refreshAccessToken, getUserID } from './auth';
-import { useBattleStore } from './store/battleStore';
+import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { getUserID, refreshAccessToken } from "./auth";
+import ActionBuilder from "./components/ActionBuilder/actionBuilder";
+import SpellBuilder from "./components/ActionBuilder/SpellBuilder/SpellBuilder";
+import WeaponBuilder from "./components/ActionBuilder/WeaponBuilder/WeaponBuilder";
+import BattleCalculator from "./components/BattleCalculator/BattleCalculator";
+import BattleManager from "./components/BattleSimulator/BattleManager";
+import CharacterDesign from "./components/CharacterDesign/CharacterDesign";
+import CharacterSelection from "./components/CharacterSelection/CharacterSelection";
+import ExampleBattle from "./components/Example/ExampleBattle";
+import Guide from "./components/Guide/Guide";
+import Homepage from "./components/Homepage/Homepage";
+import LoginPage from "./components/LoginPage/LoginPage";
+import Layout from "./components/Navbar/Layout";
+import RegisterPage from "./components/RegisterPage/RegisterPage";
+import ResetPassword from "./components/ResetPassword/ResetPassword";
+import ErrorBoundary from "./components/utility/ErrorBoundary";
+import WorthItPage from "./components/WorthIt/WorthItPage";
+import { useBattleStore } from "./store/battleStore";
 import { useRewindStore } from "./store/rewindStore";
-import ErrorBoundary from './components/utility/ErrorBoundary.jsx';
-import Layout from './components/Navbar/Layout';
-import LoginPage from './components/LoginPage/LoginPage';
-import RegisterPage from './components/RegisterPage/RegisterPage.jsx';
-import ResetPassword from './components/ResetPassword/ResetPassword.jsx';
-import Homepage from './components/Homepage/Homepage';
-import ActionBuilder from './components/ActionBuilder/actionBuilder';
-import SpellBuilder from './components/ActionBuilder/SpellBuilder/SpellBuilder.jsx';
-import WeaponBuilder from './components/ActionBuilder/WeaponBuilder/WeaponBuilder.jsx';
-import CharacterSelection from './components/CharacterSelection/CharacterSelection';
-import CharacterDesign from './components/CharacterDesign/CharacterDesign';
-import BattleCalculator from './components/BattleCalculator/BattleCalculator';
-import BattleManager from './components/BattleSimulator/BattleManager';
-import WorthItPage from './components/WorthIt/WorthItPage';
-import ExampleBattle from './components/Example/ExampleBattle.jsx';
-import Guide from './components/Guide/Guide.jsx';
 
-//Redirects unauthenticated users to login instead of showing a broken UI
-function ProtectedRoute({ authed, children }) {
-    if (!authed) return <Navigate to="/" replace />;
-    return children;
+const SIGNED_IN_PAGES = {
+    "/home": Homepage,
+    "/action-builder": ActionBuilder,
+    "/action-builder/weapon": WeaponBuilder,
+    "/action-builder/spell": SpellBuilder,
+    "/character-selection": CharacterSelection,
+    "/character-selection/character-design/:characterID": CharacterDesign,
+    "/battle-calculator": BattleCalculator,
+    "/battle-calculator/battle-simulator": BattleManager,
+    "/battle-calculator/battle-simulator/worth-it": WorthItPage,
+};
+
+const NotFound = () => (
+    <div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}>
+        <h2>404: Page not found</h2>
+    </div>
+);
+
+function Pages({ authed, onLogin, onLogout }) {
+    const signedOut = (page) => (authed ? <Navigate to="/home" replace /> : page);
+    const signedIn = (page) => (authed ? <Layout onLogout={onLogout}>{page}</Layout> : <Navigate to="/" replace />);
+    const open = (page) => (authed ? signedIn(page) : page);
+    return (
+        <Routes>
+            <Route path="/" element={signedOut(<LoginPage onLogin={onLogin} />)} />
+            <Route path="/register" element={signedOut(<RegisterPage onLogin={onLogin} />)} />
+            <Route path="/reset-password/:token" element={signedOut(<ResetPassword />)} />
+            <Route path="/example-battle" element={open(<ExampleBattle authed={authed} />)} />
+            <Route path="/guide" element={open(<Guide />)} />
+            {Object.entries(SIGNED_IN_PAGES).map(([path, Page]) => <Route key={path} path={path} element={signedIn(<Page />)} />)}
+            <Route path="*" element={<NotFound />} />
+        </Routes>
+    );
 }
 
 function App() {
-    //ready: blocks render until the initial token check resolves
     const [ready, setReady] = useState(false);
-    //authed: set true when a valid refresh token is found or the user logs in
     const [authed, setAuthed] = useState(false);
 
     useEffect(() => {
@@ -39,42 +66,16 @@ function App() {
             .finally(() => setReady(true));
     }, []);
 
-    if (!ready) return null;
-
     const handleLogin = () => {
-        //The same user keeps their battle across a login; only a different user clears it
-        const wasReset = useBattleStore.getState().claimForUser(getUserID());
-        if (wasReset) useRewindStore.getState().clearRewind();
+        const isNewUser = useBattleStore.getState().claimForUser(getUserID());
+        if (isNewUser) useRewindStore.getState().clearRewind();
         setAuthed(true);
     };
-    const handleLogout = () => setAuthed(false);
-    const protect = (children) => <ProtectedRoute authed={authed}>{children}</ProtectedRoute>;
-    const wrap = (page) => protect(<Layout onLogout={handleLogout}>{page}</Layout>);
 
+    if (!ready) return null;
     return (
         <BrowserRouter>
-        <ErrorBoundary>
-        <Routes>
-            <Route path="/" element={authed ? <Navigate to="/home" replace /> : <LoginPage onLogin={handleLogin} />} />
-            <Route path="/register" element={authed ? <Navigate to="/home" replace /> : <RegisterPage onLogin={handleLogin} />} />
-            <Route path="/reset-password/:token" element={authed ? <Navigate to="/home" replace /> : <ResetPassword />} />
-            {/* Public: it is the one fight a visitor with no account can read end to end. Signed in it
-                goes through Layout so the navbar comes with it. */}
-            <Route path="/example-battle" element={authed ? <Layout onLogout={handleLogout}><ExampleBattle authed /></Layout> : <ExampleBattle />} />
-            {/* Public too: the rules the engine applies are worth reading before deciding to sign up */}
-            <Route path="/guide" element={authed ? <Layout onLogout={handleLogout}><Guide /></Layout> : <Guide />} />
-            <Route path="/home" element={wrap(<Homepage />)} />
-            <Route path="/action-builder" element={wrap(<ActionBuilder />)} />
-            <Route path="/action-builder/weapon" element={wrap(<WeaponBuilder />)} />
-            <Route path="/action-builder/spell" element={wrap(<SpellBuilder />)} />
-            <Route path="/character-selection" element={wrap(<CharacterSelection />)} />
-            <Route path="/character-selection/character-design/:characterID" element={wrap(<CharacterDesign />)} />
-            <Route path="/battle-calculator" element={wrap(<BattleCalculator />)} />
-            <Route path="/battle-calculator/battle-simulator" element={wrap(<BattleManager />)} />
-            <Route path="/battle-calculator/battle-simulator/worth-it" element={wrap(<WorthItPage />)} />
-            <Route path="*" element={<div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}><h2>404: Page not found</h2></div>} />
-        </Routes>
-        </ErrorBoundary>
+            <ErrorBoundary><Pages authed={authed} onLogin={handleLogin} onLogout={() => setAuthed(false)} /></ErrorBoundary>
         </BrowserRouter>
     );
 }

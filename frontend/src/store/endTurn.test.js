@@ -1,13 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { useBattleStore } from "./battleStore";
 
-/*
-    PF2e hangs persistent damage, its recovery flat check and the step-down of frightened and clumsy on
-    the end of the affected creature's own turn. Advancing the initiative order is what ends one, so
-    these cover which creature ticks and when, and that the round end skips anyone the order already
-    reached. The round-level half is in endRound.test.js.
-*/
-
 const character = (overrides = {}) => ({
     id: "c1",
     sourceID: "src-1",
@@ -27,7 +20,6 @@ const character = (overrides = {}) => ({
     ...overrides,
 });
 
-//The two combatants these use, so a turn advance always has somewhere to go
 const hero = (overrides = {}) => character({ id: "h1", name: "Valeros", side: "hero", ...overrides });
 const foe = (overrides = {}) => character({ id: "f1", ...overrides });
 
@@ -36,7 +28,6 @@ const scared = (value = 3) => ({ slug: "frightened", value, duration: { type: "d
 
 const entryFor = c => ({ side: c.side, id: c.id, sourceID: c.sourceID, name: c.name, perception: 0, roll: null, total: 0 });
 
-//Puts everyone in the given turn order, with the first of them up
 const battleOf = (heroes, foes, settingOverrides = {}) => {
     const order = [...heroes, ...foes].map(entryFor);
     useBattleStore.setState({
@@ -60,7 +51,6 @@ const charById = id => {
 };
 
 const realRandom = Math.random;
-//Fixes the recovery flat check: 20 always recovers, 1 never does
 const fixRoll = face => { Math.random = () => (face - 1) / 20 + 0.001; };
 beforeEach(() => fixRoll(1));
 afterEach(() => { Math.random = realRandom; });

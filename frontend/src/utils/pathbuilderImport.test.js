@@ -1,7 +1,6 @@
 import { test, expect } from "vitest";
 import { parsePathbuilder } from "./pathbuilderImport";
 
-//A minimal but representative Pathbuilder "build" object covering the fields the parser reads.
 const sampleBuild = {
     name: "Test Hero",
     class: "Swashbuckler",

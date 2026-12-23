@@ -1,158 +1,110 @@
-//Maps a Foundry VTT PF2e actor export (right-click actor -> Export Data -> .json) onto this app's
-//character shape. Foundry ships final totals for AC, saves, perception and skills (used verbatim),
-//but it computes attack bonuses per-strike rather than storing one number - so strHit/dexHit/intHit are
-//derived from level + ability mod + a weapon proficiency the user picks in the import dialog. The
-//result prefills the editable CharacterDesign form, so the user reviews every number before saving.
-//The ranks behind those totals come across too, so the sheet's builder can take a stat over from
-//the moment its number stops matching what a rank alone would give.
-
+import { capitalise } from "./capitalise";
 import {
-    DERIVED_STAT_NAMES, SKILL_ABILITY, defaultArmour, deriveStat, emptyProficiencies, rankBonus, rankFromIndex,
+    ABILITIES, DERIVED_STAT_NAMES, SKILL_NAMES, defaultArmour, deriveStat, emptyProficiencies, proficiencyTotal, rankFromIndex,
 } from "./proficiency";
 
-const cap = (s) => {
-    const t = String(s ?? "").trim();
-    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+const SAVES = ["fortitude", "reflex", "will"];
+
+//Foundry's PF2e system abbreviated skill names before version 5
+const OLD_SKILL_KEYS = {
+    acrobatics: "acr", arcana: "arc", athletics: "ath", crafting: "cra", deception: "dec", diplomacy: "dip",
+    intimidation: "itm", medicine: "med", nature: "nat", occultism: "occ", performance: "prf", religion: "rel",
+    society: "soc", stealth: "ste", survival: "sur", thievery: "thi",
 };
 
-//This app's skill name -> the keys Foundry might use (full names in v5+, three-letter abbreviations before that)
-const SKILL_KEYS = {
-    acrobatics: ["acrobatics", "acr"], arcana: ["arcana", "arc"], athletics: ["athletics", "ath"],
-    crafting: ["crafting", "cra"], deception: ["deception", "dec"], diplomacy: ["diplomacy", "dip"],
-    intimidation: ["intimidation", "itm"], medicine: ["medicine", "med"], nature: ["nature", "nat"],
-    occultism: ["occultism", "occ"], performance: ["performance", "prf"], religion: ["religion", "rel"],
-    society: ["society", "soc"], stealth: ["stealth", "ste"], survival: ["survival", "sur"], thievery: ["thievery", "thi"],
-};
+const toNumber = (value) => Number(value) || 0;
+const toList = (value) => (Array.isArray(value) ? value : []);
+const damageTypeOf = (text) => capitalise(String(text ?? "").trim());
 
-//Ability modifier: newer PF2e stores `.mod` directly; older stored a score in `.value`
-function abilityMod(abilities, key) {
-    const a = abilities?.[key];
-    if (!a) return 0;
-    if (typeof a.mod === "number") return a.mod;
-    if (typeof a.value === "number") return Math.floor((a.value - 10) / 2);
-    return 0;
+//Foundry's PF2e system stored an ability as its score before it stored the modifier
+function abilityModifier(ability) {
+    if (typeof ability?.mod === "number") return ability.mod;
+    return typeof ability?.value === "number" ? Math.floor((ability.value - 10) / 2) : 0;
 }
 
-function skillValue(skills, keys) {
-    for (const k of keys) {
-        const v = skills?.[k]?.value;
-        if (typeof v === "number") return v;
-    }
-    return 0;
+const skillNumber = (skills, name, field) =>
+    [name, OLD_SKILL_KEYS[name]].map(key => skills?.[key]?.[field]).find(value => typeof value === "number");
+
+const modifiersOf = (list) => toList(list)
+    .map(entry => ({ damageType: damageTypeOf(entry?.type), value: toNumber(entry?.value) }))
+    .filter(entry => entry.damageType);
+
+const immunitiesOf = (list) => toList(list)
+    .map(entry => damageTypeOf(typeof entry === "string" ? entry : entry?.type))
+    .filter(Boolean);
+
+function classOptionOf(items) {
+    const feature = String(items.find(i => i.type === "class")?.name || "").trim().toLowerCase();
+    return feature ? { feature, config: {} } : null;
 }
 
-//Foundry stores a proficiency as its rank index (0 untrained to 4 legendary), on the same entry as
-//the total. Nothing to read leaves the rank untrained, which is what an absent proficiency means.
-function skillRank(skills, keys) {
-    for (const k of keys) {
-        const r = skills?.[k]?.rank;
-        if (typeof r === "number") return rankFromIndex(r);
-    }
-    return "untrained";
+function proficienciesOf({ perception, attributes, saves, skills }, attack) {
+    const perceptionRank = typeof perception?.rank === "number" ? perception.rank : attributes?.perception?.rank;
+    return {
+        ...emptyProficiencies(),
+        attack,
+        perception: rankFromIndex(perceptionRank),
+        ...Object.fromEntries(SAVES.map(save => [save, rankFromIndex(saves?.[save]?.rank)])),
+        ...Object.fromEntries(SKILL_NAMES.map(skill => [skill, rankFromIndex(skillNumber(skills, skill, "rank"))])),
+    };
 }
 
-//Foundry resistances/weaknesses are [{ type, value }]; immunities are [{ type }] (or bare strings)
-const mapDmgList = (list) =>
-    (Array.isArray(list) ? list : [])
-        .map(e => ({ damageType: cap(e?.type), value: Number(e?.value) || 0 }))
-        .filter(e => e.damageType);
+function dcOf(caster) {
+    const dc = caster?.system?.spelldc?.value ?? caster?.system?.statistic?.dc?.value;
+    return typeof dc === "number" ? dc : 0;
+}
 
-//payload: the exported actor object (or a wrapper with `.actor`)
-//options.martialRank: "untrained" | "trained" | "expert" | "master" | "legendary"
-//Returns the shared import shape { characterName, flatStats, weapons, resistances, weaknesses, immunities, classOption }
-export function parseFoundry(payload, options = {}) {
-    const actor = payload?.system ? payload : (payload?.actor ?? payload);
-    const system = actor?.system;
-    if (!system || !system.abilities) {
-        throw new Error("This doesn't look like a Foundry PF2e actor export (no system.abilities found).");
-    }
-
-    const attackRank = options.martialRank ?? "trained";
-    const profBonus = rankBonus(attackRank);
-    const level = Number(system.details?.level?.value) || 1;
-    const strMod = abilityMod(system.abilities, "str");
-    const dexMod = abilityMod(system.abilities, "dex");
-    //Devise a Stratagem substitutes Intelligence into the attack roll, so the same formula fills it in
-    const intMod = abilityMod(system.abilities, "int");
-    //Attack total = ability mod + level + proficiency bonus (trained+); ability-only when untrained
-    const deriveHit = (abMod) => (profBonus > 0 ? level + profBonus + abMod : abMod);
-
-    const items = Array.isArray(actor.items) ? actor.items : [];
-    //Spell DC from the first spellcasting entry, if any (martials have none -> 0)
-    const caster = items.find(i => i.type === "spellcastingEntry");
-    const casterDc = caster?.system?.spelldc?.value ?? caster?.system?.statistic?.dc?.value;
-
-    const saves = system.saves || {};
-    const skills = system.skills || {};
-
-    //Foundry save/perception/skill totals already fold in the resilient rune, so it stays 0 here
-    const flatStats = {
-        ac: Number(system.attributes?.ac?.value) || 0,
-        dc: typeof casterDc === "number" ? casterDc : 0,
-        str: strMod,
-        dex: dexMod,
-        con: abilityMod(system.abilities, "con"),
-        int: intMod,
-        wis: abilityMod(system.abilities, "wis"),
-        cha: abilityMod(system.abilities, "cha"),
-        strHit: deriveHit(strMod),
-        dexHit: deriveHit(dexMod),
-        intHit: deriveHit(intMod),
-        health: Number(system.attributes?.hp?.max) || 0,
-        //Left out when the actor has none, so the sheet's default stands rather than an immobile 0
-        ...(Number(system.attributes?.speed?.value) > 0 && { speed: Number(system.attributes.speed.value) }),
+//Foundry exports no attack bonus, so each is worked out from the rank picked in the import dialog
+function flatStatsOf({ attributes, perception, saves, skills }, { level, abilities, proficiencies }, caster) {
+    const hitWith = (ability) => proficiencyTotal(proficiencies.attack, abilities[ability], level);
+    const speed = toNumber(attributes?.speed?.value);
+    return {
+        ac: toNumber(attributes?.ac?.value),
+        dc: dcOf(caster),
+        ...abilities,
+        strHit: hitWith("str"),
+        dexHit: hitWith("dex"),
+        intHit: hitWith("int"),
+        health: toNumber(attributes?.hp?.max),
+        ...(speed > 0 && { speed }),
+        //Foundry's save totals already include the resilient rune
         resilient: 0,
-        fortitude: Number(saves.fortitude?.value) || 0,
-        reflex: Number(saves.reflex?.value) || 0,
-        will: Number(saves.will?.value) || 0,
+        ...Object.fromEntries(SAVES.map(save => [save, toNumber(saves?.[save]?.value)])),
         skills: {
-            perception: Number(system.perception?.value ?? system.attributes?.perception?.value) || 0,
-            ...Object.fromEntries(Object.entries(SKILL_KEYS).map(([name, keys]) => [name, skillValue(skills, keys)])),
+            perception: toNumber(perception?.value ?? attributes?.perception?.value),
+            ...Object.fromEntries(SKILL_NAMES.map(skill => [skill, skillNumber(skills, skill, "value") ?? 0])),
         },
     };
+}
 
-    const immunities = (Array.isArray(system.attributes?.immunities) ? system.attributes.immunities : [])
-        .map(e => cap(typeof e === "string" ? e : e?.type))
-        .filter(Boolean);
-
-    //Class item -> this app's class-feature id when it is one of the supported combat classes (validated in the form)
-    const classItem = items.find(i => i.type === "class");
-    const feature = classItem ? String(classItem.name || "").trim().toLowerCase() : "";
-    const classOption = feature ? { feature, config: {} } : null;
-
-    /*
-        The builder, as far as a Foundry export can fill it in. The ranks are all there, but the
-        totals beside them already carry every item bonus and feat the actor has, which no rank can
-        reproduce: so a stat becomes the builder's only where the two agree, and everything else
-        keeps Foundry's number as a typed one. Armour is left empty for that reason too, since the
-        export gives a finished AC rather than the pieces it was made from.
-    */
-    const proficiencies = emptyProficiencies();
-    //Foundry works an attack bonus out per weapon rather than storing one, so the rank behind
-    //strHit/dexHit/intHit is the one picked in the import dialog
-    proficiencies.attack = attackRank;
-    proficiencies.perception = typeof system.perception?.rank === "number"
-        ? rankFromIndex(system.perception.rank)
-        : rankFromIndex(system.attributes?.perception?.rank);
-    ["fortitude", "reflex", "will"].forEach(save => { proficiencies[save] = rankFromIndex(saves[save]?.rank); });
-    Object.keys(SKILL_ABILITY).forEach(skill => { proficiencies[skill] = skillRank(skills, SKILL_KEYS[skill]); });
-
-    const dcAbility = caster?.system?.ability?.value || "cha";
-    const armour = defaultArmour();
-    const buildInput = { level, abilities: flatStats, proficiencies, dcAbility, armour };
-    const importedStat = (name) => (name in flatStats.skills ? flatStats.skills[name] : flatStats[name]);
-    const derivedStats = DERIVED_STAT_NAMES.filter(name => deriveStat(name, buildInput) === importedStat(name));
+export function parseFoundry(payload, { martialRank = "trained" } = {}) {
+    const actor = payload?.system ? payload : (payload?.actor ?? payload);
+    const system = actor?.system;
+    if (!system?.abilities) {
+        throw new Error("This doesn't look like a Foundry PF2e actor export (no system.abilities found).");
+    }
+    const items = toList(actor.items);
+    const caster = items.find(i => i.type === "spellcastingEntry");
+    const statBuild = {
+        level: Number(system.details?.level?.value) || 1,
+        abilities: Object.fromEntries(ABILITIES.map(name => [name, abilityModifier(system.abilities[name])])),
+        proficiencies: proficienciesOf(system, martialRank),
+        dcAbility: caster?.system?.ability?.value || "cha",
+        armour: defaultArmour(),
+    };
+    const flatStats = flatStatsOf(system, statBuild, caster);
+    const { level, proficiencies, dcAbility, armour } = statBuild;
+    const derivedStats = DERIVED_STAT_NAMES.filter(name => deriveStat(name, statBuild) === (flatStats.skills[name] ?? flatStats[name]));
 
     return {
         characterName: actor.name || "Imported Character",
         builder: { proficiencies, dcAbility, armour, derivedStats },
         level,
         flatStats,
-        //Foundry weapon items carry runes and traits this app does not map, so the arsenal is added by hand
         weapons: [],
-        resistances: mapDmgList(system.attributes?.resistances),
-        weaknesses: mapDmgList(system.attributes?.weaknesses),
-        immunities,
-        classOption,
+        resistances: modifiersOf(system.attributes?.resistances),
+        weaknesses: modifiersOf(system.attributes?.weaknesses),
+        immunities: immunitiesOf(system.attributes?.immunities),
+        classOption: classOptionOf(items),
     };
 }

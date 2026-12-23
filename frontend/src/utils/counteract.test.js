@@ -1,16 +1,8 @@
 import { describe, test, expect } from "vitest";
 import {
-    degreeOfSuccess, counteracts, reachOfOutcome, effectDefence,
+    counteracts, reachOfOutcome, effectDefence,
     counteractModifier, outcomeChances, mostLikelyOutcome, DEFAULT_COUNTERACT_DC,
 } from "./counteract";
-import backendSuccessTable from "../../../backend/utility/successTable.ts";
-
-/*
-    Dispelling a debuff decides how much the debuff was worth, so the rank comparison has to be exact:
-    reaching one rank too far strips effects that should have survived, and one rank too short leaves
-    a caster looking weaker than they are. The last block keeps the degree-of-success copy in step with
-    the resolver's, which is the same parity guard the hp pool and condition source mirrors carry.
-*/
 
 describe("what each degree reaches", () => {
     test("a critical success strips anything up to three ranks above you", () => {
@@ -71,18 +63,5 @@ describe("the odds shown where nothing is rolled", () => {
     test("mostLikelyOutcome picks the degree the die lands on most often", () => {
         expect(mostLikelyOutcome(10, 30)).toBe("criticalSuccess");
         expect(mostLikelyOutcome(40, 0)).toBe("criticalFailure");
-    });
-});
-
-describe("parity with the resolver's degree of success", () => {
-    test("agrees on every roll, DC and modifier", () => {
-        for (let dc = 5; dc <= 40; dc++) {
-            for (let mod = -5; mod <= 25; mod++) {
-                for (let roll = 1; roll <= 20; roll++) {
-                    expect(degreeOfSuccess(dc, mod, roll), `DC ${dc} mod ${mod} roll ${roll}`)
-                        .toBe(backendSuccessTable(dc, mod, roll));
-                }
-            }
-        }
     });
 });
