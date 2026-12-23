@@ -1,8 +1,8 @@
 const sumOf = (items, read) => items.reduce((total, item) => total + read(item), 0);
 
-function totalsBy(items, keyOf, valueOf) {
+function totalsBy(items, keyOf, damageOf) {
     const totals = {};
-    items.forEach(item => { totals[keyOf(item)] = (totals[keyOf(item)] ?? 0) + valueOf(item); });
+    items.forEach(item => { totals[keyOf(item)] = (totals[keyOf(item)] ?? 0) + damageOf(item); });
     return Object.entries(totals)
         .map(([name, damage]) => ({ name, damage }))
         .sort((a, b) => b.damage - a.damage);

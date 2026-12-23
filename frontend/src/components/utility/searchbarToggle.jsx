@@ -32,8 +32,7 @@ function SearchOption({ id, active, label, image, onHover, onPick }) {
     );
 }
 
-function SearchbarToggle({ placeholder = "Search...", list = [], onSelect, onBlur, getLabel = (item) => item, getImage = () => null }) {
-    const id = useId();
+function useSearch({ list, getLabel, onSelect, onBlur }) {
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(-1);
     const matches = query ? list.filter(item => getLabel(item)?.toLowerCase().includes(query.toLowerCase())) : [];
@@ -53,6 +52,12 @@ function SearchbarToggle({ placeholder = "Search...", list = [], onSelect, onBlu
         e.preventDefault();
         keys[e.key]();
     };
+    return { query, matches, active, setActive, search, pick, close, onKeyDown };
+}
+
+function SearchbarToggle({ placeholder = "Search...", list = [], onSelect, onBlur, getLabel = (item) => item, getImage = () => null }) {
+    const id = useId();
+    const { query, matches, active, setActive, search, pick, close, onKeyDown } = useSearch({ list, getLabel, onSelect, onBlur });
 
     return (
         <div className="mb-3">

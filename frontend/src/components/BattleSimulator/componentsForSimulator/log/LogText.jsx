@@ -1,4 +1,5 @@
 import { Popover, Tooltip } from "react-bootstrap";
+import { capitalise } from "../../../../utils/capitalise";
 import Hint from "../../../utility/Hint";
 
 const popoverBodyStyle = { backgroundColor: "var(--app-panel)", color: "white", fontSize: "12px", maxWidth: "260px", padding: "8px 10px" };
@@ -37,7 +38,7 @@ function DamagePopover({ part: { damageType = "", persistent, tooltip, modifiers
         <Popover {...props}>
             <Popover.Body style={popoverBodyStyle}>
                 <div style={{ fontWeight: 600, marginBottom: (tooltip || hasModifiers) ? "4px" : 0 }}>
-                    {damageType.charAt(0).toUpperCase() + damageType.slice(1)} damage{persistent ? " (persistent)" : ""}
+                    {capitalise(damageType)} damage{persistent ? " (persistent)" : ""}
                 </div>
                 {hasModifiers && (
                     <div style={{ color: modifierColor(modifiers), fontSize: "11px", marginBottom: tooltip ? "4px" : 0 }}>

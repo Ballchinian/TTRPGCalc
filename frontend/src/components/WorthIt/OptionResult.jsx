@@ -11,7 +11,6 @@ const swatch = (color) => ({ display: "inline-block", width: 12, height: 12, bor
 //Bootstrap's table text is black whatever the page behind it
 const onDarkPage = { "--bs-table-color": "inherit", "--bs-table-bg": "transparent", borderColor: "var(--bs-secondary)" };
 
-//Drawn for the eye only: the rows under it carry the same numbers
 function Bar({ result, scale }) {
     return (
         <div aria-hidden="true" className="d-flex rounded overflow-hidden mb-3" style={{ height: 18, background: "rgba(255,255,255,0.08)", gap: 2 }}>

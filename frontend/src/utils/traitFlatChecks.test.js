@@ -1,12 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { getGatingFlatChecks, getTargetFlatChecks, flatCheckDC } from "./traitFlatChecks";
 
-/*
-    A condition that can cost an action before the action is even rolled. Getting the match wrong in
-    either direction is expensive: a missed check hands the caster a spell they should have lost, and
-    a spurious one taxes an action nothing was gating.
-*/
-
 const effectDefs = [
     { name: "grabbed", traitFlatCheck: { trait: "manipulate", dc: 5 } },
     { name: "stupefied", traitFlatCheck: { trait: "spell", dc: 5, perValue: 1 } },

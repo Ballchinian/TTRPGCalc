@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildCharacterPayload, buildClassConfig, formFromCharacter } from "./characterForm";
 
-/*
-    The dice a class option holds are typed as text and saved as numbers. Whatever was typed has to
-    come back, or a heal loses the part of it that is not a die.
-*/
 const clericForm = (fontHealDice) => ({
     ...formFromCharacter({ characterName: "Cleric", classOption: { feature: "cleric" } }),
     ...(fontHealDice && { classConfig: { fontHealDice } }),

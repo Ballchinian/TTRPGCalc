@@ -58,16 +58,23 @@ function PasteField({ source, value, onChange, onError }) {
     return (
         <>
             <Form.Group controlId="import-json">
-            <Form.Label className="small">{PASTE[source].label}</Form.Label>
-            <Form.Control
-                as="textarea" rows={5} placeholder={PASTE[source].placeholder} style={{ fontFamily: "monospace", fontSize: "12px" }}
-                value={value} onChange={e => onChange(e.target.value)}
-            />
+                <Form.Label className="small">{PASTE[source].label}</Form.Label>
+                <Form.Control
+                    as="textarea" rows={5} placeholder={PASTE[source].placeholder} style={{ fontFamily: "monospace", fontSize: "12px" }}
+                    value={value} onChange={e => onChange(e.target.value)}
+                />
             </Form.Group>
             <Form.Control type="file" aria-label="Exported .json file" accept="application/json,.json" className="mt-2" onChange={readFile} />
         </>
     );
 }
+
+const WeaponRankField = ({ value, onChange }) => (
+    <SelectField
+        arrow className="mb-3" label={<span className="small">Weapon proficiency (used to estimate your attack bonus - adjust on the next screen):</span>}
+        options={RANK_IDS.map(rank => ({ value: rank, label: capitalise(rank) }))} value={value} onChange={e => onChange(e.target.value)}
+    />
+);
 
 function ImportCharacterModal({ show, onHide, onImported }) {
     const [source, setSource] = useState("pathbuilder");
@@ -104,12 +111,7 @@ function ImportCharacterModal({ show, onHide, onImported }) {
         <DarkModal show={show} onHide={close} title="Import character" footer={footer}>
             <SourceButtons source={source} onChange={changeSource} />
             {source === "pathbuilder" && <MethodRadios method={method} onChange={next => { setMethod(next); setError(""); }} />}
-            {source === "foundry" && (
-                <SelectField
-                    arrow className="mb-3" label={<span className="small">Weapon proficiency (used to estimate your attack bonus - adjust on the next screen):</span>}
-                    options={RANK_IDS.map(value => ({ value, label: capitalise(value) }))} value={martialRank} onChange={e => setMartialRank(e.target.value)}
-                />
-            )}
+            {source === "foundry" && <WeaponRankField value={martialRank} onChange={setMartialRank} />}
             {byCode
                 ? <CodeField value={entry.code} onChange={code => setEntry({ ...entry, code })} onEnter={importCharacter} />
                 : <PasteField source={source} value={entry.text} onError={setError} onChange={text => { setEntry({ ...entry, text }); setError(""); }} />}

@@ -1,74 +1,49 @@
 import { applyRenames, createBattleCharacter, foldResilientSaves, resolveDisplayName } from "../battleStoreUtils";
+import { changeMember, memberOf, partyOf } from "./combatants";
+
+function withAdded({ parties }, char, side) {
+    const { displayName, renames } = resolveDisplayName(char.characterName, parties.heroes, parties.foes);
+    const renamed = applyRenames(parties, renames);
+    const party = partyOf(side);
+    return { parties: { ...renamed, [party]: [...renamed[party], createBattleCharacter(char, side, displayName)] } };
+}
+
+function withRemoved({ parties, target }, side, id) {
+    const party = partyOf(side);
+    return {
+        parties: { ...parties, [party]: parties[party].filter(c => c.id !== id) },
+        target: {
+            ...target,
+            activeActor: target.activeActor?.id === id ? null : target.activeActor,
+            selectedTargetCharacters: (target.selectedTargetCharacters || []).filter(t => t.id !== id),
+        },
+    };
+}
+
+const withFreshStats = (char, fresh) => ({
+    ...char,
+    stats: {
+        ...foldResilientSaves(fresh.stats),
+        maxHealth: fresh.stats.attributes?.hp ?? char.stats.maxHealth ?? 0,
+        currentHealth: char.stats.currentHealth,
+        tempHP: char.stats.tempHP ?? 0,
+    },
+    resistances: fresh.resistances ?? [],
+    weaknesses: fresh.weaknesses ?? [],
+    immunities: fresh.immunities ?? [],
+    classOption: fresh.classOption ?? char.classOption ?? null,
+});
 
 export const createPartySlice = (set, get) => ({
-    addHero: (char) => set(state => {
-        const { displayName, renames } = resolveDisplayName(char.characterName, state.parties.heroes, state.parties.foes);
-        const { heroes, foes } = applyRenames(state.parties, renames);
-        return { parties: { ...state.parties, heroes: [...heroes, createBattleCharacter(char, "hero", displayName)], foes } };
-    }),
+    addHero: (char) => set(state => withAdded(state, char, "hero")),
+    addFoe: (char) => set(state => withAdded(state, char, "foe")),
+    updateCharacterInList: (side, id, change) => set(state => changeMember(state, { side, id }, change)),
+    deleteCharacterFromList: (side, id) => set(state => withRemoved(state, side, id)),
+    getCharByRef: (ref) => (ref && memberOf(get().parties, ref)) || null,
 
-    addFoe: (char) => set(state => {
-        const { displayName, renames } = resolveDisplayName(char.characterName, state.parties.heroes, state.parties.foes);
-        const { heroes, foes } = applyRenames(state.parties, renames);
-        return { parties: { ...state.parties, foes: [...foes, createBattleCharacter(char, "foe", displayName)], heroes } };
-    }),
-
-    //Applies an updater function to a specific character; also keeps selectedTargetCharacters in sync
-    updateCharacterInList: (side, id, updater) => set(state => {
-        const key = side === "hero" ? "heroes" : "foes";
-        const updatedList = state.parties[key].map(c => c.id === id ? updater(c) : c);
-        const syncedTargets = state.target.selectedTargetCharacters.map(t =>
-            t.id === id && t.side === side ? (updatedList.find(c => c.id === id) || t) : t
-        );
-        return {
-            parties: { ...state.parties, [key]: updatedList },
-            target: { ...state.target, selectedTargetCharacters: syncedTargets },
-        };
-    }),
-
-    deleteCharacterFromList: (side, id) => set(state => {
-        const key = side === "hero" ? "heroes" : "foes";
-        const nextTarget = { ...state.target };
-        if (nextTarget.activeActor?.id === id) nextTarget.activeActor = null;
-        nextTarget.selectedTargetCharacters = (nextTarget.selectedTargetCharacters || []).filter(t => t.id !== id);
-        return {
-            parties: { ...state.parties, [key]: state.parties[key].filter(c => c.id !== id) },
-            target: nextTarget,
-        };
-    }),
-
-    getCharByRef: (ref) => {
-        if (!ref) return null;
-        const { parties } = get();
-        const list = ref.side === "hero" ? parties.heroes : parties.foes;
-        return list.find(c => c.id === ref.id) || null;
-    },
-
-    //Updates base stats for all persisted party members from fresh DB data, preserving live battle state
-    syncPartyStats: (freshChars) => set(state => {
-        const bySourceID = Object.fromEntries(freshChars.map(c => [c._id, c]));
-        const syncChar = (char) => {
-            const fresh = bySourceID[char.sourceID];
-            if (!fresh) return char;
-            return {
-                ...char,
-                stats: {
-                    ...foldResilientSaves(fresh.stats),
-                    maxHealth: fresh.stats.attributes?.hp ?? char.stats.maxHealth ?? 0,
-                    currentHealth: char.stats.currentHealth,
-                    tempHP: char.stats.tempHP ?? 0, //preserve live temp HP across a character edit
-                },
-                resistances: fresh.resistances ?? [],
-                weaknesses: fresh.weaknesses ?? [],
-                immunities: fresh.immunities ?? [],
-                classOption: fresh.classOption ?? char.classOption ?? null,
-            };
-        };
-        return {
-            parties: {
-                heroes: state.parties.heroes.map(syncChar),
-                foes:   state.parties.foes.map(syncChar),
-            },
-        };
+    syncPartyStats: (savedCharacters) => set(({ parties }) => {
+        const bySourceID = Object.fromEntries(savedCharacters.map(c => [c._id, c]));
+        const sync = (char) => (bySourceID[char.sourceID] ? withFreshStats(char, bySourceID[char.sourceID]) : char);
+        return { parties: { heroes: parties.heroes.map(sync), foes: parties.foes.map(sync) } };
     }),
 });

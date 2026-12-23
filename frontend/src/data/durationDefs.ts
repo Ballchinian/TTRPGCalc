@@ -13,5 +13,4 @@ export const DURATION_DEFS = [
 
 export type DurationType = (typeof DURATION_DEFS)[number]["type"];
 
-//Durations that end on a particular combatant's turn, so one has to be selected before they can be used
 export const ACTOR_DURATIONS: ReadonlySet<DurationType> = new Set<DurationType>(["endOfNextTurn", "startOfNextTurn", "currentTurn", "sustained"]);

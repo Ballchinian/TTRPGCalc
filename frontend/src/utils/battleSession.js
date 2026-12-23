@@ -1,4 +1,3 @@
-//Each character's arsenal and typed-in bonuses, keyed by the saved character's _id
 const KEY = "battleSession";
 
 export function readBattleSession() {

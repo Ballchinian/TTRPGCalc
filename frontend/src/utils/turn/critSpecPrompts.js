@@ -1,6 +1,7 @@
 import { CRIT_SPEC_DEFS } from "../../data/critSpecDefs";
 import { combatantsOf } from "../../store/battle/combatants";
 import { useBattleStore } from "../../store/battleStore";
+import { capitalise } from "../capitalise";
 import { applyEffectsToChar } from "./applyPendingAction";
 
 const rollDie = (faces) => Math.floor(Math.random() * faces) + 1;
@@ -87,7 +88,7 @@ function savePrompt(critted, { def, diceMode, actor, actionContext }) {
         },
         ...saveInMode[diceMode]({
             name: critted.name,
-            saveLabel: def.save.charAt(0).toUpperCase() + def.save.slice(1),
+            saveLabel: capitalise(def.save),
             conditionLabel: def.conditionLabel,
             saveMod: Number(critted.stats?.saves?.[def.save]) || 0,
             classDC: Number(actor?.stats?.attributes?.dc) || 0,

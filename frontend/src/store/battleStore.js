@@ -6,6 +6,7 @@ import { createNoticeSlice } from "./battle/noticeSlice";
 import { createPartySlice } from "./battle/partySlice";
 import { persistence } from "./battle/persistence";
 import { createSessionSlice } from "./battle/sessionSlice";
+import { createSpendingSlice } from "./battle/spendingSlice";
 import { createTargetingSlice } from "./battle/targetingSlice";
 import { createTurnSlice } from "./battle/turnSlice";
 
@@ -14,8 +15,9 @@ export const useBattleStore = create(persist(
         ...initialState,
         ...createPartySlice(set, get),
         ...createTurnSlice(set, get),
+        ...createSpendingSlice(get),
         ...createInitiativeSlice(set, get),
-        ...createTargetingSlice(set, get),
+        ...createTargetingSlice(set),
         ...createNoticeSlice(set),
         ...createSessionSlice(set, get),
     }),

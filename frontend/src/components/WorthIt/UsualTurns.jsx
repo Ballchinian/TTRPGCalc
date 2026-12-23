@@ -36,7 +36,6 @@ function UsualTurn({ char, actions, usual, opponents, onChange }) {
     );
 }
 
-//What everyone does on a turn that is not being judged. The gain from a debuff comes from here
 function UsualTurns({ heroes, foes, usualById, actionsOf, onChange }) {
     const rowsFor = (chars, opponents) => chars.map(c => (
         <UsualTurn key={c.id} char={c} actions={actionsOf(c)} usual={usualById[c.id]} opponents={opponents} onChange={action => onChange(c.id, action)} />

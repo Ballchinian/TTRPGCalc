@@ -1,12 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { newConditionInstanceId, buildConditionSource, resolveConditionSource } from "./conditionSource";
 
-/*
-    The provenance stamp every applied condition carries. Attribution keys on the instance id rather
-    than the condition name, so two casters both landing frightened stay separable, and a reapplication
-    has to decide which of them the standing value belongs to.
-*/
-
 const provenance = {
     actor: { id: "a1", name: "Ezren", side: "hero" },
     round: 2,

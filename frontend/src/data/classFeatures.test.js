@@ -1,11 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { getEligibleStrikeRider, traitSpendKey } from "./classFeatures";
 
-/*
-    What the confirm-time rider modal is offered, and why. The registry's own shape is checked in
-    backend/test/data/classFeatures.test.js; what it decides is checked here.
-*/
-
 describe("which rider the confirm-time modal offers", () => {
     const greatsword = { name: "Greatsword", group: "sword", traits: [{ name: "attack" }] };
     const fighter = (mapAttacks = 0) => ({ mapAttacks, effects: [], classOption: { feature: "fighter" } });
