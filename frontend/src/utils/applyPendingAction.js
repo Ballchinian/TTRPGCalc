@@ -1,5 +1,4 @@
 import { useBattleStore } from '../store/battleStore';
-import { useRewindStore } from '../store/rewindStore';
 import {
     applyEffectsToChar as engineApplyEffects, commitResolved,
 } from '../../../backend/modules/encounter/commit.js';
@@ -42,12 +41,8 @@ export function applyPendingAction(applyKey = null, targetId = null) {
     if (!pendingAction) return;
 
     const { mode, actionContext } = pendingAction;
-    const captureRewindPoint = () =>
-        useRewindStore.getState().capture(`${actionContext.actorName}: ${actionContext.actionName}`);
 
     if (mode === "auto") {
-        captureRewindPoint();
-
         //Luck/avg: backend already resolved everything, apply updated targets directly
         //Also hydrate endOfNextTurn conditions, backend doesn't know actorId or round
         pendingAction.updatedTargets.forEach(updated => {
@@ -74,10 +69,6 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             console.warn("applyPendingAction: unknown applyKey", applyKey);
             return;
         }
-
-        //Rewind point for the whole action, taken on the first target to commit rather than the last:
-        //choose mode resolves one target at a time, and stepping back has to undo all of them.
-        if (Object.keys(pendingAction.chosenOutcomes ?? {}).length === 0) captureRewindPoint();
 
         /*
             An outcome can name the actor rather than the target (Feint's critical failure, a Trip

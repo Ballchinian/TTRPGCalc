@@ -1,5 +1,6 @@
 import { useBattleStore } from '../store/battleStore';
 import { useGameDataStore } from '../store/gameDataStore';
+import { useRewindStore } from '../store/rewindStore';
 import { apiFetch } from '../auth';
 import { BACKEND_BASE_URL } from '../config';
 import { applyPendingAction } from '../utils/applyPendingAction';
@@ -182,6 +183,8 @@ export async function resolveTurn({ strikeRider = null, versatileDamageType = nu
             setError("Invalid response from server");
             return;
         }
+
+        useRewindStore.getState().capture(`${activeActor.name}: ${action.selected}`);
 
         //Restore base stats but keep the updated currentHealth
         const preserveHP = (updated, c) => settings.ignoreHP
