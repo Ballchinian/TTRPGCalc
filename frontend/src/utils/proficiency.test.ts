@@ -2,10 +2,11 @@ import { test, expect } from "vitest";
 import {
     deriveStat, deriveStats, emptyProficiencies, rankFromBonus, rankFromIndex,
     trainedSkillAllowance, trainedSkillCount, NO_DEX_CAP,
+    type Proficiencies, type StatBuild,
 } from "./proficiency";
 
 //A level 5 character with a spread of ranks, enough to exercise every shape of derived stat
-const build = () => ({
+const build = (): StatBuild => ({
     level: 5,
     abilities: { str: 4, dex: 2, con: 1, int: 3, wis: 0, cha: -1 },
     proficiencies: {
@@ -73,6 +74,6 @@ test("the trained skill allowance counts the class, the background, INT and skil
 });
 
 test("only trained-or-better skills count against the allowance, and Perception is not one", () => {
-    const proficiencies = { ...emptyProficiencies(), athletics: "trained", arcana: "legendary", perception: "master" };
+    const proficiencies: Proficiencies = { ...emptyProficiencies(), athletics: "trained", arcana: "legendary", perception: "master" };
     expect(trainedSkillCount(proficiencies)).toBe(2);
 });
