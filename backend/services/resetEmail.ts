@@ -4,12 +4,11 @@ import { FRONTEND_BASE_URL } from "../config/mainConfig.ts";
 const SMTPS_PORT = 465;
 const port = Number(process.env.SMTP_PORT) || 587;
 
-//Any SMTP service when SMTP_HOST is set, otherwise Gmail. Shared so the connections are reused.
 const transporter = process.env.SMTP_HOST
     ? nodemailer.createTransport({
         host: process.env.SMTP_HOST,
         port,
-        //Other ports start plain and upgrade once connected
+        //Only port 465 starts encrypted; the others start plain and upgrade once connected
         secure: port === SMTPS_PORT,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     })

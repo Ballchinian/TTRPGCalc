@@ -2,13 +2,11 @@ import mongoose from "mongoose";
 import type { RequestHandler } from "express";
 import Action, { type StoredAction } from "../models/actionModel.ts";
 
-//As the client sends it. The schema is what checks it, on save
 type ActionBody = Partial<StoredAction>;
 
 const { ValidationError } = mongoose.Error;
 const isValidId = (id: string) => mongoose.Types.ObjectId.isValid(id);
 
-//Everything a player may set, which leaves out whose action it is
 const pickActionFields = ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes }: ActionBody) =>
     ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes });
 

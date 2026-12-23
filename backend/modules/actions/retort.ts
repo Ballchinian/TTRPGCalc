@@ -1,11 +1,5 @@
 import type { ActionEffect, ActionModule } from "../../types/action.ts";
 
-/*
-    The way out of a Bon Mot: a quip back, as a single action, Diplomacy against the quipper's Will
-    DC. Global rather than granted by a class, because anyone can be on the receiving end of one.
-    Only the degrees PF2e names do anything: it says the penalty ends on a success and nothing about
-    what a failure costs, so a failed retort spends the action and no more.
-*/
 const endTheQuip: ActionEffect = { type: "removeCondition", condition: "bon-mot", target: "activeActor" };
 
 export default {

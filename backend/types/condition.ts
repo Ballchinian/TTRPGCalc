@@ -48,14 +48,11 @@ export interface AppliedCondition {
     duration?: Duration;
     source?: ConditionSource;
     damageType?: string;
-    //Ids of the only creatures the condition counts against. Absent means everyone
     against?: string[];
     counteract?: { rank: number; dc: number | null };
     consumedByIncomingStrike?: boolean;
     endsOnObviousAction?: boolean;
     preRolledAttack?: number;
-    //Worked out for one roll and never stored
     _derived?: boolean;
-    //Chance that persistent damage has not been recovered from yet
     stillBurning?: number;
 }

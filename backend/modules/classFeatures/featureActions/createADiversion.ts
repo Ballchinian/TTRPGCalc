@@ -1,14 +1,6 @@
 import type { ActionTemplate, EffectTemplate } from "../../../types/action.ts";
 
-//Fencer swashbuckler bravado action (also a general Deception action): Deception vs observers'
-//Perception DC to become hidden. Bravado payoff is panache on a success.
-
-/*
-    Hidden sits on the diverter, aimed at the one creature whose attention was diverted: that is who
-    rolls the DC 11 flat check to target them, and who is off-guard to them. It runs out at the end
-    of the turn, or sooner on the first action that is not a Step, Hide or Sneak. None of those three
-    is an action this app resolves, so in practice the next action the diverter takes ends it.
-*/
+//PF2e: a Step, Hide or Sneak would keep it, but none of those are actions here, so any action ends it
 const becomeHidden: EffectTemplate = {
     type: "addCondition",
     condition: "hidden",

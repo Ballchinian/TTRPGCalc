@@ -4,11 +4,7 @@ export default {
     name: "encumbered",
     maxLevel: 1,
     defaultDuration: { type: "manual" },
-    /*
-        The clumsy 1 encumbered grants, written out rather than applied through clumsy itself: both
-        are status penalties to the same rolls, so the higher of the two wins as PF2e expects. The
-        Speed penalty is a second modifier because it is a different number off a different stat.
-    */
+    //PF2e: the first is clumsy 1, a status penalty like clumsy itself so the two do not stack
     statModifiers: [
         { bonusType: "status", affectedStats: ["dexChecks"], operation: "subtract", fixedValue: 1 },
         { bonusType: "status", affectedStats: ["speed"], operation: "subtract", fixedValue: 10 },

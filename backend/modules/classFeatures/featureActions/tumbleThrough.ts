@@ -1,7 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Rascal swashbuckler bravado action: an Acrobatics check vs the target's Reflex DC to move through it.
-//Its bravado payoff is panache on a success (injected by injectGrants for a Rascal).
 export default {
     name: "Tumble Through",
     type: "roll",

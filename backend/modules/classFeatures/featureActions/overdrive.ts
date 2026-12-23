@@ -1,7 +1,6 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Inventor action: rev up your Overdrive. Modeled as an automatic success (the Crafting check vs a flat
-//DC isn't simulated) that applies the `overdrive` effect (extra Strike damage) for the encounter.
+//The Crafting check is not simulated, so this always succeeds
 export default {
     name: "Overdrive",
     type: "automatic",

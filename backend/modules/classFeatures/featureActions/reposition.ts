@@ -1,8 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Gymnast swashbuckler bravado action (also a general Athletics action). Counts as an attack.
-//Every outcome is pure forced movement, which has no board to happen on here, so the payoff that
-//does resolve is the panache injectGrants adds on a success.
 export default {
     name: "Reposition",
     type: "roll",

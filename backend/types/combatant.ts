@@ -28,7 +28,6 @@ export interface Combatant extends Defences {
     level: number;
     image?: string | null;
     side: Side;
-    //Where the creature stands in a comparison, so two arms can share dice
     slotId?: string;
     effects: AppliedCondition[];
     offGuardSources: string[];
@@ -40,6 +39,5 @@ export interface Combatant extends Defences {
     stats: CombatStats;
     classOption: ClassOption | null;
     resources?: ResourcePool | null;
-    //What each condition and bonus moved, kept only while an action resolves
     _breakdown?: Record<string, StatChange[]>;
 }

@@ -3,7 +3,6 @@ import type { WeaponFilter } from "./classFeature.ts";
 import type { Duration } from "./condition.ts";
 import type { StatName } from "./stats.ts";
 
-//Shorthand for several stats at once, spelled out in modules/effects/statExpansions.ts
 export type StatGroup =
     | "checks" | "skills" | "saves" | "dcs" | "strChecks" | "strDamage" | "conChecks" | "dexChecks" | "intChecks"
     | "wisChecks" | "chaChecks";
@@ -12,7 +11,6 @@ export interface StatModifier {
     bonusType: "status" | "circumstance" | "item";
     affectedStats: (StatName | StatGroup)[];
     operation: "add" | "subtract";
-    //Used in place of the condition's value
     fixedValue?: number;
     minValueForStat?: Partial<Record<StatName | StatGroup, number>>;
 }
@@ -20,12 +18,10 @@ export interface StatModifier {
 export interface StrikeDamage {
     kind: "flat" | "dice";
     label: string;
-    //The condition's own value is the amount, rather than `value`
     fromValue?: boolean;
     value?: number;
     diceFaces?: number;
     category: DamageCategory;
-    //"same" is the weapon's own type
     damageType: string;
     damageTypeFromConfig?: string;
     filter?: WeaponFilter;

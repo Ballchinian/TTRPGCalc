@@ -1,7 +1,4 @@
-//Thin proxy: fetches a Pathbuilder 2e character export by its reference code and returns the JSON.
-//Needed because pathbuilder2e.com/json.php sends no CORS headers (the browser can't fetch it
-//directly) and may apply bot protection. SSRF-safe: the host is fixed and the only user-supplied
-//input is a numeric code. If this is ever blocked upstream, the frontend falls back to pasting JSON.
+//pathbuilder2e.com/json.php sends no CORS headers, so the browser cannot fetch it directly
 
 import type { RequestHandler } from "express";
 
@@ -20,7 +17,7 @@ export const importPathbuilder: RequestHandler<{ code: string }> = async (req, r
         const upstream = await fetch(`${PATHBUILDER_URL}?id=${code}`, {
             signal: controller.signal,
             headers: {
-                //A browser-like UA reduces the chance of bot protection blocking the request
+                //A browser-like User-Agent makes Pathbuilder's bot protection less likely to block the request
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
                 "Accept": "application/json,text/plain,*/*",
             },

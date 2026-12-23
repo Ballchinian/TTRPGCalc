@@ -1,7 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Rascal swashbuckler bravado action. Counts as an attack (so it uses/raises MAP). Its bravado payoff
-//is panache on a success, injected by injectGrants for a Rascal.
 export default {
     name: "Dirty Trick",
     type: "roll",
@@ -9,12 +7,7 @@ export default {
     actionCost: 1,
     traits: [{ name: "attack" }, { name: "manipulate" }],
     check: { actorStat: "thievery", targetStat: "reflex", reverseOutcome: false },
-    /*
-        Clumsy 1 either way; only how it ends differs. A critical success lasts until the target
-        spends an Interact action, which no turn structure here can spend, so it is manual: remove
-        it by hand when the target clears the impediment. Only a Rascal can take this action, so the
-        Rascal's -10 circumstance penalty to Speed rides along with the clumsy on the same terms.
-    */
+    //PF2e: a critical success lasts until the target Interacts, which is not tracked, so it is removed by hand
     outcomes: {
         criticalSuccess: { text: "Clumsy 1 and -10 ft Speed until the target spends an Interact action to clear it.", effects: [
             { type: "addCondition", condition: "clumsy", adjustBy: 1, target: "targetCharacters", duration: { type: "manual" } },

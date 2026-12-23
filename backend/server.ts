@@ -16,10 +16,10 @@ import importRoutes from "./routes/importRoutes.ts";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-//Railway puts one proxy in front of the app. Without this every visitor shares one rate limit, and `true` could be spoofed.
+//Railway puts one proxy in front: without this all visitors share one rate limit, and `true` could be spoofed
 app.set("trust proxy", 1);
 
-//The API only serves JSON, to a frontend on another origin, so these three would protect nothing or block it
+//The API only serves JSON to a frontend on another origin, so these would protect nothing or block it
 app.use(helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
@@ -58,7 +58,7 @@ const answerError: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(answerError);
 
-//Exits on failure so that Railway restarts it
+//Railway restarts the app when it exits with a failure
 mongoose.connect(process.env.MONGO_URI ?? "")
     .then(() => {
         console.log("MongoDB connected");

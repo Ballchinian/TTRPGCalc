@@ -6,7 +6,6 @@ import { requestResetPassword, confirmResetPassword } from "../controllers/passw
 
 const router = express.Router();
 
-//Strict limiter for sensitive auth routes: slows brute-force on login/register/reset
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
@@ -15,8 +14,7 @@ const authLimiter = rateLimit({
     message: { message: "Too many requests, please try again later." },
 });
 
-//Permissive limiter for automated session routes: refresh is called silently by the frontend on expiry
-//20/15min would lock out users with multiple open tabs; 200/15min is safe for normal usage
+//The frontend refreshes silently on expiry, so the strict limit would lock out users with several tabs open
 const sessionLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 200,

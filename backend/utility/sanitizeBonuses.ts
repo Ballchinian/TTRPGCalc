@@ -23,7 +23,6 @@ function clampLeaves(raw: unknown): NestedBonuses {
     return result;
 }
 
-//Keeps only finite numbers, however deep, and holds each one to a sane size
 export const sanitizeBonuses = (raw: unknown) => clampLeaves(raw) as Bonuses;
 
 export const sanitizeBonusesByCharacter = (raw: unknown): Record<string, Bonuses> =>

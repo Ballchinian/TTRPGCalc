@@ -6,7 +6,6 @@ export default {
     targetType: "self",
     actionCost: 1,
     traits: [{ name: "alchemist" }, { name: "manipulate" }],
-    //$mutagenDamage is resolved from the actor's classOption.config by hydrateFeatureAction
     effects: [
         { type: "addCondition", condition: "mutagen", target: "activeActor", adjustBy: "$mutagenDamage", duration: { type: "manual" } },
     ],

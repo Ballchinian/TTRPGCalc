@@ -2,12 +2,9 @@ import type { EffectModule } from "../../types/effect.ts";
 
 export default {
     name: "cover",
-    //Greater cover is +4, which is the largest bonus the three degrees offer
     maxLevel: 4,
     defaultDuration: { type: "manual" },
-    //The stored value is the bonus itself, so lesser/standard/greater are 1/2/4.
-    //minValueForStat holds lesser cover to AC: it is not enough to Hide behind, nor to help a
-    //Reflex save against an area effect, both of which start at standard cover.
+    //PF2e: lesser cover, a value of 1, helps neither Reflex saves nor Stealth
     statModifier: {
         bonusType: "circumstance",
         affectedStats: ["ac", "reflex", "stealth"],

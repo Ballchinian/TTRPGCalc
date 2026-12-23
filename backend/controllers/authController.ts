@@ -13,7 +13,6 @@ export const login: RequestHandler<unknown, unknown, Body> = async (req, res) =>
         if (!isAcceptablePassword(password)) return refuse();
 
         const user = await User.findOne({ email: normaliseEmail(email) }).select("+password");
-        //An account made through Google or Facebook has no password
         if (!user?.password || !await bcrypt.compare(password, user.password)) return refuse();
         return await answerSignedIn(req, res, user);
     } catch (err) {

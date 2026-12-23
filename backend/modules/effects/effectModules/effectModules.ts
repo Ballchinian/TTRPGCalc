@@ -45,7 +45,6 @@ import bonMot from "../bonMot.ts";
 import dirtyTrick from "../dirtyTrick.ts";
 import type { EffectModule } from "../../../types/effect.ts";
 
-//All registered effect definitions keyed by condition name
 export const effectModules: Record<string, EffectModule> = {
     frightened,
     grabbed,
@@ -75,13 +74,11 @@ export const effectModules: Record<string, EffectModule> = {
     encumbered,
     controlled,
     fascinated,
-    //Visibility and cover: these gate whoever targets the creature rather than what it can do
     concealed,
     hidden,
     undetected,
     cover,
     panache,
-    //Class effects/stances (category: "effect"/"stance") - drive Strike augments via injectStrikeAugments
     rage,
     "inspired-courage": inspiredCourage,
     "arcane-cascade": arcaneCascade,

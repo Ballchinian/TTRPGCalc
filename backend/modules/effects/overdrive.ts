@@ -2,7 +2,6 @@ import type { EffectModule } from "../../types/effect.ts";
 
 export default {
     name: "overdrive",
-    //value holds the bonus damage (scales with level and a critical Overdrive check) - no level cap
     maxLevel: "infinite",
     category: "effect",
     defaultDuration: { type: "manual" },

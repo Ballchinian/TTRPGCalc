@@ -12,11 +12,7 @@ export default {
         targetStat: "reflex",
         reverseOutcome: true,
     },
-    /*
-        Target's POV: a failed save takes the damage, clumsy 2 and 1 persistent electricity, and a
-        critical failure doubles only the initial damage. multiplier:1 on the persistent instance
-        keeps it at 1 point on a critical failure rather than doubling with the rest.
-    */
+    //PF2e: a critical failure doubles only the initial damage, so the persistent damage stays at 1
     outcomes: {
         criticalFailure: {
             text: "Double damage, clumsy 2 and 1 persistent electricity.",
