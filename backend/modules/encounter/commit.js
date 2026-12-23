@@ -100,7 +100,14 @@ export function manageOffGuard(target, sourceCondition, action = "add", provenan
     whether the conditions it added or removed have changed who is off-guard.
 */
 export function commitResolved(before, resolved, context) {
-    let merged = { ...before, ...resolved, effects: hydrateEffects(resolved.effects, context) };
+    //The resolver returns stats with every condition's penalty applied, so only its hit points are kept
+    const { currentHealth, tempHP } = resolved.stats ?? {};
+    const stats = {
+        ...before.stats,
+        ...(currentHealth !== undefined && { currentHealth }),
+        ...(tempHP !== undefined && { tempHP }),
+    };
+    let merged = { ...before, ...resolved, stats, effects: hydrateEffects(resolved.effects, context) };
 
     const had = new Set((before.effects ?? []).map(e => e.slug));
     const has = new Set(merged.effects.map(e => e.slug));

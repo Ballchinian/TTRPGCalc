@@ -218,6 +218,13 @@ describe("committing what the resolver already applied", () => {
         assert.deepEqual(slugs(after), []);
     });
 
+    test("only the hit points of a resolved creature are kept, not the penalties it was resolved under", () => {
+        const before = char({ stats: { currentHealth: 40, maxHealth: 40, tempHP: 5, attributes: { ac: 18 } } });
+        const resolved = { ...before, stats: { currentHealth: 30, maxHealth: 40, tempHP: 0, attributes: { ac: 16 } } };
+        assert.deepEqual(commitResolved(before, resolved, context).stats,
+            { currentHealth: 30, maxHealth: 40, tempHP: 0, attributes: { ac: 18 } });
+    });
+
     test("hydrateEffects leaves an effect with no duration alone", () => {
         assert.deepEqual(hydrateEffects([{ slug: "panache", value: 1 }], context), [{ slug: "panache", value: 1 }]);
     });
