@@ -334,21 +334,16 @@ export function weaponMatchesAugmentFilter(filter, weapon) {
 
 //Resolve a chosen rider option to a concrete damage descriptor using the character's config, or null.
 //Returns { kind:"flat", value } | { kind:"dice", numRolled, diceRolled } | null (for "normal").
-export function resolveRiderDamage(classOption, option, parseDmgDie) {
+export function resolveRiderDamage(classOption, option) {
     if (!option?.damage) return null;
     const cfg = classOption?.config ?? {};
     if (option.damage.kind === "flat") {
         const value = Number(cfg[option.damage.from]);
         return Number.isFinite(value) && value > 0 ? { kind: "flat", value } : null;
     }
-    //dice: config holds either {numRolled,diceRolled} or a "XdY" string
     const raw = cfg[option.damage.from];
     if (raw && typeof raw === "object" && raw.numRolled > 0 && raw.diceRolled > 0) {
         return { kind: "dice", numRolled: raw.numRolled, diceRolled: raw.diceRolled };
-    }
-    if (typeof raw === "string" && parseDmgDie) {
-        const parsed = parseDmgDie(raw);
-        if (!parsed?.errors) return { kind: "dice", numRolled: parsed.numRolled, diceRolled: parsed.diceRolled };
     }
     return null;
 }

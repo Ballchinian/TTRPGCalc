@@ -1,5 +1,4 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import { resolveDiceAmount } from "../../utility/diceUtils.js";
 import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.js";
 
 /*
@@ -151,22 +150,6 @@ function stampActorClock(duration, provenance) {
         appliedRound: duration.appliedRound ?? provenance.round ?? 1,
     };
 }
-
-export const damageResolution = (characters, actionInfo) => {
-    return characters.map(character => {
-        const raw = resolveDiceAmount(actionInfo.number, actionInfo);
-        const damage = applyDamageModifiers(raw, actionInfo.damageType, character, actionInfo.category);
-        return { ...character, stats: { ...character.stats, currentHealth: Math.max(0, character.stats.currentHealth - damage) } };
-    });
-};
-
-export const healingResolution = (characters, actionInfo) => {
-    return characters.map(character => {
-        const healing = resolveDiceAmount(actionInfo.number, actionInfo);
-        const maxHealth = character.stats.maxHealth ?? character.stats.attributes?.hp ?? 0;
-        return { ...character, stats: { ...character.stats, currentHealth: Math.min(maxHealth, Math.max(0, character.stats.currentHealth + healing)) } };
-    });
-};
 
 /*
     A condition aimed at one creature rather than at everyone: Feint leaves the target off-guard to

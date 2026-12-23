@@ -130,7 +130,7 @@ export function injectStrikeRider(dbAction, activeActor, choice) {
     //A two-action Strike can only be the opening one, so later swings never get the rider
     if (rider.onlyFirstAttack && (activeActor.mapAttacks ?? 0) > 0) return dbAction;
 
-    const dmg = resolveRiderDamage(activeActor.classOption, option, null);
+    const dmg = resolveRiderDamage(activeActor.classOption, option);
     const number = augmentNumber(dmg);
     if (!number) return dbAction;
     const damageType = dbAction.outcomes?.success?.effects?.find(e => e.type === "damage")?.damageType ?? "untyped";
@@ -195,7 +195,7 @@ function autoRiderAugments(activeActor, targetCharacters, dbAction) {
             if ((targetCharacters?.length ?? 0) !== 1) continue;
             if (!(targetCharacters[0].effects ?? []).some(e => e.slug === rider.requiresTargetCondition)) continue;
         }
-        const dmg = resolveRiderDamage(activeActor.classOption, rider, null);
+        const dmg = resolveRiderDamage(activeActor.classOption, rider);
         if (!dmg) continue;
         out.push({
             dmg, category: rider.category ?? "precision", damageType: rider.damageType,

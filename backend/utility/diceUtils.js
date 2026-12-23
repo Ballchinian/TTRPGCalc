@@ -81,12 +81,6 @@ export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, m
 
 export const avgOfDice = (number, multiplier = 1) => Math.floor(exactAvgOfDice(number, multiplier));
 
-//Avg mode tags the effect with avgMultiplier; luck and choose modes use a plain multiplier
-export const resolveDiceAmount = (number, info, rng = Math.random) =>
-    info.avgMultiplier !== undefined
-        ? avgOfDice(number, info.avgMultiplier)
-        : sumOfDice(number, info.multiplier, rng);
-
 export const diceFormat = ({ numRolled, diceRolled, modifier, bonusDice }) => {
     const bonusStr = bonusDice ? `+${bonusDice.numRolled}d${bonusDice.diceRolled}` : "";
     const safeMod = Number.isFinite(modifier) ? modifier : 0;
