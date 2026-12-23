@@ -53,6 +53,7 @@ function AddOrRemoveCondition({ onConfirm, onCancel, isAdding }: AddOrRemoveCond
     const [adjustBy, setAdjustBy] = useState(1);
     const [duration, setDuration] = useState<ChosenDuration | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const highest = typeof effect?.maxLevel === "number" ? effect.maxLevel : Infinity;
 
     const pick = (name: string) => {
         const picked = effects.find(e => e.name === name);
@@ -79,8 +80,8 @@ function AddOrRemoveCondition({ onConfirm, onCancel, isAdding }: AddOrRemoveCond
             />
             {effect && effect.maxLevel !== 1 && (
                 <InputField
-                    label="Adjust By" className="mb-2" type="number" min={1} max={effect.maxLevel || undefined} value={adjustBy}
-                    onChange={e => setAdjustBy(Math.min(Number(effect.maxLevel || Infinity), atLeastOne(e.target.value)))}
+                    label="Adjust By" className="mb-2" type="number" min={1} max={highest} value={adjustBy}
+                    onChange={e => setAdjustBy(Math.min(highest, atLeastOne(e.target.value)))}
                 />
             )}
             {isAdding && duration && <DurationFields duration={duration} onChange={setDuration} />}
