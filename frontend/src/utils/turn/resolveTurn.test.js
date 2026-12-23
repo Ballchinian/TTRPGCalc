@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { apiFetch } from "../auth";
-import { useBattleStore } from "../store/battleStore";
-import { useRewindStore } from "../store/rewindStore";
-import { applyPendingAction } from "../utils/applyPendingAction";
-import { resolveTurn } from "./useResolveTurn";
+import { apiFetch } from "../../auth";
+import { useBattleStore } from "../../store/battleStore";
+import { useRewindStore } from "../../store/rewindStore";
+import { applyPendingAction } from "./applyPendingAction";
+import { resolveTurn } from "./resolveTurn";
 
-vi.mock("../auth", () => ({ apiFetch: vi.fn() }));
+vi.mock("../../auth", () => ({ apiFetch: vi.fn() }));
 
 const PRONE = { slug: "prone", source: { instanceId: "p1" } };
 const hero = {
@@ -17,7 +17,6 @@ const foe = { ...hero, id: "f1", sourceID: "f1", name: "Champion", side: "foe", 
 const battle = () => useBattleStore.getState();
 const steps = () => useRewindStore.getState().steps;
 const answer = (body, ok = true) => apiFetch.mockResolvedValue({ ok, json: async () => body });
-//The server's reply to an attack that cost the hero attack penalty and put them on the floor
 const trippedOver = { updatedActiveActor: { ...hero, mapAttacks: 1, effects: [PRONE] }, log: { lines: [] } };
 
 beforeEach(() => {

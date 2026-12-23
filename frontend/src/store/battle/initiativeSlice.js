@@ -1,6 +1,11 @@
 //PF2e initiative tie-break: a foe tied with a PC acts first, so foes sort ahead of heroes
 const sideOrder = (entry) => (entry.side === "foe" ? 0 : 1);
 
+export function initiativeEntry({ side, id, sourceID, name, stats }, roll = null) {
+    const perception = stats?.perception ?? 0;
+    return { side, id, sourceID, name, perception, roll, total: perception + (roll ?? 0) };
+}
+
 export const createInitiativeSlice = (set, get) => ({
     /*
         Builds the turn order from the current parties. mode "avg" sorts by raw Perception;
@@ -12,12 +17,7 @@ export const createInitiativeSlice = (set, get) => ({
     rollInitiative: (mode) => set(state => {
         const everyone = [...state.parties.heroes, ...state.parties.foes];
         if (everyone.length === 0) return {};
-        const entries = everyone.map(c => {
-            const perception = c.stats?.perception ?? 0;
-            const roll = mode === "luck" ? Math.floor(Math.random() * 20) + 1 : null;
-            const total = mode === "luck" ? roll + perception : perception;
-            return { side: c.side, id: c.id, sourceID: c.sourceID, name: c.name, perception, roll, total };
-        });
+        const entries = everyone.map(c => initiativeEntry(c, mode === "luck" ? Math.floor(Math.random() * 20) + 1 : null));
         //Stable sort: same total and same side keeps the party order, for the players to rearrange
         entries.sort((a, b) => (b.total - a.total) || sideOrder(a) - sideOrder(b));
         const first = entries[0];

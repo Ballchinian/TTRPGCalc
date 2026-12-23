@@ -1,61 +1,47 @@
-import { useMemo, useState } from "react";
-import { Modal, Button } from "react-bootstrap";
+import { useState } from "react";
+import { Button } from "react-bootstrap";
+import DarkModal from "../../utility/DarkModal";
 
-/*
-    Flat check the targets force on the attacker before anything is rolled: a concealed creature is
-    DC 5, a hidden or undetected one DC 11. A miss costs that target rather than the whole action, so
-    each is rolled on its own and can be overridden, the same way the choose-mode outcome pick works.
-*/
 const rowStyle = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "6px 0" };
 const rollStyle = { fontSize: "20px", fontWeight: 700, minWidth: "34px", textAlign: "right" };
 
-function TargetVisibilityModal({ checks, onConfirm, onCancel }) {
-    //Rolled once on open so a rerender does not reroll the same check
-    const rolls = useMemo(
-        () => Object.fromEntries(checks.map(c => [c.id, Math.floor(Math.random() * 20) + 1])),
-        [checks],
-    );
-    const [hit, setHit] = useState(() => Object.fromEntries(checks.map(c => [c.id, rolls[c.id] >= c.dc])));
+const rollFor = (check) => {
+    const roll = Math.floor(Math.random() * 20) + 1;
+    return { ...check, roll, reached: roll >= check.dc };
+};
 
-    const missedIds = checks.filter(c => !hit[c.id]).map(c => c.id);
-    const allMissed = missedIds.length === checks.length;
+const CheckRow = ({ check, onToggle }) => (
+    <div style={rowStyle}>
+        <span>
+            {check.name}
+            <span className="small text-muted"> ({check.source}, DC {check.dc})</span>
+        </span>
+        <span style={{ ...rollStyle, color: check.reached ? "var(--app-success)" : "var(--app-danger)" }}>{check.roll}</span>
+        <Button size="sm" variant={check.reached ? "success" : "outline-danger"} onClick={onToggle}>
+            {check.reached ? "Reached" : "Missed"}
+        </Button>
+    </div>
+);
+
+function TargetVisibilityModal({ checks, onConfirm, onCancel }) {
+    const [rolled, setRolled] = useState(() => checks.map(rollFor));
+    const missedIds = rolled.filter(c => !c.reached).map(c => c.id);
+    const toggle = (id) => setRolled(list => list.map(c => (c.id === id ? { ...c, reached: !c.reached } : c)));
 
     return (
-        <Modal show centered onHide={onCancel}>
-            <Modal.Header closeButton className="bg-dark text-white border-secondary">
-                <Modal.Title>Flat Check - Visibility</Modal.Title>
-            </Modal.Header>
-            <Modal.Body className="bg-dark text-white">
-                <p className="small text-muted mb-2">
-                    These targets are hard to see. A failed check means the action never reaches them, so
-                    they are dropped from this action rather than costing it entirely.
-                </p>
-                {checks.map(c => (
-                    <div key={c.id} style={rowStyle}>
-                        <span>
-                            {c.name}
-                            <span className="small text-muted"> ({c.source}, DC {c.dc})</span>
-                        </span>
-                        <span style={{ ...rollStyle, color: hit[c.id] ? "var(--app-success)" : "var(--app-danger)" }}>
-                            {rolls[c.id]}
-                        </span>
-                        <Button
-                            size="sm"
-                            variant={hit[c.id] ? "success" : "outline-danger"}
-                            onClick={() => setHit(h => ({ ...h, [c.id]: !h[c.id] }))}
-                        >
-                            {hit[c.id] ? "Reached" : "Missed"}
-                        </Button>
-                    </div>
-                ))}
-                <div className="d-flex gap-2 justify-content-center mt-3">
-                    <Button variant="success" onClick={() => onConfirm(missedIds)}>
-                        {allMissed ? "Lose the action" : "Continue"}
-                    </Button>
-                    <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-                </div>
-            </Modal.Body>
-        </Modal>
+        <DarkModal show title="Flat Check - Visibility" onHide={onCancel}>
+            <p className="small text-muted mb-2">
+                These targets are hard to see. A failed check means the action never reaches them, so
+                they are dropped from this action rather than costing it entirely.
+            </p>
+            {rolled.map(c => <CheckRow key={c.id} check={c} onToggle={() => toggle(c.id)} />)}
+            <div className="d-flex gap-2 justify-content-center mt-3">
+                <Button variant="success" onClick={() => onConfirm(missedIds)}>
+                    {missedIds.length === rolled.length ? "Lose the action" : "Continue"}
+                </Button>
+                <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+            </div>
+        </DarkModal>
     );
 }
 

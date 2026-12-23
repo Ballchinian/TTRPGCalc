@@ -1,0 +1,87 @@
+import { OverlayTrigger, Popover, Tooltip } from "react-bootstrap";
+
+const HOVER_FOCUS = ["hover", "focus"];
+const popoverBodyStyle = { backgroundColor: "var(--app-panel)", color: "white", fontSize: "12px", maxWidth: "260px", padding: "8px 10px" };
+const rollStyle = { color: "rgba(255,255,255,0.55)", fontSize: "11px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "4px" };
+const underline = (width, color) => ({ borderBottom: `${width} dotted ${color}`, cursor: "help" });
+const conditionStyle = underline("1px", "rgba(255,255,255,0.7)");
+const damageStyle = underline("1px", "rgba(255,150,100,0.8)");
+const persistentStyle = underline("2px", "rgba(255,100,60,0.9)");
+const healingStyle = underline("1px", "rgba(100,220,130,0.8)");
+
+const isImmune = (modifiers) => modifiers.some(m => m.kind === "immunity");
+
+function modifierColor(modifiers) {
+    if (isImmune(modifiers)) return "rgba(160,160,160,0.9)";
+    const net = modifiers.reduce((sum, m) => sum + m.delta, 0);
+    if (net > 0) return "rgba(255,120,80,0.9)";
+    return net < 0 ? "rgba(100,160,255,0.9)" : "rgba(220,180,100,0.9)";
+}
+
+const MODIFIER_TEXT = {
+    immunity: () => "Immune",
+    resistance: (m) => `Resistance ${m.value} (${m.delta})`,
+    weakness: (m) => `Weakness ${m.value} (+${m.delta})`,
+};
+const describeModifiers = (modifiers) => modifiers.map(m => MODIFIER_TEXT[m.kind]?.(m)).filter(Boolean).join(" · ");
+
+const ConditionPopover = ({ description, ...props }) => (
+    <Popover {...props}>
+        <Popover.Body style={popoverBodyStyle}>{description || "No description available."}</Popover.Body>
+    </Popover>
+);
+
+function DamagePopover({ part: { damageType = "", persistent, tooltip, modifiers }, ...props }) {
+    const hasModifiers = modifiers?.length > 0;
+    return (
+        <Popover {...props}>
+            <Popover.Body style={popoverBodyStyle}>
+                <div style={{ fontWeight: 600, marginBottom: (tooltip || hasModifiers) ? "4px" : 0 }}>
+                    {damageType.charAt(0).toUpperCase() + damageType.slice(1)} damage{persistent ? " (persistent)" : ""}
+                </div>
+                {hasModifiers && (
+                    <div style={{ color: modifierColor(modifiers), fontSize: "11px", marginBottom: tooltip ? "4px" : 0 }}>
+                        {describeModifiers(modifiers)}
+                    </div>
+                )}
+                {tooltip && <div style={rollStyle}>{tooltip}</div>}
+            </Popover.Body>
+        </Popover>
+    );
+}
+
+const Explained = ({ overlay, style, suffix, children }) => (
+    <span>
+        <OverlayTrigger trigger={HOVER_FOCUS} placement="top" overlay={overlay}>
+            <span style={style}>{children}</span>
+        </OverlayTrigger>
+        {suffix}
+    </span>
+);
+
+function LogPart({ part, id }) {
+    switch (part.type) {
+        case "condition":
+            return (
+                <Explained overlay={<ConditionPopover id={`cond-${id}`} description={part.description} />} style={conditionStyle} suffix={part.suffix}>
+                    {part.name}
+                </Explained>
+            );
+        case "typedDamage":
+            return (
+                <Explained overlay={<DamagePopover id={`dmg-pop-${id}`} part={part} />} style={part.persistent ? persistentStyle : damageStyle} suffix={part.suffix}>
+                    {part.value}
+                </Explained>
+            );
+        case "damage":
+            return <Explained overlay={<Tooltip id={`dmg-${id}`}>{part.tooltip}</Tooltip>} style={damageStyle}>{part.text}</Explained>;
+        case "healing":
+            return <Explained overlay={<Tooltip id={`heal-${id}`}>{part.tooltip}</Tooltip>} style={healingStyle}>{part.text}</Explained>;
+        default:
+            return <span>{part.text}</span>;
+    }
+}
+
+const LogText = ({ parts }) => parts.map((part, i) => <LogPart key={i} id={i} part={part} />);
+
+export default LogText;

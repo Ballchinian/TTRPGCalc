@@ -1,5 +1,4 @@
 import { startTurn as engineStartTurn } from "../../../../backend/modules/encounter/turn.ts";
-import { readBattleSession } from "../../utils/battleSession";
 import { combatantsOf } from "./combatants";
 
 const memberOf = (parties, { side, id }) => (side === "hero" ? parties.heroes : parties.foes).find(c => c.id === id);
@@ -52,7 +51,7 @@ function toggleTarget(state, ref) {
     };
 }
 
-export const createTargetingSlice = (set, get) => ({
+export const createTargetingSlice = (set) => ({
     toggleTargetActiveActor: () => set(state => ({
         //MAP is left alone: it resets when another actor takes a turn, not on reselecting this one
         action: { selected: "", selectedType: "", targetType: "", choosing: false },
@@ -117,17 +116,4 @@ export const createTargetingSlice = (set, get) => ({
 
     //Clears error and exits target mode, called just before resolving a turn
     resetTargetMode: () => set(state => ({ target: { ...state.target, mode: null }, error: "" })),
-
-    getLocalActionNames: () => {
-        const { target, parties } = get();
-        const activeActor = target.activeActor
-            ? (target.activeActor.side === "hero" ? parties.heroes : parties.foes)
-                .find(c => c.id === target.activeActor.id)
-            : null;
-        const actorSession = readBattleSession()?.[activeActor?.sourceID];
-        return {
-            selectedWeapons: Array.isArray(actorSession?.selectedWeapons) ? actorSession.selectedWeapons : [],
-            selectedSpells:  Array.isArray(actorSession?.selectedSpells)  ? actorSession.selectedSpells  : [],
-        };
-    },
 });

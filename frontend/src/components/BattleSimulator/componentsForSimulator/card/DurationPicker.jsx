@@ -1,10 +1,11 @@
 import { OverlayTrigger, Tooltip } from "react-bootstrap";
 import { ACTOR_DURATIONS, DURATION_DEFS } from "../../../../data/durationDefs";
+import { useBattleStore } from "../../../../store/battleStore";
 import { fullWidthFieldStyle, pillRowStyle } from "./fieldStyles";
 import PillButton from "./PillButton";
 
-//idPrefix keeps the tooltip ids apart when two pickers are open on one card
-function DurationPicker({ idPrefix, durationType, remaining, hasActiveActor, onDurationType, onRemaining }) {
+function DurationPicker({ idPrefix, durationType, remaining, onDurationType, onRemaining }) {
+    const hasActiveActor = useBattleStore(state => !!state.target.activeActor);
     return (
         <>
             <div style={pillRowStyle}>
@@ -23,7 +24,7 @@ function DurationPicker({ idPrefix, durationType, remaining, hasActiveActor, onD
             {durationType === "rounds" && (
                 <input
                     type="number" min={1} value={remaining}
-                    onChange={e => onRemaining(Math.max(1, parseInt(e.target.value) || 1))}
+                    onChange={e => onRemaining(Math.max(1, parseInt(e.target.value, 10) || 1))}
                     onWheel={e => e.preventDefault()}
                     style={fullWidthFieldStyle}
                 />

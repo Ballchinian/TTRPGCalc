@@ -1,113 +1,97 @@
 import { useState } from "react";
 import { Button, Card } from "react-bootstrap";
+import { OFF_GUARD } from "../../../data/effectNames";
 import blankPicture from "../../../images/characterImages/blank character.png";
 import { useBattleStore } from "../../../store/battleStore";
-import { useGameDataStore } from "../../../store/gameDataStore";
+import ActionPips from "./card/ActionPips";
 import AddEffectPanel from "./card/AddEffectPanel";
 import ConditionBadges from "./card/ConditionBadges";
 import HealthBar from "./card/HealthBar";
 import OffGuardBox from "./card/OffGuardBox";
 import ResourcePills from "./card/ResourcePills";
 import StackEditor from "./card/StackEditor";
+import { useCardEdits } from "./card/useCardEdits";
+import { useCardTargeting } from "./card/useCardTargeting";
+import { useCounteract } from "./card/useCounteract";
+import { useStackEdit } from "./card/useStackEdit";
 import CounteractModal from "./CounteractModal";
-import { useCharacterCardActions } from "./useCharacterCardActions";
 
-const cardBaseStyle = { width: "230px", padding: "0", margin: "0 20px 30px 20px", height: "fit-content" };
-//Narrow enough to fit six a row where the full card fits three
+const fullCardStyle = { width: "230px", padding: "0", margin: "0 20px 30px 20px", height: "fit-content" };
+//Six of these fit in the room three full cards take
 const compactCardStyle = { width: "148px", padding: "0", margin: "0 6px 10px 6px", height: "fit-content" };
-const expandBtnStyle = { position: "absolute", top: "4px", left: "4px", padding: "0px 6px", lineHeight: 1.2 };
-const deleteBtnStyle = { position: "absolute", top: "4px", right: "4px", padding: "0px 6px" };
-const charNameStyle = { fontSize: "20px", color: "white", textAlign: "center", marginBottom: "8px" };
-const compactNameStyle = { ...charNameStyle, fontSize: "14px", marginTop: "14px", marginBottom: "6px" };
-//The default Card.Body padding would cost a third of the compact card's width
-const compactBodyStyle = { padding: "8px" };
+const cornerButtonStyle = { position: "absolute", top: "4px", padding: "0px 6px" };
+const nameStyle = { fontSize: "20px", color: "white", textAlign: "center", marginBottom: "8px" };
+const compactNameStyle = { ...nameStyle, fontSize: "14px", marginTop: "14px", marginBottom: "6px" };
 
-function ActionPips({ actions, compact, onToggle }) {
+const CharacterName = ({ character, compact }) => (
+    <h5 style={compact ? compactNameStyle : nameStyle}>
+        {(character.stats?.currentHealth ?? 0) <= 0 && <span title="Dead / 0 HP" style={{ marginRight: "4px" }}>💀</span>}
+        {character.name}
+    </h5>
+);
+
+const ExpandButton = ({ expanded, onToggle }) => (
+    <Button
+        variant="outline-secondary" size="sm" style={{ ...cornerButtonStyle, left: "4px", lineHeight: 1.2 }}
+        title={expanded ? "Collapse this card" : "Show the portrait, off-guard box and Add Effect"}
+        onClick={e => { e.stopPropagation(); onToggle(); }}
+    >
+        {expanded ? "▴" : "▾"}
+    </Button>
+);
+
+function CardContents({ character, edits, compact, detailed }) {
+    const stackEdit = useStackEdit(character);
+    const counteract = useCounteract(character);
+    const diceMode = useBattleStore(state => state.settings.diceMode);
+    const editEffect = (effect) => (effect.slug === OFF_GUARD ? edits.clearOffGuard() : stackEdit.open(effect));
+
     return (
-        <div className={compact ? "d-flex justify-content-center mb-2" : "d-flex justify-content-center mb-3"}>
-            {actions.map((active, i) => (
-                <div
-                    key={i}
-                    onClick={e => { e.stopPropagation(); onToggle(i); }}
-                    style={{
-                        width: compact ? "13px" : "20px", height: compact ? "13px" : "20px",
-                        margin: compact ? "3px" : "5px",
-                        backgroundColor: active ? "limegreen" : "gray", cursor: "pointer",
-                    }}
+        <Card.Body style={compact ? { padding: "8px" } : undefined}>
+            <CharacterName character={character} compact={compact} />
+            {detailed && <img src={character.image || blankPicture} alt="Character" className="w-100 mb-2" />}
+            <HealthBar stats={character.stats} onChange={edits.setHealth} />
+            <ActionPips actions={character.actionsRemaining} compact={compact} onToggle={edits.toggleAction} />
+            <ResourcePills pool={character.resources} onRefill={edits.refill} />
+            <ConditionBadges effects={character.effects} compact={compact} onSelect={editEffect} />
+            {stackEdit.form && <StackEditor stackEdit={stackEdit} counteract={counteract} />}
+            {detailed && <OffGuardBox isOffGuard={(character.effects || []).some(e => e.slug === OFF_GUARD)} onToggle={edits.toggleOffGuard} />}
+            {detailed && <AddEffectPanel character={character} />}
+            {counteract.effect && (
+                <CounteractModal
+                    actor={counteract.actor} target={character} effect={counteract.effect} diceMode={diceMode}
+                    onConfirm={counteract.resolve} onCancel={counteract.close}
                 />
-            ))}
-        </div>
+            )}
+        </Card.Body>
     );
 }
 
 function CharacterCard({ character }) {
     const [expanded, setExpanded] = useState(false);
-    const card = useCharacterCardActions(character);
     const compact = useBattleStore(state => state.settings.compactCards);
-    const diceMode = useBattleStore(state => state.settings.diceMode);
-    const damageTypes = useGameDataStore(state => state.damageTypes);
-    //A compact card keeps what is read at a glance or edited mid-turn; the rest is one click away
-    const detailed = !compact || expanded;
+    const targeting = useCardTargeting(character);
+    const edits = useCardEdits(character);
 
     return (
         <Card
             style={{
-                ...(compact ? compactCardStyle : cardBaseStyle),
-                boxShadow: card.isActiveActor ? "0 0 10px 3px" : "none",
-                cursor: card.clickSelects ? "pointer" : "default",
-                //The only sign that a bare click targets, since no mode is on to say so
-                outline: card.canTargetDirectly && !card.isTargetCharacters ? "1px dashed rgba(255,193,7,0.45)" : "none",
+                ...(compact ? compactCardStyle : fullCardStyle),
+                boxShadow: targeting.isActiveActor ? "0 0 10px 3px" : "none",
+                cursor: targeting.clickSelects ? "pointer" : "default",
+                outline: targeting.targetable && !targeting.isTarget ? "1px dashed rgba(255,193,7,0.45)" : "none",
             }}
-            onClick={() => card.selectTarget(character.side, character.id, character.sourceID)}
+            onClick={targeting.select}
         >
-            {card.isTargetCharacters && <div>🛡️ TARGET</div>}
-
-            {compact && (
-                <Button
-                    variant="outline-secondary" size="sm"
-                    style={expandBtnStyle}
-                    title={expanded ? "Collapse this card" : "Show the portrait, off-guard box and Add Effect"}
-                    onClick={e => { e.stopPropagation(); setExpanded(v => !v); }}
-                >
-                    {expanded ? "▴" : "▾"}
-                </Button>
-            )}
-
+            {targeting.isTarget && <div>🛡️ TARGET</div>}
+            {compact && <ExpandButton expanded={expanded} onToggle={() => setExpanded(open => !open)} />}
             <Button
-                variant="outline-danger" size="sm"
-                style={deleteBtnStyle}
-                onClick={e => { e.stopPropagation(); card.deleteCharacterFromList(character.side, character.id); }}
+                variant="outline-danger" size="sm" style={{ ...cornerButtonStyle, right: "4px" }}
+                onClick={e => { e.stopPropagation(); edits.remove(); }}
             >
                 X
             </Button>
-
-            <Card.Body style={compact ? compactBodyStyle : undefined}>
-                {character.name && (
-                    <h5 style={compact ? compactNameStyle : charNameStyle}>
-                        {(character.stats?.currentHealth ?? 0) <= 0 && <span title="Dead / 0 HP" style={{ marginRight: "4px" }}>💀</span>}
-                        {character.name}
-                    </h5>
-                )}
-                {detailed && <img src={character.image || blankPicture} alt="Character" className="w-100 mb-2" />}
-                <HealthBar character={character} onChange={card.handleHealthChange} />
-                <ActionPips actions={character.actionsRemaining || [true, true, true]} compact={compact} onToggle={card.handleActionClick} />
-                <ResourcePills pool={character.resources} onRefill={card.handleRefillResources} />
-                <ConditionBadges effects={character.effects} compact={compact} onSelect={card.handleChangedEffect} />
-                {card.stackEdit && <StackEditor card={card} damageTypes={damageTypes} />}
-                {detailed && <OffGuardBox card={card} />}
-                {detailed && <AddEffectPanel character={character} card={card} damageTypes={damageTypes} />}
-            </Card.Body>
-
-            {card.counteracting && (
-                <CounteractModal
-                    actor={card.counteractActor}
-                    target={character}
-                    effect={card.counteracting}
-                    diceMode={diceMode}
-                    onConfirm={card.resolveCounteract}
-                    onCancel={() => card.setCounteracting(null)}
-                />
-            )}
+            <CardContents character={character} edits={edits} compact={compact} detailed={!compact || expanded} />
         </Card>
     );
 }
