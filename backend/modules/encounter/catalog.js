@@ -14,6 +14,16 @@ import { actionModules } from "../actions/actionModules/actionModules.js";
 import { featureActions } from "../classFeatures/featureActions/featureActions.js";
 import { getFeatureActions } from "../../data/classFeatures.js";
 
+/*
+    A feature action is tagged `_feature` so whoever fires it knows to check the class grants it; a
+    global action is open to anyone and carries no tag. Own keys only, because the name can come from a
+    client and "constructor" is on every object.
+*/
+export function globalAction(name) {
+    if (Object.hasOwn(actionModules, name)) return actionModules[name];
+    return Object.hasOwn(featureActions, name) ? { ...featureActions[name], _feature: true } : null;
+}
+
 export function makeCatalog({ weapons = [], spells = [] } = {}) {
     const byName = {
         weapon: new Map(weapons.map(w => [w.name, w])),
@@ -24,22 +34,9 @@ export function makeCatalog({ weapons = [], spells = [] } = {}) {
         weapons: [...byName.weapon.values()],
         spells: [...byName.spell.values()],
 
-        /*
-            The module a line names, or null. A feature action is tagged `_feature` so legality knows to
-            check the class grants it; a global action is open to anyone and carries no tag.
-        */
-        lookup(name, type, classOption = null) {
-            if (type === "weapon" || type === "spell") return byName[type].get(name) ?? null;
-
-            const global = actionModules[name];
-            if (global) return global;
-
-            const feature = featureActions[name];
-            if (!feature) return null;
-            //Tagged rather than checked here: whether the class has it is legality's question, not the
-            //catalog's, and the catalog has no business refusing to name something that exists
-            void classOption;
-            return { ...feature, _feature: true };
+        //The module a line names, or null
+        lookup(name, type) {
+            return type === "weapon" || type === "spell" ? (byName[type].get(name) ?? null) : globalAction(name);
         },
 
         //Every action name this character could put on a line, for the editor to list

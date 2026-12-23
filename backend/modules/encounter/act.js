@@ -2,14 +2,8 @@
     Taking one line: from a plan line to hit points moving.
 
     This is the join between the three pieces that already exist. The plan says what to do and to whom,
-    `resolveActionHelper` works out what happens, and `commit.js` decides what of it lands. What was
-    missing is the assembly in between, which lived in `battleController` and was reachable only over
-    HTTP with a database behind it.
-
-    The action payload is built exactly as the controller builds it, in the same order, because the
-    order matters: the versatile damage type is chosen before the rider so a precision rider inherits
-    it, augments come after the rider, and grants come last. A loop that assembled these differently
-    would resolve a different action from the one the simulator resolves, and nobody would see it.
+    `resolveActionHelper` works out what happens, and `commit.js` decides what of it lands.
+    `prepare.js` assembles the action in between, the same way for this loop and the live simulator.
 
     A pinned line resolves in choose mode and is applied at its pinned degree. That is the only place
     plan mode uses choose, and it is what makes a conditional question askable: "frightened 3 landed
@@ -17,76 +11,12 @@
 */
 
 import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.js";
-import { getCritSpecEffect } from "../../data/critSpecDefs.js";
-import {
-    injectGrants, injectStrikeRider, injectStrikeAugments, hydrateFeatureAction,
-} from "../classFeatures/classFeatureResolution.js";
-import { applyVersatileDamageType } from "../actions/versatileDamage.js";
-import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
-import { MAX_RANGE_INCREMENTS } from "../resolveActionHelper/formatAction.js";
-import { actorHasFeatureAction } from "../../data/classFeatures.js";
+import { prepareAction } from "./prepare.js";
 import { commitResolved, applyEffectsToChar } from "./commit.js";
 import { spendActions, syncOffGuard } from "./turn.js";
 import { actionCostOf, eligibleStrikeRider, traitSpendKey } from "./legality.js";
 import { idFactory, runPrefix } from "./ids.js";
 import { spendResource, castCost } from "../../utility/resources.js";
-
-/*
-    The weapon or spell the line names, with every confirm-time answer folded in. Mirrors
-    battleController's assembly step for step.
-*/
-function buildWeaponPayload({ module, actor, targets, answers }) {
-    const critSpecEffect = answers.critSpecGroup ? getCritSpecEffect(answers.critSpecGroup, module) : null;
-    const withCritSpec = critSpecEffect
-        ? {
-            ...module,
-            outcomes: {
-                ...module.outcomes,
-                criticalSuccess: {
-                    ...module.outcomes?.criticalSuccess,
-                    effects: [...(module.outcomes?.criticalSuccess?.effects ?? []), critSpecEffect],
-                },
-            },
-        }
-        : module;
-
-    const withVersatile = applyVersatileDamageType(withCritSpec, answers.versatileDamageType);
-    const withMovement = answers.movedBeforeStrike === true ? { ...withVersatile, movedBeforeStrike: true } : withVersatile;
-    const withGrip = (answers.grip === GRIP_ONE_HAND || answers.grip === GRIP_TWO_HANDS)
-        ? { ...withMovement, grip: answers.grip }
-        : withMovement;
-    const withRange = Number.isFinite(answers.rangeIncrement)
-        ? { ...withGrip, rangeIncrement: Math.max(1, Math.min(MAX_RANGE_INCREMENTS, Math.trunc(answers.rangeIncrement))) }
-        : withGrip;
-    //injectStrikeRider takes the request body's shape, and a line stores the id
-    const rider = answers.strikeRider ? { optionId: answers.strikeRider } : null;
-    const withRider = injectStrikeRider(withRange, actor, rider);
-    const withAugments = injectStrikeAugments(withRider, actor, targets);
-    return injectGrants(withAugments, module.name, actor);
-}
-
-function buildPayload({ line, module, actor, targets }) {
-    const answers = line.answers ?? {};
-    const { type } = line.action;
-
-    if (type === "weapon") {
-        return { actionData: buildWeaponPayload({ module, actor, targets, answers }), actionType: type };
-    }
-    if (type === "spell") {
-        const withGrants = injectGrants(module, module.name, actor);
-        const castRank = Number.isFinite(answers.castRank) ? Math.trunc(answers.castRank) : undefined;
-        return { actionData: withGrants, actionType: type, castRank };
-    }
-    //A feature action is hydrated from the actor's own config; a global one is the module as it stands
-    if (module._feature) {
-        if (!actorHasFeatureAction(actor.classOption, line.action.name)) return null;
-        const hydrated = hydrateFeatureAction(module, actor.classOption);
-        return { actionData: injectGrants(hydrated, line.action.name, actor), actionType: "global_action" };
-    }
-    const granted = injectGrants(module, line.action.name, actor);
-    //Unchanged means the resolver can address it by name, which is what actionModules expects
-    return { actionData: granted === module ? line.action.name : granted, actionType: "global_action" };
-}
 
 //What the line spends on the actor beyond the action itself
 function spendFor({ actor, line, module, riderOption }) {
@@ -128,7 +58,7 @@ function spendFor({ actor, line, module, riderOption }) {
     caller owns the state; nothing here mutates anything it was handed.
 */
 export function takeAction({ state, actor, line, module, targets, runIndex = 0, actionIndex = 0, pin = null }) {
-    const payload = buildPayload({ line, module, actor, targets });
+    const payload = prepareAction({ action: line.action, answers: line.answers, module, actor, targets });
     if (!payload) return { combatants: state.combatants, events: [], took: false };
 
     const newId = idFactory(runPrefix({ runIndex, round: state.round, actorId: actor.id, actionIndex }));
