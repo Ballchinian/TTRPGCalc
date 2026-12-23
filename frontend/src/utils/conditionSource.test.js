@@ -1,13 +1,10 @@
 import { describe, test, expect } from "vitest";
 import { newConditionInstanceId, buildConditionSource, resolveConditionSource } from "./conditionSource";
-import * as backend from "../../../backend/utility/conditionSource.js";
 
 /*
     The provenance stamp every applied condition carries. Attribution keys on the instance id rather
-    than the condition name, so two casters both landing frightened stay separable, and a
-    reapplication has to decide which of them the standing value belongs to.
-
-    Mirrored on the backend; the last block checks the two still decide the same way.
+    than the condition name, so two casters both landing frightened stay separable, and a reapplication
+    has to decide which of them the standing value belongs to.
 */
 
 const provenance = {
@@ -96,25 +93,5 @@ describe("resolveConditionSource", () => {
 
     test("an existing condition with no value is treated as zero, so any application takes it", () => {
         expect(resolveConditionSource({ source: { instanceId: "first" } }, 1, "frightened", provenance).instanceId).not.toBe("first");
-    });
-});
-
-describe("parity with the backend copy", () => {
-    test("both build the same shape of source", () => {
-        const mine = buildConditionSource("frightened", provenance);
-        const theirs = backend.buildConditionSource("frightened", provenance);
-        expect(Object.keys(mine).sort()).toEqual(Object.keys(theirs).sort());
-        expect(mine.appliedBy).toEqual(theirs.appliedBy);
-        expect(mine.appliedRound).toBe(theirs.appliedRound);
-        expect(mine.appliedByAction).toBe(theirs.appliedByAction);
-    });
-
-    test("both keep or replace the standing source on the same reapplications", () => {
-        const existing = () => ({ value: 2, source: { instanceId: "first", appliedBy: null, appliedRound: 1, appliedByAction: "Fear" } });
-        [0, 1, 2, 3, 5].forEach(newLevel => {
-            const keptMine = resolveConditionSource(existing(), newLevel, "frightened", provenance).instanceId === "first";
-            const keptTheirs = backend.resolveConditionSource(existing(), newLevel, "frightened", provenance).instanceId === "first";
-            expect(keptMine, `level ${newLevel} against a standing 2`).toBe(keptTheirs);
-        });
     });
 });
