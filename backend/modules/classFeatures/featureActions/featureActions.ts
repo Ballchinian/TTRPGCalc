@@ -21,10 +21,6 @@ import elementalBlast from "./elementalBlast.ts";
 import innerUpheaval from "./innerUpheaval.ts";
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Actions granted by a class feature/style (not available to everyone). Keyed by display name, same
-//shape as the global actionModules. A character can only use one of these if their classOption's
-//feature/style grants it (validated in battleController via getFeatureActions). Config-driven values
-//(e.g. Rage's damage / temp HP) use "$key" tokens resolved from classOption.config by hydrateFeatureAction.
 export const featureActions: Record<string, ActionTemplate> = {
     Rage: rage,
     "Dirty Trick": dirtyTrick,

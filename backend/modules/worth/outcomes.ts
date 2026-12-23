@@ -1,8 +1,3 @@
-/*
-    What an action can come to against each of its targets: every degree of success with its chance, the
-    exact average damage it deals and the conditions it leaves. Nothing is rolled and nothing is applied.
-*/
-
 import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.ts";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
@@ -18,17 +13,14 @@ import type { Bonuses } from "../resolveActionHelper/statResolution.ts";
 
 const D20_FACES = 20;
 
-//The degree reported when a flat check loses the action before it does anything
 export const LOST = "flatCheckFailed";
 
-//An action as a comparison names it
 export interface ChosenAction {
     type: string;
     name: string;
     castRank?: number | null;
 }
 
-//One way an action can go against one target
 export interface Degree {
     degree: Outcome | typeof LOST;
     chance: number;
@@ -60,14 +52,13 @@ interface OutcomeRequest {
 
 export type FindOutcome = (request: OutcomeRequest) => ActionOutcome | null;
 
-//Typed-in bonuses by the sheet they belong to
 export type SheetBonuses = Record<string, { offensive?: Bonuses; defensive?: Bonuses }>;
 
 export const chanceToPass = (dc: number) => Math.min(1, Math.max(0, (D20_FACES + 1 - dc) / D20_FACES));
 
 const sum = <Item>(list: Item[], measure: (item: Item) => number) => list.reduce((total, item) => total + measure(item), 0);
 
-//An area does not pick its targets, so not seeing one of them costs it nothing
+//PF2e: an area does not target creatures, so an unseen one needs no flat check
 function chanceToLand(actor: Combatant, targets: Combatant[], action: ChosenAction, module: CatalogAction) {
     const gating = gatingFlatChecks(actor, action.type, (module.traits ?? []).map(t => t.name));
     const gate = gating.reduce((chance, check) => chance * chanceToPass(check.dc), 1);
@@ -75,7 +66,6 @@ function chanceToLand(actor: Combatant, targets: Combatant[], action: ChosenActi
     return (targetId: string) => gate * chanceToPass(checks.find(c => c.id === targetId)?.dc ?? 0);
 }
 
-//The exact value rides on the condition, and an unstated duration is the condition's own
 const conditionOf = (effect: ConditionEffect): ConditionEffect => ({
     ...effect,
     ...(effect.exactValue != null && { adjustBy: effect.exactValue }),
@@ -97,10 +87,6 @@ function degreesOf({ resolvedOutcomes, chances }: PendingOutcome, landing: numbe
         : degrees;
 }
 
-/*
-    An action without a roll has one result, which the resolver has already applied. Its characters come
-    back as `applied` so a buff on several allies lands as one thing.
-*/
 function automaticOutcome(
     result: ReturnType<typeof resolveActionHelper>, targets: Combatant[], landingOf: (targetId: string) => number,
 ): Pick<ActionOutcome, "applied" | "perTarget"> {
@@ -121,10 +107,6 @@ const stateKey = (c: Combatant) => [
     (c.effects ?? []).map(e => [e.slug, e.value, e.against ?? null, e.consumedByIncomingStrike ?? null]),
 ];
 
-/*
-    One resolver for a whole comparison. The same Strike comes up in most of the worlds compared, so
-    results are kept by everything that can change them.
-*/
 export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonuses?: SheetBonuses }): FindOutcome {
     const known = new Map<string, ActionOutcome | null>();
 
@@ -155,7 +137,6 @@ export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonu
             module,
             cost: costOf(module, action.type),
             mapAttacks: result.updatedActiveActor.mapAttacks ?? 0,
-            //Spent by making the Strike, hit or miss
             consumesOnActor: prepared?.consumesConditions ?? [],
             consumesOnTargets: prepared?.consumesTargetConditions ?? [],
         };

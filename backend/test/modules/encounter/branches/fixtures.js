@@ -1,10 +1,3 @@
-/*
-    The worked examples the branches plan is written against, built the way a fight builds them. Every
-    number toDo.md quotes comes off these, and fixtures.test.js checks each one through today's
-    resolver, so a typo here fails there and nowhere downstream. The frontend imports this file by
-    relative path.
-*/
-
 import { createBattleCharacter } from "../../../../modules/encounter/combatant.ts";
 
 const sheet = (name, level, attributes, saves) => ({
@@ -16,7 +9,6 @@ const sheet = (name, level, attributes, saves) => ({
     classOption: null,
 });
 
-//Spell DC 19, which is the number Fear's save is rolled against
 export const mage = () => createBattleCharacter(
     sheet("Mage", 3, { ac: 17, dc: 19, hp: 30, str: 0, strHit: 5, dexHit: 7 }, { fortitude: 5, reflex: 7, will: 9 }),
     "hero", "Mage", { id: "mage" },
@@ -27,7 +19,6 @@ export const ogre = () => createBattleCharacter(
     "foe", "Ogre", { id: "ogre" },
 );
 
-//+12 to hit and Strength 4, so the longsword is 1d8+4
 export const fighter = () => createBattleCharacter(
     sheet("Fighter", 3, { ac: 20, dc: 18, hp: 45, str: 4, strHit: 12, dexHit: 7 }, { fortitude: 10, reflex: 7, will: 6 }),
     "hero", "Fighter", { id: "fighter" },
@@ -56,7 +47,6 @@ const frightened = (value) => ({
     type: "addCondition", condition: "frightened", adjustBy: value, duration: { type: "decrement" }, target: "targetCharacters",
 });
 
-//Outcomes are the target's degree, since the target rolls the save
 export const fear = () => ({
     name: "Fear",
     category: "spell",
@@ -71,7 +61,6 @@ export const fear = () => ({
         failure: { effects: [frightened(2)] },
         criticalFailure: { effects: [
             frightened(3),
-            //Fleeing for 1 round: over at the start of the caster's next turn
             { type: "addCondition", condition: "fleeing", duration: { type: "startOfNextTurn" }, target: "targetCharacters" },
         ] },
     },

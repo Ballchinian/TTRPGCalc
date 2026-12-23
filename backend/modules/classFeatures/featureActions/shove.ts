@@ -1,7 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Gymnast swashbuckler bravado action (also a general Athletics action). Counts as an attack.
-//Critical success knocks the target prone (which integrates cleanly with the off-guard system).
 export default {
     name: "Shove",
     type: "roll",

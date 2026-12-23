@@ -4,7 +4,7 @@ import { importPathbuilder } from "../controllers/importController.ts";
 
 const router = express.Router();
 
-//Caps outbound proxy calls so this endpoint can't be used to hammer pathbuilder2e.com
+//Keeps this endpoint from being used to hammer pathbuilder2e.com
 const importLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 60,

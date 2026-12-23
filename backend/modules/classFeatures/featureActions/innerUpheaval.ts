@@ -6,8 +6,7 @@ export default {
     targetType: "self",
     actionCost: 1,
     traits: [{ name: "monk" }, { name: "focus" }, { name: "concentrate" }],
-    //$kiStrikeDice is the number of d6, resolved from classOption.config by hydrateFeatureAction.
-    //The stored key keeps the pre-remaster "kiStrike" spelling so saved characters still read.
+    //The stored key keeps the pre-remaster "kiStrike" name so saved characters still load
     effects: [
         { type: "addCondition", condition: "inner-upheaval", target: "activeActor", adjustBy: "$kiStrikeDice", duration: { type: "currentTurn" } },
     ],

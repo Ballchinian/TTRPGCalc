@@ -2,13 +2,11 @@ import mongoose from "mongoose";
 import type { RequestHandler } from "express";
 import Character, { type CharacterRecord } from "../models/characterModel.ts";
 
-//As the client sends it. The schema is what checks it, on save
 type CharacterBody = Partial<CharacterRecord>;
 
 const CLOUDINARY_RE = /^https:\/\/res\.cloudinary\.com\//;
 const isValidId = (id: string) => mongoose.Types.ObjectId.isValid(id);
 
-//Everything a player may set, which leaves out whose character it is
 const pickCharacterFields = ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, builder, resources }: CharacterBody) =>
     ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, builder, resources });
 

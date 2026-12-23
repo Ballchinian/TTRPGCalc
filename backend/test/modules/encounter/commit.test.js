@@ -4,12 +4,6 @@ import {
     applyEffectsToChar, commitResolved, manageOffGuard, hydrateDuration, hydrateEffects,
 } from "../../../modules/encounter/commit.ts";
 
-/*
-    What a resolved action actually does to a character. The choose path is the half that matters here:
-    nothing has been applied yet, so every rule about a condition meeting one already there is enforced
-    in this file.
-*/
-
 const char = (overrides = {}) => ({
     id: "t1", name: "Goblin", side: "foe",
     effects: [], offGuardSources: [], immunities: [],

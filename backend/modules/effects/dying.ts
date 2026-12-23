@@ -2,7 +2,7 @@ import type { EffectModule } from "../../types/effect.ts";
 
 export default {
     name: "dying",
-    //Dying 4 is death; a recovery check moves the value rather than a duration doing it
+    //PF2e: dying 4 is death
     maxLevel: 4,
     defaultDuration: { type: "manual" },
     offGuard: true,

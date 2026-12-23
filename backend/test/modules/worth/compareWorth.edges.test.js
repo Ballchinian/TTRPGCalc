@@ -4,10 +4,7 @@ import { compareWorth } from "../../../modules/worth/worth.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
-/*
-    What already stands on the board, and what an option can leave behind. The Strike averages these
-    sums use are listed at the top of compareWorth.test.js.
-*/
+//The Strike averages in these sums are listed at the top of compareWorth.test.js
 
 const near = (actual, expected, label = "value") =>
     assert.ok(Math.abs(actual - expected) < 0.001, `${label}: ${actual} is not ${expected}`);
@@ -57,8 +54,7 @@ const facing = (foe, caster = mage()) => ({ combatants: [caster, fighter(), foe]
 const duel = (hero, usual) => ({ combatants: [hero, ogre()], order: ["fighter", "ogre"], heroId: "fighter", usual });
 
 describe("what lasts only part of the three turns", () => {
-    //Athletics +40 always holds the ogre, so it is off-guard for the grappler's first two turns only.
-    //At AC 16 rather than 18 a Strike averages 5.95 not 4.675 at -5, and 10.2 not 8.5 at no penalty
+    //Off-guard lasts two turns: at AC 16, not 18, a Strike averages 5.95 not 4.675 at -5, and 10.2 not 8.5 at no penalty
     test("promise 2: a grapple ends with the grappler's next turn", () => {
         const wrestler = withStats(fighter(), { skills: { athletics: 40 } });
         const { options: [grapple] } = compare(act("Grapple"), act("Grapple"), duel(wrestler, { fighter: strikes(1) }));
@@ -87,7 +83,6 @@ describe("nothing to work with", () => {
         near(scare.total, 0);
         near(scare.prevented, 0);
         near(blast.total, 18.5);
-        //No attack gains anything, so no number of them would draw level
         assert.equal(catchUp, null);
     });
 
@@ -167,7 +162,7 @@ describe("lost actions", () => {
 });
 
 describe("Trip", () => {
-    //+20 against Reflex DC 16 is 75 / 20 / 5 / 0, so the wrestler never falls over
+    //+20 against Reflex DC 16 is 75 / 20 / 5 / 0
     const wrestler = withStats(fighter(), { skills: { athletics: 20 } });
 
     test("promises 4 and 8: it helps this turn's Strikes, and the ogre stands before the next", () => {

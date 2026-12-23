@@ -1,22 +1,13 @@
-/*
-    Three turns of everyone repeating what they usually do, with exact averages in place of dice.
-
-    A usual attack adds its average damage and never leaves a condition, so there is only ever one line
-    to follow however many attacks are made. Conditions already there step down and run out on the
-    engine's own rules, and nobody dies.
-*/
-
 import {
     endTurn, expiryOf, regainActions, spendActions, syncOffGuard, takeObviousAction, tickRoundDurations,
 } from "../encounter/turn.ts";
 import { actionsLeft, isOutOfFight } from "../encounter/legality.ts";
-import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.ts";
+import { applyDamageModifiers } from "../resolveActionHelper/damageModifiers.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { chanceToPass, type ActionOutcome, type ChosenAction, type FindOutcome } from "./outcomes.ts";
 import type { Combatant } from "../../types/combatant.ts";
 import type { AppliedCondition, Side } from "../../types/condition.ts";
 
-//What a creature repeats every turn
 export interface UsualAttack extends ChosenAction {
     times: number;
     targetId: string;
@@ -33,7 +24,6 @@ interface Turn {
     actorId: string;
 }
 
-//One way a turn could have gone so far, by the riders it has spent
 interface Way {
     chance: number;
     spent: string[];
@@ -53,7 +43,7 @@ export const TURNS = 3;
 
 const RECOVERY_DC = 15;
 
-//Recovery is averaged here, so the roll the engine makes must never end the condition itself
+//burn averages recovery itself, so the engine's own recovery roll must never succeed
 const NEVER_RECOVERS = { for: () => ({ d20: () => 1 }) };
 
 const byId = (combatants: Combatant[], id: string) => combatants.find(c => c.id === id) ?? null;
@@ -62,7 +52,6 @@ const keepEffects = (char: Combatant, keep: (e: AppliedCondition) => boolean) =>
 
 export const cannotAttack = (char: Combatant) => (char.effects ?? []).some(e => effectModules[e.slug]?.cannotAttack);
 
-//A condition counted in rounds loses one as its caster's turn comes round again
 function tickOwnRounds(char: Combatant, isOwner: (id: string | undefined) => boolean) {
     const mine = (e: AppliedCondition) => e.duration?.type === "rounds" && isOwner(e.source?.appliedBy?.id);
     return syncOffGuard({
@@ -87,12 +76,11 @@ export function beginTurn(
     });
     return change(running, actorId, c => {
         const ready = { ...regainActions(c), mapAttacks: 0, spentRiders: [] };
-        //What the hero does on their first turn is the question being asked, so nothing is spent for them
+        //The hero's first turn is the choice being compared, so none of it is spent standing up
         return turn === 1 && actorId === order[0] ? ready : standUp(ready);
     });
 }
 
-//Conditions and off-guards bought for one Strike go with it, hit or miss
 export function consume(combatants: Combatant[], actorId: string, outcome: ActionOutcome, held: string[]): Combatant[] {
     const { combatants: seen } = takeObviousAction({ combatants, actorId, instanceIds: held });
     const actorDone = change(seen, actorId, c => ({
@@ -108,10 +96,6 @@ export function consume(combatants: Combatant[], actorId: string, outcome: Actio
 export const obviousInstances = (char: Combatant): string[] =>
     (char.effects ?? []).flatMap(e => (e.endsOnObviousAction && e.source?.instanceId ? [e.source.instanceId] : []));
 
-/*
-    A once-per-turn rider is spent by the Strike that lands, so whether the next one still has it is a
-    chance. Each entry is one way the turn could have gone so far, by what has been spent.
-*/
 function splitBySpent(ways: Way[], outcomeFor: (spent: string[]) => ActionOutcome | null) {
     const next = new Map<string, Way>();
     let damage = 0;
@@ -169,11 +153,6 @@ export function finishTurn({ combatants, actorId, round, ledger }: Turn & { roun
     return endTurn({ combatants: expired, round, actorId, rng: NEVER_RECOVERS }).combatants;
 }
 
-/*
-    Plays on from the hero's first turn, whose option has already been applied to `combatants`. `order`
-    starts at the hero; `lastOfRound` is whoever acts before the round turns over. Returns every bit of
-    damage as { kind, on, amount }, with who dealt it when it was an attack.
-*/
 export function play({ combatants, order, lastOfRound, round, usual, outcomes, heroActs = true }: Timeline): LedgerEntry[] {
     const ledger: LedgerEntry[] = [];
     const down = new Set(combatants.filter(isOutOfFight).map(c => c.id));

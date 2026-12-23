@@ -1,8 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Magus action: enter the Arcane Cascade stance, applying the `arcane-cascade` effect (extra melee
-//Strike damage, of the type named by the magus's cascadeDamageType config). Remove the stance effect
-//when you leave it.
 export default {
     name: "Arcane Cascade",
     type: "automatic",

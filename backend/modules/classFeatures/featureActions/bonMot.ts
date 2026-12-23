@@ -1,7 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Wit swashbuckler bravado action (also a Diplomacy skill feat): a quip vs the target's Will DC.
-//Bravado payoff is panache on a success.
 export default {
     name: "Bon Mot",
     type: "roll",
@@ -9,7 +7,6 @@ export default {
     actionCost: 1,
     traits: [{ name: "auditory" }, { name: "concentrate" }, { name: "emotion" }, { name: "linguistic" }, { name: "mental" }],
     check: { actorStat: "diplomacy", targetStat: "will", reverseOutcome: false },
-    //The penalty is the condition's value, so the two degrees differ only in size
     outcomes: {
         criticalSuccess: { text: "The target takes -3 status to Perception and Will saves.", effects: [
             { type: "addCondition", condition: "bon-mot", adjustBy: 3, target: "targetCharacters", duration: { type: "rounds", remaining: 10 } },

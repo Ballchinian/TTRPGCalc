@@ -4,14 +4,8 @@ import { compareWorth } from "../../../modules/worth/worth.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
-/*
-    Every expected number is worked by hand from the Pathfinder rules. Spells here deal flat damage, so
-    halving and resistance never meet a fraction or a die too low to matter.
-
-    Longsword on the ogre at AC 18, 17, 16, 15: 8.5, 9.35, 10.2, 11.05 with no penalty,
-    4.675, 5.1, 5.95, 6.8 at -5, and 2.55, 2.975, 3.4 at -10 for the first three.
-    Longsword from the ogre (1d8+5) on the fighter's AC 20: 7.6, and 6.65, 5.7, 5.225 at frightened 1, 2, 3.
-*/
+//Longsword on the ogre at AC 18, 17, 16, 15: 8.5, 9.35, 10.2, 11.05; at -5: 4.675, 5.1, 5.95, 6.8; at -10: 2.55, 2.975, 3.4
+//Longsword from the ogre (1d8+5) on the fighter's AC 20: 7.6, and 6.65, 5.7, 5.225 at frightened 1, 2, 3
 
 const near = (actual, expected, label = "value") =>
     assert.ok(Math.abs(actual - expected) < 0.001, `${label}: ${actual} is not ${expected}`);
@@ -84,7 +78,7 @@ describe("Fear against an area spell", () => {
 
     test("promise 15: the gain is shared over every attack some degree helped", () => {
         const [scare] = fearOrBurst().options;
-        //Only a critical failure reaches the third turn, and it still counts
+        //Only a critical failure reaches the third turn
         assert.equal(scare.attacksHelped, 3);
         near(scare.gainPerAttack, 0.595);
     });
@@ -196,7 +190,6 @@ describe("several enemies", () => {
     test("promise 9: damage past an enemy's current HP can change the winner", () => {
         const weak = (char) => ({ ...char, stats: { ...char.stats, currentHealth: 10 } });
         const combatants = [mage(), fighter(), weak(ogre()), weak(second)];
-        //18.5 on one enemy, against 5.55 on each of two
         const { options: [bolt, blast], winner, winnerWithinHealth } =
             compare(cast("Bolt"), cast("Burst 6", ["ogre", "ogre2"]), { ...crowd, combatants });
         near(bolt.total, 18.5);

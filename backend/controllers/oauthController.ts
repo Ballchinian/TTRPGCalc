@@ -11,7 +11,6 @@ type Body = Record<string, unknown>;
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 const refuse = (res: Response, status: number, message: string) => res.status(status).json({ success: false, message });
 
-//The same email is the same account, whichever way it was first made
 async function findOrLinkUser(providerField: ProviderField, profile: OAuthProfile) {
     const email = normaliseEmail(profile.email);
     const link = { [providerField]: profile.providerId };
@@ -24,7 +23,6 @@ async function findOrLinkUser(providerField: ProviderField, profile: OAuthProfil
     return user;
 }
 
-//Takes the ID token of Google's own button, or the access token of a custom one
 export const googleLogin: RequestHandler<unknown, unknown, Body> = async (req, res) => {
     try {
         const credential = textOf(req.body.credential);
@@ -65,7 +63,7 @@ export const facebookLogin: RequestHandler<unknown, unknown, Body> = async (req,
         } catch {
             return refuse(res, 401, "Invalid Facebook token");
         }
-        //Facebook leaves the email out unless it was granted, and without one no account can be matched safely
+        //Facebook leaves the email out unless the user granted it
         if (!profile.email) return refuse(res, 401, "Facebook didn't share an email. Please use another sign-in method.");
         return await answerSignedIn(req, res, await findOrLinkUser("facebookId", profile));
     } catch (err) {

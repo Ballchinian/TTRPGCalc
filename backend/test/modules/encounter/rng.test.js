@@ -31,11 +31,6 @@ test("roundStreams: asking for the same stream twice continues it rather than re
 });
 
 test("roundStreams: a purpose spending extra draws leaves the other purposes aligned", () => {
-    /*
-        One fight rolls a skill check before its attacks and the other does
-        not; addressed by purpose, the attacks line up anyway. A single sequence would have shifted
-        every attack in the fight that Demoralized.
-    */
     const withSkill = roundStreams(7, 0, 1);
     withSkill.for("striker", PURPOSES.SKILL).d20();
     const withoutSkill = roundStreams(7, 0, 1);
@@ -49,7 +44,6 @@ test("roundStreams: a purpose spending extra draws leaves the other purposes ali
 test("roundStreams: a divergence cannot reach into the next round", () => {
     const diverged = roundStreams(7, 0, 1);
     draws(diverged.for("striker", PURPOSES.ATTACK), 5);
-    //Round 2 is a fresh address, so what round 1 spent is irrelevant to it
     assert.deepEqual(
         draws(roundStreams(7, 0, 2).for("striker", PURPOSES.ATTACK), 3),
         draws(roundStreams(7, 0, 2).for("striker", PURPOSES.ATTACK), 3),

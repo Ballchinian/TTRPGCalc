@@ -1,29 +1,19 @@
-/*
-    Casting a spell above the rank it is written at. PF2e writes this two ways, "Heightened (+1)" for
-    a step every rank and "Heightened (2nd)" style entries for a step every other rank, which the
-    action's heightening.interval covers. The extra dice go onto the spell's own first damage effect
-    rather than arriving as a second one, so a heightened persistent burn stays one condition and the
-    log still reads as a single damage line.
-*/
-
 import { mapOutcomes } from "../../utility/mapOutcomes.ts";
 import type { Dice, DicePool } from "../../utility/diceUtils.ts";
 import type { ActionEffect, ActionModule, AmountEffect } from "../../types/action.ts";
 
 type Ranked = Pick<ActionModule, "rank" | "heightening"> | null | undefined;
 
-//Highest rank a spell can be cast at
 export const MAX_RANK = 10;
 
-//Rank a spell is written at. A cantrip is written at rank 1 and heightens from there, so 0 reads as 1.
+//PF2e: a cantrip, stored as rank 0, heightens from rank 1
 export const baseRank = (module: Ranked): number => (module?.rank === 0 ? 1 : (module?.rank ?? 1));
 
 export const isCantrip = (module: Ranked): boolean => module?.rank === 0;
 
-//Cantrips are always cast at half the caster's level rounded up, never at a rank the player picks
+//PF2e: a cantrip is cast at half the caster's level, rounded up
 export const cantripRank = (level = 1): number => Math.max(1, Math.min(MAX_RANK, Math.ceil(level / 2)));
 
-//The rank this cast actually happens at: the caster's choice for a spell, level-derived for a cantrip
 export function resolveCastRank(module: Ranked, requestedRank: number | null | undefined, casterLevel: number | undefined): number {
     const base = baseRank(module);
     if (isCantrip(module)) return cantripRank(casterLevel);
@@ -31,7 +21,6 @@ export function resolveCastRank(module: Ranked, requestedRank: number | null | u
     return Math.max(base, Math.min(MAX_RANK, Math.trunc(requestedRank)));
 }
 
-//How many heightening steps separate the cast rank from the rank the spell is written at
 export function heighteningSteps(module: Ranked, castRank: number): number {
     const base = baseRank(module);
     const interval = module?.heightening?.interval ?? 1;
@@ -39,11 +28,6 @@ export function heighteningSteps(module: Ranked, castRank: number): number {
     return Math.max(0, Math.floor((castRank - base) / interval));
 }
 
-/*
-    Folds the extra dice into a stored number. Same die size grows the count, a new size takes the
-    bonusDice slot, and a third size has nowhere left to go, so it is handed back as overflow for the
-    caller to add as its own effect.
-*/
 function boostNumber(
     number: Dice | undefined, extraDice: DicePool | null, extraFlat: number,
 ): { number: Dice; overflow: DicePool | null } {
@@ -65,8 +49,6 @@ function boostNumber(
     return { number: next, overflow: extraDice };
 }
 
-//The effect a heightened spell grows: its own first damage, or its first healing when it deals none.
-//Crit spec and class riders are somebody else's dice and are skipped.
 function indexToGrow(effects: ActionEffect[]): number {
     const own = (e: AmountEffect) => !e._critSpec && !e._classRider;
     const damage = effects.findIndex(e => e.type === "damage" && own(e));
@@ -74,8 +56,6 @@ function indexToGrow(effects: ActionEffect[]): number {
     return effects.findIndex(e => e.type === "healing" && own(e));
 }
 
-//Returns the module with every outcome heightened by `steps`, or the module untouched when it is not
-//a spell, has no heightening entry, or is being cast at the rank it is written at.
 export function withHeightening<Action extends ActionModule>(module: Action, steps: number): Action {
     const heightening = module?.heightening;
     if (module?.category !== "spell" || !heightening || steps <= 0) return module;
@@ -94,7 +74,6 @@ export function withHeightening<Action extends ActionModule>(module: Action, ste
         const { number, overflow } = boostNumber(target.number, extraDice, extraFlat);
         const patched = effects.map((e, i) => i === index ? { ...target, number } : e);
         if (!overflow) return patched;
-        //A third die size does not fit the stored shape, so it rides along as its own effect
         return [...patched, { ...target, _heightened: true, number: { numRolled: overflow.numRolled, diceRolled: overflow.diceRolled, modifier: 0 } }];
     };
 

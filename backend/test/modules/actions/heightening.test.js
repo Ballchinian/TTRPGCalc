@@ -2,13 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withHeightening, heighteningSteps, resolveCastRank, cantripRank, baseRank } from "../../../modules/actions/heightening.ts";
 
-/*
-    Comparing a spell at two ranks is one of the questions this app exists to answer, so the step
-    count and where the extra dice land are both load-bearing. Getting the step count wrong scales
-    every number in the comparison; landing the dice on the wrong effect moves damage between the
-    spell and whatever rider happens to be attached to it.
-*/
-
 const spell = (overrides = {}) => ({
     name: "Test Spell",
     category: "spell",
@@ -36,7 +29,7 @@ test("resolveCastRank: a spell cannot be cast below its own rank, nor above 10th
 });
 
 test("resolveCastRank: a cantrip ignores the request and follows the caster's level", () => {
-    //Half the caster's level rounded up, which is the whole of PF2e's cantrip scaling
+    //PF2e: a cantrip's rank is half the caster's level, rounded up
     assert.equal(resolveCastRank(spell({ rank: 0 }), 9, 7), 4);
     assert.equal(resolveCastRank(spell({ rank: 0 }), 1, 20), 10);
     assert.equal(cantripRank(1), 1);
@@ -71,7 +64,6 @@ test("withHeightening: extra dice of the spell's own size grow its damage in eve
     assert.equal(firstDamage(out, "failure").number.numRolled, 8, "4d6 plus two steps of 2d6");
     assert.equal(firstDamage(out, "criticalFailure").number.numRolled, 8);
     assert.equal(firstDamage(out, "success").number.numRolled, 8);
-    //Multipliers are the spell's own and must survive untouched
     assert.equal(firstDamage(out, "success").multiplier, 0.5);
 });
 

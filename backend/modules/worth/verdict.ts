@@ -1,4 +1,3 @@
-//What a comparison reads off each option it weighs
 export interface Scored {
     total: number;
     totalWithinHealth: number;
@@ -22,10 +21,9 @@ export interface Verdict {
     catchUp: CatchUp | null;
 }
 
-//Closer than this and the two are called level
 const LEVEL_WITHIN = 0.05;
 
-//Keeps a whole number from being pushed to the next one by the last bits of a float
+//Floating point error would otherwise round a whole number up to the next one
 const ROUNDING_SLACK = 1e-9;
 
 function winnerBy(first: Scored, second: Scored, field: "total" | "totalWithinHealth"): 0 | 1 | null {
@@ -35,10 +33,6 @@ function winnerBy(first: Scored, second: Scored, field: "total" | "totalWithinHe
     return a > b ? 0 : 1;
 }
 
-/*
-    What the losing option would need to draw level, as a count the player can hold against their own
-    party: more attacks on the enemy it weakened, or more enemies under its area.
-*/
 function catchUpFor(loser: Scored, winner: Scored): CatchUp | null {
     const count = (by: CatchUp["by"], has: number, each: number): CatchUp => ({
         by, has, needed: has + Math.max(1, Math.ceil((winner.total - loser.total) / each - ROUNDING_SLACK)),

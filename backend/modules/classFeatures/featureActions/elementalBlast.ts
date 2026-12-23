@@ -7,12 +7,10 @@ export default {
     actionCost: 1,
     traits: [{ name: "kineticist" }, { name: "attack" }, { name: "concentrate" }],
     check: {
-        //Rolled as a spell attack, which the sheet stores as the spell DC minus 10
         actorStat: "spellAttack",
         targetStat: "ac",
         reverseOutcome: false,
     },
-    //$blastDice and $blastElement are resolved from the actor's classOption.config by hydrateFeatureAction
     outcomes: {
         criticalSuccess: {
             text: "Double damage.",

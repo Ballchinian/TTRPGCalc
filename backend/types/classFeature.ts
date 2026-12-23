@@ -3,7 +3,6 @@ import type { Duration } from "./condition.ts";
 import type { Outcome } from "../data/outcomeDefs.ts";
 import type { WeaponGroup } from "../data/weaponGroups.ts";
 
-//The class a character was given, with the numbers and words its features need
 export interface ClassOption {
     feature?: string;
     style?: string;
@@ -23,7 +22,6 @@ export type RiderDamage =
     | { kind: "flat"; value: number }
     | { kind: "dice"; numRolled: number; diceRolled: number };
 
-//Which config field holds the amount, and how to read it
 interface RiderDamageField {
     from: string;
     kind: RiderDamage["kind"];

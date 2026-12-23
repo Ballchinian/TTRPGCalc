@@ -1,25 +1,16 @@
-/*
-    From the action someone picked to the payload the resolver takes. The live simulator
-    and the worth comparison both build it here, so neither can resolve a different action.
-
-    The order of a Strike's steps matters: the versatile damage type is chosen before the rider so a
-    precision rider inherits it, augments come after the rider, and grants come last.
-*/
-
 import { getCritSpecEffect } from "../../data/critSpecDefs.ts";
 import {
     injectGrants, injectStrikeRider, injectStrikeAugments, hydrateFeatureAction,
 } from "../classFeatures/classFeatureResolution.ts";
 import { applyVersatileDamageType } from "../actions/versatileDamage.ts";
 import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.ts";
-import { MAX_RANGE_INCREMENTS } from "../resolveActionHelper/formatAction.ts";
+import { MAX_RANGE_INCREMENTS } from "../resolveActionHelper/targetRolls.ts";
 import { actorHasFeatureAction } from "../../data/classFeatures.ts";
 import type { ActionModule, PreparedAction } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
 import type { ResolvableAction } from "../../types/resolution.ts";
 import type { CatalogAction } from "./catalog.ts";
 
-//What the player was asked about this one use of the action
 export interface Answers {
     critSpecGroup?: string | null;
     strikeRider?: string | null;
@@ -51,6 +42,7 @@ function withCritSpec(module: ActionModule, group: string | null | undefined): A
     };
 }
 
+//The order matters: a precision rider takes the versatile damage type, and augments stack on the rider
 function prepareStrike(
     { module, actor, targets, answers }: { module: ActionModule; actor: Combatant; targets: Combatant[]; answers: Answers },
 ): PreparedAction {
@@ -86,6 +78,6 @@ export function prepareAction({ action, answers, module, actor, targets }: Prepa
         return { actionData: injectGrants(module, module.name, actor), actionType: type, castRank: wholeNumber(given.castRank) };
     }
     const granted = injectGrants(module, name, actor);
-    //Unchanged means the resolver can address it by name, which is what actionModules expects
+    //The resolver looks an unchanged action up by name
     return { actionData: granted === module ? name : granted, actionType: "global_action" };
 }

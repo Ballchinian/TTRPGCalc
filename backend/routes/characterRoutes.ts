@@ -7,14 +7,12 @@ const router = express.Router();
 
 router.post("/upload", (req, res, next) => {
     parser.single("image")(req, res, async (err) => {
-        //Return 400 for multer errors (file type, file size) instead of propagating to global handler
         if (err instanceof multer.MulterError || err?.message?.startsWith("Invalid file type")) {
             return res.status(400).json({ error: err.message });
         }
         if (err) return next(err);
         if (!req.file) return res.status(400).json({ error: "No file uploaded" });
         try {
-            //memoryStorage leaves the file on req.file.buffer
             const url = await uploadToCloudinary(req.file.buffer);
             res.json({ url });
         } catch (uploadErr) {

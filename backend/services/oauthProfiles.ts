@@ -1,7 +1,6 @@
 import "../config/env.ts";
 import { OAuth2Client } from "google-auth-library";
 
-//What a provider vouches for about the person signing in
 export interface OAuthProfile {
     providerId: string;
     email?: string;
@@ -29,7 +28,7 @@ export async function googleProfileFromIdToken(idToken: string): Promise<OAuthPr
 }
 
 export async function googleProfileFromAccessToken(accessToken: string): Promise<OAuthProfile> {
-    //The audience check is what stops a token issued to another app being used here
+    //Google also accepts tokens issued to other apps, so the audience has to be checked
     const tokenInfoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
     if (!tokenInfoRes.ok) throw new Error("tokeninfo rejected the access token");
     const tokenInfo = await tokenInfoRes.json() as { aud?: string };
@@ -41,7 +40,7 @@ export async function googleProfileFromAccessToken(accessToken: string): Promise
 }
 
 export async function facebookProfile(accessToken: string): Promise<OAuthProfile> {
-    //debug_token is what proves the token is valid and was issued to this app
+    //The /me call also accepts tokens issued to other apps, so debug_token has to confirm the app it is for
     const appToken = `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`;
     const debugRes = await fetch(`https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appToken)}`);
     const debug = await debugRes.json() as { data?: { is_valid?: boolean; app_id?: string | number } } | null;

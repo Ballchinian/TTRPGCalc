@@ -1,10 +1,3 @@
-/*
-    Resolving an action's name to the thing that resolves it.
-
-    The catalog is built from weapons and spells the caller already holds, so nothing here reads the
-    database.
-*/
-
 import { actionModules } from "../actions/actionModules/actionModules.ts";
 import { featureActions } from "../classFeatures/featureActions/featureActions.ts";
 import type { ActionModule, FeatureAction } from "../../types/action.ts";
@@ -12,11 +5,7 @@ import type { ActionModule, FeatureAction } from "../../types/action.ts";
 export type CatalogAction = ActionModule | FeatureAction;
 export type Catalog = ReturnType<typeof makeCatalog>;
 
-/*
-    A feature action is tagged `_feature` so whoever fires it knows to check the class grants it; a
-    global action is open to anyone and carries no tag. Own keys only, because the name can come from a
-    client and "constructor" is on every object.
-*/
+//Own keys only: the name can come from a client, and every object has a "constructor"
 export function globalAction(name: string): CatalogAction | null {
     if (Object.hasOwn(actionModules, name)) return actionModules[name] ?? null;
     const granted = Object.hasOwn(featureActions, name) ? featureActions[name] : null;
@@ -33,7 +22,6 @@ export function makeCatalog({ weapons = [], spells = [] }: { weapons?: ActionMod
         weapons: [...byName.weapon.values()],
         spells: [...byName.spell.values()],
 
-        //The module with this name, or null
         lookup(name: string, type: string): CatalogAction | null {
             return type === "weapon" || type === "spell" ? (byName[type].get(name) ?? null) : globalAction(name);
         },

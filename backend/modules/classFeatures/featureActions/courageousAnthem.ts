@@ -1,8 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Bard composition cantrip: inspire your allies. Applies inspired-courage (+1 status to attack rolls
-//and +1 status Strike damage) to the selected friendly targets. Target your allies - including
-//yourself - to buff them.
 export default {
     name: "Courageous Anthem",
     type: "automatic",

@@ -1,11 +1,3 @@
-/*
-    Which of two actions is worth more average damage over the next three turns, everything else equal.
-
-    Each degree of success is played out on its own and weighted by its chance. Targets are taken one at
-    a time and added up, which loses nothing: nobody dies and each attack only reads its own target's
-    conditions, so what happens to one enemy never changes what is dealt to another.
-*/
-
 import { applyEffectsToChar, commitResolved, manageOffGuard, type ActionContext } from "../encounter/commit.ts";
 import { actionsLeft } from "../encounter/legality.ts";
 import { spendActions } from "../encounter/turn.ts";
@@ -39,7 +31,6 @@ export interface Comparison extends Omit<Setup, "round" | "foesOffGuard"> {
     catalog: Catalog;
 }
 
-//One way the option can go, and the board it leaves
 interface Branch {
     targetId: string | null;
     degree: Degree["degree"];
@@ -56,7 +47,6 @@ interface PlayedBranch extends Branch {
     prevented: number;
 }
 
-//What both options are judged against
 interface Bench {
     begun: Combatant[];
     hero: Combatant;
@@ -82,7 +72,6 @@ const dealtTo = (ledger: LedgerEntry[], ids: Set<string | null>) => ledger
     .filter(entry => ids.has(entry.on))
     .reduce((total, entry) => total + entry.amount, 0);
 
-//Conditions still up when their action gives no end to them, which the reader has to be told about
 const heldThroughout = (conditions: ConditionEffect[]) => conditions
     .filter(c => c.type === "addCondition" && c.duration?.type === "manual" && c.condition.toLowerCase() !== "prone")
     .map(c => c.condition.toLowerCase());
@@ -102,7 +91,6 @@ function setUpBoard({ combatants, order, heroId, round, foesOffGuard }: Setup) {
     };
 }
 
-//The board once the option has been spent but before anything it does has landed
 function spendOption(begun: Combatant[], hero: Combatant, outcome: ActionOutcome): Combatant[] {
     const spent = spendActions({ combatants: begun, actorId: hero.id, cost: outcome.cost }).combatants;
     return consume(spent, hero.id, outcome, obviousInstances(hero));
@@ -117,7 +105,6 @@ function landDegree(blank: Combatant[], hero: Combatant, targetId: string, degre
     return swap(withTarget, { ...actor, spentRiders: [...new Set([...(actor.spentRiders ?? []), ...degree.spends])] });
 }
 
-//A result that was never rolled for lands on everyone at once
 function landAutomatic(
     blank: Combatant[], hero: Combatant, applied: NonNullable<ActionOutcome["applied"]>, context: ActionContext,
 ): Combatant[] {
@@ -129,11 +116,7 @@ function landAutomatic(
     }, swap(blank, actor));
 }
 
-/*
-    Every way the option can go, each with its chance and the board it leaves. An automatic option's
-    damage is split per target, but its conditions belong to the option as a whole, so they are one
-    branch with no target.
-*/
+//Targets are played one at a time: nobody dies and attacks only read their own target, so the sum loses nothing
 function branchesOf({ blank, hero, outcome, context }: {
     blank: Combatant[]; hero: Combatant; outcome: ActionOutcome; context: ActionContext;
 }): Branch[] {
@@ -163,7 +146,6 @@ function degreeSummary(branches: PlayedBranch[], targetCount: number) {
         ({ degree, chance: chance / targetCount, worth: weighted / chance }));
 }
 
-//How many of the party's attacks some result makes better, and by how much on average
 function helpedAttacks(branches: PlayedBranch[], blankLedger: LedgerEntry[]) {
     const plain = new Map(blankLedger.filter(e => e.kind === "attack").map(e => [e.key, e.amount]));
     const gains = new Map<string, number>();
@@ -182,7 +164,6 @@ function helpedAttacks(branches: PlayedBranch[], blankLedger: LedgerEntry[]) {
 
 const healthOf = (char: Combatant) => (char.stats.currentHealth ?? 0) + (char.stats.tempHP ?? 0);
 
-//The same damage with each enemy counted only as far as the hit points it has left
 function withinHealth({ foes, idleLedger, blankLedger, branches }: {
     foes: Combatant[]; idleLedger: LedgerEntry[]; blankLedger: LedgerEntry[]; branches: PlayedBranch[];
 }) {
@@ -214,7 +195,6 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     const branches = branchesOf({ blank, hero, outcome, context }).map(branch => {
         const ledger = branch.world === blank ? blankLedger : playOn(branch.world);
         const damage = foeIds.has(branch.targetId) ? branch.damage : 0;
-        //An area over the party's own side costs them what it deals
         const selfInflicted = heroIds.has(branch.targetId) ? branch.damage : 0;
         const setUp = dealtTo(ledger, foeIds) - blankDealt;
         const prevented = blankTaken - dealtTo(ledger, heroIds) - selfInflicted;
@@ -234,7 +214,6 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
         direct, leftover, setUp,
         total: direct + leftover + setUp,
         prevented: average(b => b.prevented) + dealtTo(idleLedger, heroIds) - blankTaken,
-        //An action with no roll has nothing to break down by degree
         degrees: outcome.applied ? [] : degreeSummary(branches, targets.length),
         ...helpedAttacks(branches, blankLedger),
         ...withinHealth({ foes, idleLedger, blankLedger, branches }),
@@ -242,11 +221,6 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     };
 }
 
-/*
-    options: two of { type, name, castRank, targetIds }. usual: what each creature repeats every turn, as
-    { [id]: { type, name, times, targetId } }. bonuses: { [sourceID]: { offensive, defensive } }.
-    An option that names nothing this hero can use comes back null, and there is then nothing to compare.
-*/
 export function compareWorth({
     combatants, order, heroId, round = 1, options, usual = {}, bonuses = {}, catalog, foesOffGuard = false,
 }: Comparison) {

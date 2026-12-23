@@ -1,8 +1,5 @@
 import type { ActionTemplate } from "../../../types/action.ts";
 
-//Investigator action: devise a stratagem so your next Strike gains Strategic Strike precision damage
-//(the `devised` effect, whose value = the number of d6), may roll INT Hit in place of its usual
-//attack stat, and uses the d20 preRollAttack rolls here. That Strike spends the whole effect.
 export default {
     name: "Devise a Stratagem",
     type: "automatic",

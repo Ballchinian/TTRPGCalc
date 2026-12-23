@@ -1,12 +1,5 @@
 import { formatAction } from "../../../../modules/resolveActionHelper/formatAction.ts";
 
-/*
-    formatAction turns a stored action plus two combatants into the numbers a roll is actually made
-    with: which DC is being rolled against, what goes on the roll, and which effects belong to the
-    outcome. Everything downstream attributes damage against these figures, so a wrong DC here is a
-    wrong answer everywhere.
-*/
-
 export const actor = (overrides = {}) => ({
     id: "a1",
     name: "Valeros",
@@ -45,7 +38,6 @@ export const damageEffect = (numRolled = 1, diceRolled = 8, multiplier = 1) => (
     multiplier,
 });
 
-//A melee weapon Strike: attack trait, rolled against AC
 export const weapon = (overrides = {}) => ({
     name: "Longsword",
     type: "roll",
@@ -62,7 +54,6 @@ export const weapon = (overrides = {}) => ({
     ...overrides,
 });
 
-//A save spell: the target rolls, the actor's spell DC is the number to beat
 export const saveSpell = (overrides = {}) => ({
     name: "Fireball",
     type: "roll",

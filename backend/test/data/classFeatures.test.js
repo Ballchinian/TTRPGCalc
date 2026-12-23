@@ -6,13 +6,6 @@ import { actionModules } from "../../modules/actions/actionModules/actionModules
 import { effectModules } from "../../modules/effects/effectModules/effectModules.ts";
 import { hydrateFeatureAction, injectStrikeRider } from "../../modules/classFeatures/classFeatureResolution.ts";
 
-/*
-    The registry is the claim that every class is supported at its simplest. A class listed here whose
-    action or condition does not exist is worse than one left out: it shows up in the picker, is chosen,
-    and then does nothing at all.
-*/
-
-//Every PF2e core class the app claims an entry for
 const CLASSES = [
     "alchemist", "barbarian", "bard", "champion", "cleric", "druid", "fighter", "gunslinger",
     "investigator", "inventor", "kineticist", "magus", "monk", "oracle", "psychic", "ranger",
@@ -41,7 +34,6 @@ test("CLASS_FEATURES: every granted action exists as a module", () => {
 });
 
 test("CLASS_FEATURES: every bravado action exists, as a feature action or a global one", () => {
-    //A style listing an action nothing registers offers a panache route the resolver rejects as unknown
     for (const [id, feature] of Object.entries(CLASS_FEATURES)) {
         const styleNames = Object.values(feature.styles ?? {}).flatMap(st => st.bravadoActions ?? []);
         for (const name of [...(feature.bravadoActions ?? []), ...styleNames]) {
@@ -132,7 +124,6 @@ test("injectStrikeRider: a rider with no condition is open on any swing of the t
 
     const first = injectStrikeRider(greatsword, opening, { optionId: "powerAttack" });
     assert.equal(first.outcomes.success.effects.length, 2, "the extra die is appended on the opening swing");
-    //Strike then Vicious Swing is a legal three-action turn, so the rider survives a spent attack
     const second = injectStrikeRider(greatsword, later, { optionId: "powerAttack" });
     assert.equal(second.outcomes.success.effects.length, 2, "and on a later one too");
     assert.equal(first.mapCost, 2, "and it charges two attacks against the MAP");

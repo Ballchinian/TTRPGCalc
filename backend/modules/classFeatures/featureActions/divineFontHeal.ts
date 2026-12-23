@@ -6,7 +6,6 @@ export default {
     targetType: "single",
     actionCost: 2,
     traits: [{ name: "cleric" }, { name: "healing" }, { name: "manipulate" }, { name: "concentrate" }],
-    //$fontHealDice is resolved from the actor's classOption.config by hydrateFeatureAction
     effects: [
         { type: "healing", number: "$fontHealDice" },
     ],

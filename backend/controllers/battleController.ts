@@ -31,10 +31,7 @@ type FoundAction =
     | { module: CatalogAction; type: string; name: string }
     | { status: number; message: string };
 
-/*
-    Only the action's name or id is trusted. The action itself is read back from the registry or the
-    database, so a client cannot hand the resolver an action of its own making.
-*/
+//The action is read back from the registry or database, so a client cannot submit one of its own making
 async function findAction({ actionType, actionData }: RequestedAction, playerID: string): Promise<FoundAction> {
     if (actionType === "global_action") {
         const module = typeof actionData === "string" ? globalAction(actionData) : null;
@@ -48,13 +45,11 @@ async function findAction({ actionType, actionData }: RequestedAction, playerID:
     return module ? { module, type: actionType, name: module.name } : { status: 404, message: "Action not found" };
 }
 
-//Hit points move for good, while the bonuses the action was resolved under do not
 function withBaseStats({ _breakdown, ...resolved }: Combatant, base: CombatStats): Combatant {
     const { currentHealth, tempHP } = resolved.stats;
     return { ...resolved, stats: { ...base, currentHealth, tempHP: tempHP ?? base.tempHP } };
 }
 
-//Only stamped on conditions, and held to a range so a bad value cannot be stored
 const safeRound = (round: unknown) =>
     (typeof round === "number" && Number.isFinite(round) ? Math.max(1, Math.min(MAX_ROUND, Math.trunc(round))) : null);
 

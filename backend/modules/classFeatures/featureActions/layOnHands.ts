@@ -6,7 +6,6 @@ export default {
     targetType: "single",
     actionCost: 1,
     traits: [{ name: "champion" }, { name: "focus" }, { name: "healing" }, { name: "manipulate" }],
-    //$layOnHandsHeal is resolved from the actor's classOption.config by hydrateFeatureAction
     effects: [
         { type: "healing", number: "$layOnHandsHeal" },
         { type: "addCondition", condition: "blessed-shield", duration: { type: "rounds", remaining: 1 } },
