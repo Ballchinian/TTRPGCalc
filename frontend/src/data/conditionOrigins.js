@@ -36,8 +36,3 @@ export const NEUTRAL_ORIGINS = [
         detail: "Nobody's turn caused it, but none of the above fits.",
     },
 ];
-
-export const neutralOrigin = (id) => NEUTRAL_ORIGINS.find(o => o.id === id) ?? null;
-
-//What to call a source that credits nobody. Used wherever the recap groups unattributed damage.
-export const UNRECORDED_LABEL = "No recorded source";

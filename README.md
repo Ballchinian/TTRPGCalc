@@ -1,6 +1,6 @@
 # TTRPG Combat Calculator
 
-A web app for building tabletop RPG characters and running fights with them. You make your characters, give them weapons and spells, drop them into two parties, and play out an encounter turn by turn. The server does the actual rules work; the damage, conditions, saves, runes, and class features, so the numbers land the way the book says they should. You get a combat log and a round by round recap of how it all went.
+A web app for building tabletop RPG characters and running fights with them. You make your characters, give them weapons and spells, drop them into two parties, and play out an encounter turn by turn. The server does the actual rules work; the damage, conditions, saves, runes, and class features, so the numbers land the way the book says they should. It also answers the question behind most turns: which of two actions deals more damage on average, such as a Fear that helps everyone else hit or a Fireball that hits now.
 
 ## Features
 
@@ -13,8 +13,9 @@ A web app for building tabletop RPG characters and running fights with them. You
 - Three ways to resolve an action: averaged, rolled, or pick the outcome yourself
 - The PF2e rules that actually matter in a fight: resistance, weakness, immunity, the condition hierarchy, basic saves, persistent damage, off-guard, temporary HP
 - Class features and stances: Rage, Panache and Finishers, Sneak Attack, Hunt Prey, and more
-- Combat log, round by round recap, and a heads-up on conditions about to expire
-- Up to five saved battles per account
+- "Is it worth it?": compares two actions by average damage over three turns, counting the extra damage a debuff sets up
+- Combat log and a heads-up on conditions about to expire
+- Up to 30 saved battles per account
 - Accounts with proper session handling and email password reset
 
 Endpoint docs live in [ENDPOINTS.md](./ENDPOINTS.md).
@@ -135,7 +136,7 @@ On a turn you choose an actor, an action, and the targets, then resolve. Action 
 
 Ending the round ticks every duration, applies persistent damage and its recovery checks, clears spent conditions, and gives everyone their actions back. Lost actions from slowed and stunned get applied here too.
 
-Every action you resolve goes into a round by round recap with the damage, healing, and condition changes. Save a battle (up to five) and you can load it back later.
+Every action you resolve is recorded with its damage, healing, and condition changes. Save a battle and you can load it back later, or line several up and compare them.
 
 ## Tech stack
 
@@ -152,4 +153,4 @@ Every action you resolve goes into a round by round recap with the damage, heali
 5. On each turn, pick an actor, an action, and the targets.
 6. Resolve, and let the engine handle damage, conditions, and class feature effects.
 7. End the round to tick durations and deal persistent damage.
-8. Read the recap, and save the battle if you want to come back to it.
+8. Save the battle if you want to come back to it or compare it with another run.

@@ -16,7 +16,7 @@ export const WITHOUT_ACCOUNT = [
 
 export const WITH_ACCOUNT = [
     "Build characters, weapons and spells, or import them from Pathbuilder 2e and Foundry",
-    "Run encounters turn by turn and read the recap of what each action was worth",
+    "See which of two actions deals more damage on average, and play encounters out turn by turn",
     "Keep up to 30 battles and compare them against each other",
 ];
 

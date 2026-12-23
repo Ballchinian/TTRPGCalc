@@ -72,12 +72,12 @@ function SettingsModal({ show, onHide }) {
                         ))}
 
                         <hr className="border-secondary" />
-                        <p className="text-muted small mb-2">What the recap counts</p>
+                        <p className="text-muted small mb-2">What gets recorded</p>
                         <Switch id="ignore-hp" label="Ignore HP changes" checked={settings.ignoreHP} onChange={set("ignoreHP")}>
-                            On: targets never actually lose HP, but the recap still shows full theoretical damage - good for repeating the same experiment.
+                            On: targets never actually lose HP, but the full damage is still recorded - good for repeating the same experiment.
                         </Switch>
                         <Switch id="cap-overkill" label="Cap overkill damage" checked={settings.capOverkill} onChange={set("capOverkill")}>
-                            On: damage counted against a dying/dead target is capped at its remaining HP, so overkill isn't added to the recap totals.
+                            On: damage counted against a dying/dead target is capped at its remaining HP, so overkill isn't added to the battle's totals.
                         </Switch>
                         <Note indent={5}>
                             Together: with HP changes ignored nothing ever loses health, so the cap measures against

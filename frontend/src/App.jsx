@@ -17,7 +17,6 @@ import CharacterSelection from './components/CharacterSelection/CharacterSelecti
 import CharacterDesign from './components/CharacterDesign/CharacterDesign';
 import BattleCalculator from './components/BattleCalculator/BattleCalculator';
 import BattleManager from './components/BattleSimulator/BattleManager';
-import RecapPage from './components/Recap/RecapPage';
 import WorthItPage from './components/WorthIt/WorthItPage';
 import PlanMode from './components/PlanMode/PlanMode.jsx';
 import SavedBattles from './components/SavedBattles/SavedBattles';
@@ -81,7 +80,6 @@ function App() {
             <Route path="/character-selection/character-design/:characterID" element={wrap(<CharacterDesign />)} />
             <Route path="/battle-calculator" element={wrap(<BattleCalculator />)} />
             <Route path="/battle-calculator/battle-simulator" element={wrap(<BattleManager />)} />
-            <Route path="/battle-calculator/battle-simulator/recap" element={wrap(<RecapPage />)} />
             <Route path="/battle-calculator/battle-simulator/worth-it" element={wrap(<WorthItPage />)} />
             <Route path="/plan-mode" element={wrap(<PlanMode />)} />
             <Route path="/saved-battles" element={wrap(<SavedBattles />)} />

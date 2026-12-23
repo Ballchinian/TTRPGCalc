@@ -3,12 +3,11 @@ import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
 import { NEUTRAL_ORIGINS } from "../../data/conditionOrigins";
-import { TOGGLE_GROUPS, RECAP_PRESETS } from "../../data/recapViews";
 import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleComparison";
 
 /*
     The rules the engine actually applies, said inside the app: the modes, the durations and the way
-    damage is attributed are the three things somebody has to know to read a recap.
+    damage is attributed are the three things somebody has to know to trust a number.
 
     Everything that exists as data is rendered from that data rather than retyped here, so a mode or a
     duration added to the app turns up on this page by itself. Only the parts with no data behind them
@@ -16,12 +15,12 @@ import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleComparison";
 */
 
 const SECTIONS = [
+    { id: "worth", label: "Is it worth it?" },
     { id: "resolution", label: "How an action is resolved" },
     { id: "modes", label: "Resolution modes" },
     { id: "damage", label: "Damage" },
     { id: "conditions", label: "Conditions and durations" },
     { id: "attribution", label: "How damage is attributed" },
-    { id: "recap", label: "Reading the recap" },
     { id: "comparing", label: "Comparing battles" },
 ];
 
@@ -61,6 +60,29 @@ function Guide() {
                 </Card.Body>
             </Card>
 
+            <Section id="worth" title="Is it worth it?">
+                <p className="small">
+                    Compares two actions one hero could take now, such as Fear against Fireball, and says which deals
+                    more damage on average. Nothing is rolled: every result an action can have is counted by how
+                    likely it is.
+                </p>
+                <p className="small mb-1">An action's total is three figures added together:</p>
+                <ul className="small">
+                    <li><strong>Damage it deals itself</strong>, including persistent damage.</li>
+                    <li><strong>Attacks with the actions left over</strong>, when it costs less than the whole turn.</li>
+                    <li><strong>Extra damage it sets up</strong>: what everyone's usual attacks gain while its conditions last.</li>
+                </ul>
+                <p className="small">
+                    Damage your party avoids is shown but never added, because damage not taken and damage dealt are
+                    different things.
+                </p>
+                <p className="small mb-0">
+                    It counts three turns for everyone and assumes each creature repeats its usual turn, which you can
+                    change at the bottom of the page. Nobody drops out of the fight, so the answer also says when an
+                    enemy would run out of hit points first and whether that changes which action wins.
+                </p>
+            </Section>
+
             <Section id="resolution" title="How an action is resolved">
                 <p className="small">
                     The server has the final say. The page never works out what an action does: it sends who is
@@ -77,7 +99,7 @@ function Guide() {
 
             <Section id="modes" title="Resolution modes">
                 <p className="small">
-                    Chosen per battle, in Settings. It decides what a damage number in the recap means, which is
+                    Chosen per battle, in Settings. It decides what a recorded damage number means, which is
                     why a comparison between two battles run under different modes is refused rather than shown.
                 </p>
                 <Table bordered responsive variant="dark" className="mb-0 small">
@@ -153,52 +175,27 @@ function Guide() {
 
             <Section id="attribution" title="How damage is attributed">
                 <p className="small">
-                    This is the part the rest of the app exists for. Every condition records who applied it, in
-                    which round, with which action, and carries a stable id for that one application. Damage is
-                    attributed on the id rather than the condition name, so two casters both applying frightened
-                    stay separate, and one Fear can be followed from the round it landed to the last roll it moved.
+                    Saved battles and their comparison read this. Every condition is recorded with who applied it,
+                    in which round and with which action, and the damage it added or prevented is kept with it. The
+                    comparison adds those up by condition, so two casters' frightened share one line.
                 </p>
-                <p className="small mb-1">Four figures per combatant, none of which overlap:</p>
+                <p className="small mb-1">Four figures for a battle:</p>
                 <ul className="small">
-                    <li><strong>Dealt</strong> is damage their own actions did.</li>
-                    <li><strong>Enabled</strong> is damage other people's rolls gained from conditions this combatant applied. It is taken out of the attacker's own total rather than added on top, so nothing is counted twice.</li>
-                    <li><strong>Prevented</strong> is the same figure with the sign the other way: damage a roll lost because of a condition this combatant applied.</li>
-                    <li><strong>Removed by defences</strong> is resistance, immunity and temporary HP. It belongs to the creature that has it, not to anyone's turn, so it is never credited to a combatant.</li>
+                    <li><strong>Dealt</strong> is damage a combatant's own actions did.</li>
+                    <li><strong>Added by conditions</strong> is what conditions put on attacks, less what they took off. It is already inside the total, so never add the two.</li>
+                    <li><strong>Prevented by debuffs</strong> is the opposite: damage an attack lost because of a condition on the attacker.</li>
+                    <li><strong>Removed by defences</strong> is resistance, immunity and temporary HP. It belongs to the creature that has it, so it is never credited to anyone else.</li>
                 </ul>
                 <p className="small mb-1">
-                    Some conditions cost nobody an action, so crediting a player for them would overstate what that
-                    player did. Those are kept separate, one line per cause:
+                    When you mark a condition by hand you can name who applied it, or pick a cause that cost nobody
+                    an action:
                 </p>
                 <ul className="small">
                     {NEUTRAL_ORIGINS.map(o => <li key={o.id}><strong>{o.label}</strong>: {o.detail}</li>)}
                 </ul>
                 <p className="small mb-0">
-                    Alongside what happened, every roll is also costed under one debuff it did not face: off-guard,
-                    frightened, clumsy, or the target saving one degree better. Each is worked out on its own
-                    against the same roll, so they are alternatives and must never be added together.
-                </p>
-            </Section>
-
-            <Section id="recap" title="Reading the recap">
-                <p className="small">
-                    The recap can be read three ways: by round, by combatant, or as charts of where the damage came
-                    from and what was kept off the board. Rows are switched on with the flags at the top, grouped
-                    by the question each one answers.
-                </p>
-                {TOGGLE_GROUPS.map(group => (
-                    <div key={group.id} className="mb-2">
-                        <div className="fw-semibold small">{group.label}</div>
-                        <div className="text-muted small">{group.hint} {group.toggles.map(t => t.label).join(", ")}.</div>
-                    </div>
-                ))}
-                <p className="small mt-3 mb-1">Or pick a whole reading at once:</p>
-                <ul className="small mb-3">
-                    {RECAP_PRESETS.map(p => <li key={p.id}><strong>{p.label}</strong>: {p.desc}</li>)}
-                </ul>
-                <p className="small mb-0">
-                    Percentages appear in average dice only. A percentage compares a figure against expected
-                    damage, and a rolled or chosen outcome is a single sample with no expectation to be a share of,
-                    so the recap says so in place rather than printing a number nobody can interpret.
+                    The off-guard line is what the attacks would have gained had every target been off-guard. It did
+                    not happen, so it is never part of the damage total.
                 </p>
             </Section>
 

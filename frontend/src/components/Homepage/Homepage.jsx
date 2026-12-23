@@ -9,20 +9,20 @@ import './Homepage.css';
 
 /*
     The questions the app is built to answer, in the order they get asked. They lead the page because
-    anybody can add dice up, and nobody else will say what a Fear cast in round 1 was worth by round 3.
+    anybody can add dice up, and few tools say what a Fear is worth before it is cast.
 */
 const ANSWERS = [
     {
-        question: "What was that debuff worth?",
-        answer: "Every condition remembers who applied it, in which round, with which action. The recap can then say what one particular Fear added to everyone else's attacks, and keep it apart from the frightened somebody else applied a round later.",
+        question: "Is Fear worth it, or should I cast Fireball?",
+        answer: "Pick two actions and see which one deals more damage on average. A debuff is counted by the extra damage your party's attacks deal while it lasts, over three turns, so it can be weighed against a spell that simply hits people.",
     },
     {
         question: "What damage never happened?",
         answer: "Resistance, immunity, temporary HP, and the hits your debuffs made the enemy miss are all counted. A control caster gets measured on what they took off the board, not only on what they put on it.",
     },
     {
-        question: "Would one more debuff have paid for itself?",
-        answer: "Each roll is also costed as if the target had been off-guard, frightened, or clumsy. What the missing debuff would have added is a number rather than a table argument.",
+        question: "What if they make the save?",
+        answer: "Every result is counted by how likely it is, from a critical success to a critical failure. You see the chance of each one and the damage it adds, so an average is never hiding a gamble.",
     },
     {
         question: "Did the change actually help?",
@@ -33,11 +33,11 @@ const ANSWERS = [
 function Homepage() {
     return <div className="homepage">
         <div className="homepageIntro">
-            <h1>Find out what your round actually did</h1>
+            <h1>Find out what your turn is worth</h1>
             <p className="homepageLead">
-                A Pathfinder 2e combat simulator built around one question: when the fight is over, which of
-                you changed the outcome? It resolves the encounter turn by turn under the real rules, then
-                traces every point of damage back to the action, the condition, and the caster that caused it.
+                A Pathfinder 2e damage calculator built around one question: which action deals more damage on
+                average? It weighs a debuff against a damaging spell, and plays whole encounters out turn by turn
+                under the real rules.
             </p>
             <div className="homepageActions">
                 <NavLink to="/example-battle">

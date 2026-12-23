@@ -1,7 +1,6 @@
 import blankPicture from '../images/characterImages/blank character.png';
 import { aggregateTargets } from '../utils/buildRecapEntry';
 import { ACTOR_ORIGIN } from './conditionOrigins';
-import { RECAP_TOGGLE_DEFAULTS } from './recapViews';
 
 /*
     A fight that has already happened, stored in the shape a saved battle is stored in, so the whole
@@ -406,7 +405,6 @@ const snapshot = {
             ignoreHP: false,
             capOverkill: false,
             compactCards: false,
-            recapToggles: { ...RECAP_TOGGLE_DEFAULTS },
         },
         round: 4,
         initiative: {
@@ -438,25 +436,21 @@ export const EXAMPLE_BATTLE_TAGS = ["example", "fear", "level 5"];
 export const exampleSnapshot = () => JSON.parse(JSON.stringify(snapshot));
 
 /*
-    What to look at, in the order the recap makes it visible. Shown beside the example rather than
+    What to look at, in the order it happens. Shown beside the example rather than
     left for the reader to find: the numbers only become interesting once something says which of
     them are the point.
 */
 export const EXAMPLE_HIGHLIGHTS = [
     {
         heading: "One Fear, followed round by round",
-        body: "Lirian's Fear in round 1 added 6 damage to the attacks that followed it and took 4 off the Ogre's own, then ticked itself away before round 3. The recap can say that because the condition records who applied it, in which round, and with which action.",
+        body: "Lirian's Fear in round 1 added 6 damage to the attacks that followed it and took 4 off the Ogre's own, then ticked itself away before round 3. Every condition records who applied it, in which round, and with which action, so its damage can be counted on its own.",
     },
     {
         heading: "The same condition from two casters, kept apart",
-        body: "Brandt's Demoralize applies frightened as well. Attribution keys on the application rather than the condition name, so the Fear and the Demoralize never pool into one number.",
+        body: "Brandt's Demoralize applies frightened as well. Each one is recorded on its own. The table's frightened line adds the two together.",
     },
     {
         heading: "Damage that never reached anyone",
         body: "The Skeleton's resistance absorbed 5, and the party's debuffs cost the foes another 7 they would otherwise have dealt. Both are counted, so a debuff build is measured on what it removed as well as what it added.",
-    },
-    {
-        heading: "What one more debuff would have been worth",
-        body: "Every attack is also costed as though the target had been off-guard, so 'was that worth an action' has a number behind it instead of an opinion.",
     },
 ];

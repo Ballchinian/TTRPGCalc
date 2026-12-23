@@ -8,16 +8,14 @@ import {
     exampleSnapshot, EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS,
 } from "../../data/exampleBattle";
 
-const RECAP_PATH = "/battle-calculator/battle-simulator/recap";
+const SIMULATOR_PATH = "/battle-calculator/battle-simulator";
 
 /*
     A finished fight anyone can read, account or not. Public, because the whole difficulty of
-    explaining this app is that a blank simulator shows none of what it is for: the recap only says
-    anything after someone has spent three rounds putting numbers into it.
+    explaining this app is that a blank simulator shows none of what it is for.
 
-    Signed in, the same battle loads into the live stores and opens in the real recap, with every
-    filter, chart and condition trace working on it. Signed out it stops at the readout, which is as
-    far as anything goes without somewhere to load a battle into.
+    Signed in, the same battle loads into the simulator. Signed out it stops at the readout, which is
+    as far as anything goes without somewhere to load a battle into.
 */
 function ExampleBattle({ authed = false }) {
     const navigate = useNavigate();
@@ -26,7 +24,7 @@ function ExampleBattle({ authed = false }) {
 
     const load = () => {
         restoreBattle(exampleSnapshot());
-        navigate(RECAP_PATH);
+        navigate(SIMULATOR_PATH);
     };
 
     const handleLoad = () => {
@@ -66,10 +64,9 @@ function ExampleBattle({ authed = false }) {
                         <Card.Body>
                             <h5 className="mb-2">Open it properly</h5>
                             <p className="text-muted small mb-3">
-                                The table above is the summary. Loading the battle puts it in the full recap, where
-                                every round can be opened, every condition followed back to whoever applied it, and
-                                the damage split into charts by source. It replaces whatever battle you have in
-                                progress, so save that first if you want it.
+                                Loading the battle puts everyone on the simulator's board as the fight left them, so
+                                you can carry it on or save it to compare with one of your own. It replaces whatever
+                                battle you have in progress, so save that first if you want it.
                             </p>
                             <Button variant="success" onClick={handleLoad}>Load the example battle</Button>
                         </Card.Body>

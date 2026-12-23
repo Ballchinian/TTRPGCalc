@@ -7,7 +7,7 @@ import { useHotkey } from "../../../hooks/useHotkey";
 import ActionPanel from "./ActionPanel";
 import CombatLog from "./CombatLog";
 import SettingsModal from "./SettingsModal";
-import RecapPanel from "./RecapPanel";
+import BattlePanel from "./BattlePanel";
 import RewindPanel from "./RewindPanel";
 import InitiativeTracker from "./InitiativeTracker";
 
@@ -96,7 +96,7 @@ function LeftPanel() {
                 </div>
 
                 <InitiativeTracker />
-                <RecapPanel />
+                <BattlePanel />
                 <ActionPanel />
                 <CombatLog />
             </div>

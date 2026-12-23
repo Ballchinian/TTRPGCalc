@@ -1,5 +1,3 @@
-import { RECAP_TOGGLE_DEFAULTS } from "../../data/recapViews";
-
 export const initialState = {
     //Which user the persisted battle belongs to, so another account doesn't load it (see claimForUser)
     ownerUserID: null,
@@ -15,8 +13,6 @@ export const initialState = {
         capOverkill: false,
         //Strips the card back to name, health, actions and conditions, for a six versus six board
         compactCards: false,
-        //Here rather than in the recap component so a reading set up over a fight survives closing it
-        recapToggles: { ...RECAP_TOGGLE_DEFAULTS },
     },
     round: 1,
     log: {},

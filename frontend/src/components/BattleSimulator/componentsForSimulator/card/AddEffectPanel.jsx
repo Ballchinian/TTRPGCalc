@@ -53,7 +53,7 @@ function PendingEffectForm({ card, damageTypes }) {
             <ConditionSourcePicker
                 value={pending.source}
                 onChange={source => patch({ source })}
-                title="Who or what applied this, so the recap can credit the damage it enables."
+                title="Who or what applied this, so the battle records where its damage came from."
             />
             <div style={{ display: "flex", gap: "4px" }}>
                 <Button size="sm" variant="success" className="w-100" onClick={card.handleConfirmEffect}>Add</Button>

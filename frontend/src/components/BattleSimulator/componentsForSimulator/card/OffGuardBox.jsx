@@ -29,7 +29,7 @@ function OffGuardBox({ card }) {
                     disabled={card.offGuardFedBy.length > 0}
                     title={card.offGuardFedBy.length > 0
                         ? `Coming from ${card.offGuardFedBy.join(", ")}, so it is credited to whoever applied that.`
-                        : "What made this creature off-guard, so the recap knows who to credit."}
+                        : "What made this creature off-guard, so the battle records where the extra damage came from."}
                 />
             </div>
         </div>

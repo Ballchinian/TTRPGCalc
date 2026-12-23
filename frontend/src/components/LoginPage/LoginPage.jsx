@@ -141,8 +141,7 @@ function LoginPage({ onLogin }) {
                         </Link>
                     </div>
 
-                    {/* The one thing worth reading before signing up: a finished fight, with the
-                        recap that is the reason to make an account at all. */}
+                    {/* The one page that shows what the app does without an account */}
                     <div className="text-center mt-2">
                         <Link to="/example-battle" style={{ fontSize: "13px", color: "var(--app-text)" }}>
                             Or <span style={{ color: "#f0ad4e" }}>read an example battle</span> first, no account needed
