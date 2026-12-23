@@ -1,4 +1,5 @@
 import { Card, Table } from "react-bootstrap";
+import { capitalise } from "../../utils/capitalise";
 import { summarizeFight } from "./summarizeFight";
 
 const RESULTS = [
@@ -23,7 +24,6 @@ const SectionRow = ({ children }) => (
     <tr><td colSpan={2} className="text-muted small pt-3">{children}</td></tr>
 );
 
-const capitalize = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 const names = (side) => side.map(c => c.name).join(", ");
 
 function FightReadout({ parties, rounds }) {
@@ -52,7 +52,7 @@ function FightReadout({ parties, rounds }) {
                             <Row indent label="By resistance" value={summary.preventedByResistance} />
                             <Row indent label="By debuffs on the attacker" value={summary.preventedByDebuffs} />
                             <SectionRow>Damage added per condition</SectionRow>
-                            {summary.byCondition.map(c => <Row key={c.name} indent label={capitalize(c.name)} value={c.damage} />)}
+                            {summary.byCondition.map(c => <Row key={c.name} indent label={capitalise(c.name)} value={c.damage} />)}
                             <SectionRow>Damage dealt per combatant</SectionRow>
                             {summary.byActor.map(a => <Row key={a.name} indent label={a.name} value={a.damage} />)}
                         </tbody>

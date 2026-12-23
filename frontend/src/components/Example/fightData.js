@@ -1,7 +1,5 @@
-import blankPicture from '../../images/characterImages/blank character.png';
-import { buildConditionSource } from '../../utils/conditionSource';
-
-//A finished fight written by hand, so a visitor can read one without an account or a server
+import blankPicture from "../../images/characterImages/blank character.png";
+import { buildConditionSource } from "../../utils/conditionSource";
 
 const LIRIAN = { id: "example-lirian", name: "Lirian Vess", side: "hero" };
 const BRANDT = { id: "example-brandt", name: "Brandt Ironhale", side: "hero" };
@@ -11,7 +9,7 @@ const SKELETON = { id: "example-skeleton", name: "Skeletal Champion", side: "foe
 function character({ id, name, level, side, hp, currentHp, ac, dc = 0, perception, saves, str = 0, strHit = 0, dexHit = 0, classOption = null, resistances = [], effects = [] }) {
     return {
         id,
-        sourceID: id + "-sheet",
+        sourceID: `${id}-sheet`,
         baseName: name,
         name,
         level,
@@ -57,7 +55,6 @@ const parties = {
             ...WARCALLER, level: 5, hp: 58, currentHp: 0, ac: 21, perception: 10,
             saves: { fortitude: 14, reflex: 8, will: 9 },
             str: 6, strHit: 15,
-            //Frightened has ticked itself off by round 3; sickened has no clock of its own
             effects: [{
                 slug: "sickened", value: 1, description: "Sickened 1", duration: { type: "manual" },
                 source: buildConditionSource("sickened", { actor: LIRIAN, round: 2, actionName: "Phantom Pain" }),
@@ -72,7 +69,6 @@ const parties = {
     ],
 };
 
-//What one condition added to an attack, or took off it when negative
 const effect = (condition, damage, castBy) => ({ condition, damage, castBy: castBy.name });
 const byFear = (damage) => effect("frightened", damage, LIRIAN);
 const byPhantomPain = (damage) => effect("sickened", damage, LIRIAN);
@@ -107,16 +103,15 @@ const board = {
     round: 4,
     initiative: {
         order: [
-            { side: "hero", id: LIRIAN.id, sourceID: LIRIAN.id + "-sheet", name: LIRIAN.name, perception: 11, roll: 11, total: 22 },
-            { side: "hero", id: BRANDT.id, sourceID: BRANDT.id + "-sheet", name: BRANDT.name, perception: 12, roll: 7, total: 19 },
-            { side: "foe", id: WARCALLER.id, sourceID: WARCALLER.id + "-sheet", name: WARCALLER.name, perception: 10, roll: 4, total: 14 },
-            { side: "foe", id: SKELETON.id, sourceID: SKELETON.id + "-sheet", name: SKELETON.name, perception: 9, roll: 2, total: 11 },
+            { side: "hero", id: LIRIAN.id, sourceID: `${LIRIAN.id}-sheet`, name: LIRIAN.name, perception: 11, roll: 11, total: 22 },
+            { side: "hero", id: BRANDT.id, sourceID: `${BRANDT.id}-sheet`, name: BRANDT.name, perception: 12, roll: 7, total: 19 },
+            { side: "foe", id: WARCALLER.id, sourceID: `${WARCALLER.id}-sheet`, name: WARCALLER.name, perception: 10, roll: 4, total: 14 },
+            { side: "foe", id: SKELETON.id, sourceID: `${SKELETON.id}-sheet`, name: SKELETON.name, perception: 9, roll: 2, total: 11 },
         ],
         turnIndex: 0,
     },
 };
 
-//A copy each time, so playing the loaded fight on never alters the example
 export const exampleBoard = () => structuredClone(board);
 
 export const EXAMPLE_BATTLE_NAME = "Ogre ambush: what the Fear was worth";

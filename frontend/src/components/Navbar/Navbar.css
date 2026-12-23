@@ -1,0 +1,22 @@
+.site-navbar.navbar {
+    margin-bottom: 20px;
+    padding: 10px 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.site-navbar .site-name {
+    margin: 0;
+    color: white;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+}
+
+.site-navbar .nav-link {
+    margin: 0 10px;
+    color: white;
+}
+
+.site-navbar .nav-link.log-out {
+    color: var(--bs-warning);
+    text-align: left;
+}
