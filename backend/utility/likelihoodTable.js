@@ -15,7 +15,7 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
     let totalAvgMultiplier = 0;
     const { weights, total: weightTotal } = faceWeights(rollAdjust);
 
-    //This is the number we need to meet on a d20, negative means better chance to hit
+    //The number needed on the d20; negative means the modifier alone beats the DC
     const targetNumber = targetDC - rollModifier;
     for (let roll = 1; roll <= D20_FACES; roll++) {
         let degreeOfSuccess = 0;

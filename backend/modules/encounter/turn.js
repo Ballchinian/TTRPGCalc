@@ -1,19 +1,14 @@
 /*
-    The turn and round machinery, lifted out of frontend/src/store/battleStore.js.
+    The turn and round machinery, one copy that the live store and the plan loop both call, so they
+    cannot disagree about when frightened steps down. It stays out of the store because a thousand runs
+    of a twenty action battle would be twenty thousand React settles.
 
-    It was in the store because that is where a played fight lives, and it stayed correct there. It
-    cannot stay there for a loop: a thousand runs of a twenty action battle through the store is twenty
-    thousand React settles, and the honest way to pay for that is one copy of the rules that both sides
-    call rather than a second copy that will disagree with the first about when frightened steps down.
+    Everything here is pure. It takes the combatants and hands back new ones, which is the shape `POST
+    /api/battles` has, so the live simulator drives it a turn at a time and the loop drives it in
+    process.
 
-    Everything here is pure. It takes the combatants and hands back new ones, which is the shape
-    `POST /api/battles` already has, so the live simulator drives it a turn at a time over the wire and
-    the loop drives it in process.
-
-    Two things got better on the way across rather than being copied. The extra action quickened grants
-    is read off the effect module rather than a served list of global effects, and resistance and
-    weakness go through the resolver's own `applyDamageModifiers` rather than the store's mirror of it.
-    Both were duplicates that nothing held together.
+    The extra action quickened grants is read off the effect module, and resistance and weakness go
+    through the resolver's own `applyDamageModifiers`, so neither rule has a second copy here.
 */
 
 import { effectModules } from "../effects/effectModules/effectModules.js";

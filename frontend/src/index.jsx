@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-//Bootstrap 5 CSS (matches the installed bootstrap dep and react-bootstrap v2's markup). Imported
-//before index.css so our body/background overrides win. Replaces the old Bootstrap 4 CDN link.
+//Imported before index.css so the body and background overrides there win
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css';
 import App from './App';

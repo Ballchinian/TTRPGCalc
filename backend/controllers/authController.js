@@ -10,7 +10,7 @@ dotenv.config();
 
 const REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
 
-//Verifies Google ID tokens. The audience is checked against our own client id on every verify call.
+//The audience is checked against GOOGLE_CLIENT_ID on every verify call
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 /* Email transport (module-level singleton so the SMTP connection pool is reused across requests).
@@ -37,7 +37,7 @@ const emailTransporter = nodemailer.createTransport(
    "no-reply@yourdomain.com"); otherwise fall back to the authenticated SMTP/Gmail user. */
 const EMAIL_FROM = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USERNAME;
 
-//Store a sha256 hash of tokens in DB so a DB breach can't be used to hijack sessions
+//Tokens are stored hashed, so a leaked database cannot be used to hijack sessions
 const hashToken = (raw) => crypto.createHash("sha256").update(raw).digest("hex");
 
 const signAccessToken = (user) => jwt.sign(
@@ -109,7 +109,7 @@ const upsertOAuthUser = async ({ email, name, providerField, providerId }) => {
     return user;
 };
 
-//Issues our access token + refresh cookie and returns the standard auth response (same as password login)
+//Ends in the same response as a password login
 const finishOAuthLogin = async (res, user) => {
     const accessToken = signAccessToken(user);
     const refreshToken = await rotateRefreshToken(user);
@@ -117,10 +117,11 @@ const finishOAuthLogin = async (res, user) => {
     return res.json({ success: true, accessToken, user: { name: user.name, email: user.email } });
 };
 
-/* Resolves a Google-verified profile from either an ID token (credential, official-button flow) or an
-   access token (custom-button flow). For the access token, tokeninfo proves it was issued to OUR client
-   (audience check, the defence against token substitution) and userinfo supplies the profile. Throws on
-   any verification failure. */
+/*
+    Resolves a Google-verified profile from an ID token (the official button) or an access token (the
+    custom button). For an access token, the tokeninfo audience check is what stops a token issued to
+    another app being substituted. Throws on any verification failure.
+*/
 const resolveGoogleProfile = async ({ credential, accessToken }) => {
     if (credential) {
         const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
@@ -137,8 +138,7 @@ const resolveGoogleProfile = async ({ credential, accessToken }) => {
     return { email: profile.email, emailVerified: profile.email_verified, providerId: profile.sub, name: profile.name };
 };
 
-//Sign in with Google. Accepts an ID token (credential) or an access token; verifies it, then issues our
-//own access token + refresh cookie - identical to a password login from the client's perspective.
+//Takes an ID token (credential) or an access token, and answers exactly as a password login does
 export const googleLogin = async (req, res) => {
     try {
         const { credential, access_token: accessToken } = req.body;
@@ -159,8 +159,7 @@ export const googleLogin = async (req, res) => {
             return res.status(401).json({ success: false, message: "Invalid Google credential" });
         }
 
-        //Only trust the email when Google says it's verified, so we never link/create against an
-        //address the user hasn't proven they own.
+        //An unverified email could link this sign-in to an account its owner never proved is theirs
         if (!profile?.email || !profile.emailVerified) {
             return res.status(401).json({ success: false, message: "Google account email is not verified" });
         }
@@ -174,8 +173,7 @@ export const googleLogin = async (req, res) => {
     }
 };
 
-//Sign in with Facebook. The frontend sends a Facebook user access token; we confirm it was issued to our
-//app (debug_token) and read the profile (Graph /me), then issue our own session.
+//Takes a Facebook user access token, and answers exactly as a password login does
 export const facebookLogin = async (req, res) => {
     try {
         const { access_token: accessToken } = req.body;
@@ -189,7 +187,7 @@ export const facebookLogin = async (req, res) => {
 
         let profile;
         try {
-            //debug_token (called with our app token) confirms the token is valid AND issued to our app
+            //debug_token is what proves the token is valid and was issued to this app
             const appToken = `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`;
             const debugRes = await fetch(`https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appToken)}`);
             const debug = await debugRes.json();
@@ -203,8 +201,10 @@ export const facebookLogin = async (req, res) => {
             return res.status(401).json({ success: false, message: "Invalid Facebook token" });
         }
 
-        //Facebook only returns an email when the user granted it and has one on file. Without it we can't
-        //safely link/create the account, so steer them to another method.
+        /*
+            Facebook only returns an email when the user granted it and has one on file, and without one
+            there is no safe way to link or create an account
+        */
         if (!profile.email) {
             return res.status(401).json({ success: false, message: "Facebook didn't share an email. Please use another sign-in method." });
         }
@@ -258,7 +258,7 @@ export const requestResetPassword = async(req, res) => {
         //Return 200 even when email not found to prevent user enumeration
         if (!user) return res.status(200).json({ message: "Password reset email sent." });
 
-        //Raw token goes in email link; hash goes in DB so a breach can't be used to reset accounts
+        //Only the hash is stored, so a leaked database cannot be used to reset accounts
         const rawToken = crypto.randomBytes(32).toString("hex");
         user.resetToken = hashToken(rawToken);
         user.resetTokenExpiry = new Date(Date.now() + 3600000);

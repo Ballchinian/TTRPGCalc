@@ -145,10 +145,10 @@ export const resolveAction = async (req, res) => {
             log,
             actionStats,
             /*
-                The degree each target's roll came to. The log has carried it as prose since there was
-                a log, and the plan recorder needs it as a field: a replay pins a recorded fight to the
-                degrees it rolled, and nothing else the response carries says what they were. Empty in
-                choose mode, where nothing has been rolled yet and the picking is still to come.
+                The degree each target's roll came to, which the plan recorder needs as a field: a
+                replay pins a recorded fight to the degrees it rolled, and nothing else in the response
+                carries them except as prose in the log. Empty in choose mode, where nothing has been
+                rolled yet and the picking is still to come.
             */
             outcomeByTarget,
             ...(pendingOutcomes && { pendingOutcomes }),

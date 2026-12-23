@@ -16,8 +16,8 @@ import { createResourcePool } from "../../utility/resources.js";
 /*
     Folds the resilient rune (attributes.resilient) into the three saves, so every battle consumer sees
     the effective save. Kept separate on the stored model so the character sheet can show base saves
-    plus the rune. Idempotent only on BASE stats: always call with the stored character's stats, never
-    a battle character's already-folded ones.
+    plus the rune. Not idempotent: always call it with the stored character's stats, never a battle
+    character's already folded ones.
 */
 export function foldResilientSaves(stats) {
     const res = stats?.attributes?.resilient ?? 0;

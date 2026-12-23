@@ -2,12 +2,7 @@ import { describe, test, expect } from "vitest";
 import { getEligibleStrikeRider, traitSpendKey } from "./classFeatures";
 
 /*
-    What the confirm-time rider modal is offered, and why.
-
-    This file used to open with a parity block, because the registry was kept twice and a class present
-    on one side only is the expensive kind of drift. There is one copy now (see classFeatures.js), so
-    comparing the two would be comparing a module to itself: worse than no test, because it reads like
-    a guard and guards nothing. The registry's own shape is checked in
+    What the confirm-time rider modal is offered, and why. The registry's own shape is checked in
     backend/test/data/classFeatures.test.js; what it decides is checked here.
 */
 

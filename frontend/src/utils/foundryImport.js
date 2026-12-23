@@ -15,7 +15,7 @@ const cap = (s) => {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 };
 
-//Our skill name -> the keys Foundry might use (full names in v5+, three-letter abbreviations before that)
+//This app's skill name -> the keys Foundry might use (full names in v5+, three-letter abbreviations before that)
 const SKILL_KEYS = {
     acrobatics: ["acrobatics", "acr"], arcana: ["arcana", "arc"], athletics: ["athletics", "ath"],
     crafting: ["crafting", "cra"], deception: ["deception", "dec"], diplomacy: ["diplomacy", "dip"],
@@ -115,7 +115,7 @@ export function parseFoundry(payload, options = {}) {
         .map(e => cap(typeof e === "string" ? e : e?.type))
         .filter(Boolean);
 
-    //Class item -> our class-feature id when it's one of the supported combat classes (validated in the form)
+    //Class item -> this app's class-feature id when it is one of the supported combat classes (validated in the form)
     const classItem = items.find(i => i.type === "class");
     const feature = classItem ? String(classItem.name || "").trim().toLowerCase() : "";
     const classOption = feature ? { feature, config: {} } : null;
@@ -148,7 +148,8 @@ export function parseFoundry(payload, options = {}) {
         builder: { proficiencies, dcAbility, armour, derivedStats },
         level,
         flatStats,
-        weapons: [], //Foundry weapon items carry runes/traits we don't map yet - add the arsenal manually for now
+        //Foundry weapon items carry runes and traits this app does not map, so the arsenal is added by hand
+        weapons: [],
         resistances: mapDmgList(system.attributes?.resistances),
         weaknesses: mapDmgList(system.attributes?.weaknesses),
         immunities,

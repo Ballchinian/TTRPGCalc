@@ -257,7 +257,7 @@ export function collectStats(actionInfo, diceMode, targetCharacters = [], active
     };
 
     for (const entry of actionInfo) {
-        //rawDamage/rawHealing and dice tooltips accumulate for ALL entry types (roll AND automatic)
+        //Counted for every entry type, automatic actions as well as rolls
         if (entry.id) {
             const tgt = ensure(entry.id);
             tgt.rawDamage += entry.rawDamage ?? 0;

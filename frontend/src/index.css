@@ -49,12 +49,12 @@
   --app-alert: #e05555;               /* brighter live-alert red: load errors, off-guard    */
 }
 
-/* Bootstrap 5.3 cards default to --bs-card-bg: var(--bs-body-bg) and a translucent-black border, so
-   on this navy theme a card is the same colour as the page with no visible edge - it disappears. The
-   app previously relied on a leaked global `.card { background-color:#091629 }` (now scoped to the
-   homepage) for a distinct surface. Restore a distinct dark card surface + a subtle light border
-   app-wide so cards (battle-sim character cards, calculator stat cards, action panel, ...) read
-   clearly. The homepage cards set their own background-color directly, so they're unaffected. */
+/*
+    Bootstrap 5.3 cards default to --bs-card-bg: var(--bs-body-bg) and a translucent black border, so on
+    this navy theme a card would be the same colour as the page with no visible edge. This gives every
+    card a distinct dark surface and a subtle light border. The homepage cards set their own
+    background-color directly, so they are unaffected.
+*/
 .card {
   --bs-card-bg: #091629;
   --bs-card-border-color: rgba(255, 255, 255, 0.15);
@@ -118,10 +118,11 @@ a:hover {
   color: #8a8a8a;
 }
 
-/* Bootstrap 5.3 tooltips default to --bs-tooltip-color: var(--bs-body-bg) (our navy) painted on a
-   near-black --bs-emphasis-color background, i.e. dark text on a dark fill - unreadable. Force the
-   same legible dark-panel/white-text styling the hover popovers use, app-wide (every OverlayTrigger
-   tooltip: character-design stat hints, builders, combat log, ...). */
+/*
+    Bootstrap 5.3 tooltips default to --bs-tooltip-color: var(--bs-body-bg), which here is navy text on
+    a near-black fill and unreadable. This gives every OverlayTrigger tooltip the same dark panel and
+    white text the hover popovers use.
+*/
 .tooltip {
   --bs-tooltip-bg: #1e1e2e;
   --bs-tooltip-color: #ffffff;

@@ -194,9 +194,10 @@ export function RoundSummary({ round, actions, toggles }) {
         return result;
     }, [actions]);
 
-    //Per-round, per-condition damage impact. Replaces the old collective "buffs" total, which summed
-    //combined conditionImpacts and so never reconciled with this per-condition (perConditionImpacts)
-    //breakdown. Same source as the session breakdown, so the round rows sum to the session totals.
+    /*
+        Per-round, per-condition damage impact, from the same source as the session breakdown, so the
+        round rows sum to the session totals
+    */
     const roundTotalDamage = useMemo(() => actions.reduce((s, e) => s + (e.totalDamage ?? 0), 0), [actions]);
     const roundConditionBreakdown = useMemo(() => {
         const map = {};

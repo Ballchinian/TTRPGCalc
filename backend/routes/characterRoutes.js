@@ -14,7 +14,7 @@ router.post("/upload", (req, res, next) => {
         if (err) return next(err);
         if (!req.file) return res.status(400).json({ error: "No file uploaded" });
         try {
-            //memoryStorage gives us req.file.buffer; stream it to Cloudinary for the hosted URL
+            //memoryStorage leaves the file on req.file.buffer
             const url = await uploadToCloudinary(req.file.buffer);
             res.json({ url });
         } catch (uploadErr) {

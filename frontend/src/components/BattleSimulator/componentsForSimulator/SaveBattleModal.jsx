@@ -9,11 +9,10 @@ const NEW_SLOT = "__new__";
 const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
 
 /*
-    Save dialog launched from the Recap. Saving lives here (in the simulator) rather than in Saved
-    Battles, which is now management-only. One name field plus a "save to" picker handles every case:
-    a new slot, or overwriting any existing one. The target defaults to the slot this battle was
-    loaded from (loadedBattle), so resaving a loaded battle is one click; picking a slot prefills
-    its name (editable) so an overwrite keeps the old name unless you rename it.
+    Save dialog launched from the Recap. One name field plus a "save to" picker handles every case: a
+    new slot, or overwriting any existing one. The target defaults to the slot this battle was loaded
+    from (loadedBattle), so resaving a loaded battle is one click; picking a slot prefills its name, so
+    an overwrite keeps that name unless it is edited.
 */
 function SaveBattleModal({ show, onHide, onSaved }) {
     const loadedBattle = useBattleStore(s => s.loadedBattle);

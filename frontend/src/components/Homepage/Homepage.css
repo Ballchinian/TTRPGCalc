@@ -1,9 +1,7 @@
-/* All selectors are scoped to .homepage so they style only the landing page's nav cards and intro.
-   These were previously bare `.card` / `img` / `button` / `h2` / `p` selectors that leaked app-wide
-   (Vite injects non-module CSS globally): `button { width:100%; margin-top:20px }` in particular made
-   EVERY button in the app full-width with a big top gap, and the card/img rules distorted unrelated
-   images. Scoping confines them to the homepage, matching how CharacterDesign.css /
-   CharacterSelection.css were already scoped. */
+/*
+    Every selector here is scoped to .homepage: Vite injects this file app-wide, so a bare button or img
+    would restyle every other page.
+*/
 
 /* The pitch. Narrower than the cards below it: a line of prose that runs the full width of a wide
    monitor is not read, and this is the paragraph the page exists for. */

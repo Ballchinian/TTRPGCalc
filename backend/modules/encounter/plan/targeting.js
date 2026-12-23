@@ -93,12 +93,12 @@ export function resolveTargets(targeting, { state, actor }) {
 
         /*
             The creature this actor's own rider is looking for, which is a resource rather than a
-            position: the ranger's hunted prey is a condition Hunt Prey applied, so a plan can say
-            "keep hitting the one I marked" without naming it.
+            position: the ranger's hunted prey is a condition Hunt Prey applied, so a plan can say "keep
+            hitting the marked one" without naming it.
 
-            The slug comes off the actor's autoRiders rather than being written here. Hardcoding it
-            got the string wrong once already ("hunted prey" for `hunted-prey`), and reading the
-            registry also means any other class whose rider marks a target gets the rule for free.
+            The slug comes off the actor's autoRiders rather than being written here, because a slug
+            typed by hand ("hunted prey" for `hunted-prey`) matches nothing and fails silently. It also
+            gives any other class whose rider marks a target the rule for free.
         */
         case "currentPrey": {
             const wanted = getAutoRiders(actor?.classOption)

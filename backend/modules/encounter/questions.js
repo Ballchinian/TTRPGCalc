@@ -1,19 +1,14 @@
 /*
-    The questions a confirm modal puts to a person, as data.
+    The questions a confirm modal puts to a person, as data. A plan line stores answers[id] with no
+    named fields to add, and the editor renders the controls offered through POST /api/plans/options.
 
-    Each one is bespoke today: a component, a named parameter through resolveTurn, a field on the
-    request body, a branch in battleController. Plan mode adds two more surfaces to every one of them,
-    a field on the line and a control in the editor, so a question added and not carried through all
-    five does not break anything visibly. It resolves a different action than the author wrote, which
-    looks exactly like a correct distribution.
+    The live modal (AttackOptionsModal.jsx) builds its own controls instead of reading this registry, so
+    a question added here has to be added there too. Missing one does not break anything visibly: it
+    resolves a different action than the author wrote, which looks exactly like a correct distribution.
 
-    So: one registry, three consumers. The live modal renders from it, the plan line stores
-    answers[id] with no named fields to add, and the editor renders the same controls through
-    POST /api/plans/options.
-
-    What is NOT here is as deliberate as what is. The target visibility roll and the grabbed manipulate
-    check are dice, not decisions: live they are modals showing a roll nobody chose, and in a loop they
-    are draws off the rng. They are gates, they live in legality.js, and no line ever answers them.
+    The target visibility roll and the grabbed manipulate check are deliberately absent. They are dice,
+    not decisions: live they are modals showing a roll nobody chose, and in a loop they are draws off
+    the rng. They are gates, they live in legality.js, and no line ever answers them.
 */
 
 import { eligibleStrikeRider, traitProfileOf } from "./legality.js";

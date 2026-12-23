@@ -10,8 +10,7 @@ import { OffensiveInputForm, DefensiveInputForm } from "./renderBonusInputForm";
 
 const dropdownWrapStyle = { marginTop: "100px" };
 const dropdownToggleStyle = { fontSize: "40px" };
-/* padding is set explicitly: these cards place content directly in <Card> (no Card.Body), so they
-   need their own inner spacing now that the old app-wide `.card { padding:20px }` leak is scoped away */
+//These cards put their content straight in <Card> with no Card.Body, so nothing else pads it
 const cardStyle = { margin: "20px", padding: "20px" };
 const dropdownInnerStyle = { marginBottom: "20px" };
 /* listStylePosition:inside keeps the bullet within the card's padding (a bare <li> with no <ul>
@@ -169,8 +168,7 @@ function BattleCalculator() {
         }
     }
 
-    //Reset offensive bonuses to zero AND collapse the picker back to "Select attack type" so the
-    //attack/damage inputs minimise (mirrors the arsenal reset for state + session)
+    //Also collapses the picker back to "Select attack type", so the attack and damage inputs minimise
     function handleResetOffensive() {
         setOffensiveBonuses(INITIAL_OFFENSIVE_BONUSES);
         setSelectedConditionAttack("Select attack type");
@@ -182,7 +180,7 @@ function BattleCalculator() {
         }
     }
 
-    //Reset defensive bonuses to zero AND collapse the picker back to "Select defence type"
+    //Also collapses the picker back to "Select defence type"
     function handleResetDefensive() {
         setDefensiveBonuses(INITIAL_DEFENSIVE_BONUSES);
         setSelectedConditionDefence("Select defence type");

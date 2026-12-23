@@ -16,7 +16,7 @@ const fileFilter = (_req, file, cb) => {
     else cb(new Error("Invalid file type. Only JPEG and PNG are allowed."), false);
 };
 
-//Keep the upload in memory; we stream the buffer to Cloudinary ourselves rather than via a storage adapter
+//Held in memory because uploadToCloudinary streams the buffer, with no storage adapter in between
 export const parser = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter });
 
 export const uploadToCloudinary = (buffer) =>

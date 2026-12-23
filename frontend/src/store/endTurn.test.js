@@ -2,10 +2,10 @@ import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { useBattleStore } from "./battleStore";
 
 /*
-    PF2e hangs persistent damage, its recovery flat check and the step-down of frightened and clumsy
-    on the end of the affected creature's own turn. Advancing the initiative order is what ends one,
-    so these cover which creature ticks and when, and that the round end no longer ticks anyone the
-    order already reached. The round-level half is in endRound.test.js.
+    PF2e hangs persistent damage, its recovery flat check and the step-down of frightened and clumsy on
+    the end of the affected creature's own turn. Advancing the initiative order is what ends one, so
+    these cover which creature ticks and when, and that the round end skips anyone the order already
+    reached. The round-level half is in endRound.test.js.
 */
 
 const character = (overrides = {}) => ({

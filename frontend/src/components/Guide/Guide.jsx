@@ -7,13 +7,12 @@ import { TOGGLE_GROUPS, RECAP_PRESETS } from "../../data/recapViews";
 import { COMPARABILITY_SETTINGS } from "../SavedBattles/battleComparison";
 
 /*
-    The rules the engine actually applies, said inside the app. All of this was in the README, where
-    a user never looks: the modes, the durations and the way damage is attributed are the three
-    things somebody has to know to read a recap, and none of them reached anyone playing with it.
+    The rules the engine actually applies, said inside the app: the modes, the durations and the way
+    damage is attributed are the three things somebody has to know to read a recap.
 
-    Everything that exists as data is rendered from that data rather than retyped here, so a mode or
-    a duration added to the app turns up on this page without anybody remembering to come back. Only
-    the parts with no data behind them (the resolution order, the attribution rules) are prose.
+    Everything that exists as data is rendered from that data rather than retyped here, so a mode or a
+    duration added to the app turns up on this page by itself. Only the parts with no data behind them
+    (the resolution order, the attribution rules) are prose.
 */
 
 const SECTIONS = [

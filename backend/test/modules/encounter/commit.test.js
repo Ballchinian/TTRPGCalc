@@ -5,9 +5,9 @@ import {
 } from "../../../modules/encounter/commit.js";
 
 /*
-    What a resolved action actually does to a character, moved off the frontend so a pinned line can
-    run in a loop. The choose path is the half that matters here: nothing has been applied yet, so
-    every rule about a condition meeting one already there is enforced in this file.
+    What a resolved action actually does to a character. The choose path is the half that matters here:
+    nothing has been applied yet, so every rule about a condition meeting one already there is enforced
+    in this file.
 */
 
 const char = (overrides = {}) => ({

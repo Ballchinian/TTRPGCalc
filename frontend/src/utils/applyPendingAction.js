@@ -71,8 +71,11 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             }));
         });
 
-        //When ignoreHP=true, backend HP is capped by floor/ceiling but we want uncapped totals in the recap.
-        //Let theoreticalHP go below 0 or above maxHealth - buildRecapEntry's Math.max(0, ...) handles display clamping.
+        /*
+            With ignoreHP on, the backend caps HP at its floor and ceiling but the recap reports
+            uncapped totals, so theoreticalHP may go below 0 or above maxHealth. buildRecapEntry's
+            Math.max(0, ...) clamps it for display.
+        */
         const recapTargets = pendingAction.ignoreHP
             ? pendingAction.updatedTargets.map(updated => {
                 const before = recapContext.targetsBefore.find(t => t.id === updated.id);
@@ -120,8 +123,10 @@ export function applyPendingAction(applyKey = null, targetId = null) {
             .map(e => ({ label: e._augment.label, source: e._augment.source, damage: Math.round(e.resolvedValue) }));
         const updatedChosenAugments = { ...(pendingAction.chosenAugments ?? {}), [targetId]: augImpacts };
 
-        //When ignoreHP is on, HP won't change in the store, but we still want the recap to show damage.
-        //Compute what HP would be and carry it forward in theoreticalHPs so buildRecapEntry can use it.
+        /*
+            With ignoreHP on, HP does not change in the store but the recap still shows the damage, so
+            what HP would be is carried forward in theoreticalHPs for buildRecapEntry
+        */
         let theoreticalHPs = pendingAction.theoreticalHPs ?? {};
         if (pendingAction.ignoreHP) {
             const { parties: currentParties } = useBattleStore.getState();

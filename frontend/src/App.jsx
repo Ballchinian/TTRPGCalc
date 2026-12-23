@@ -46,7 +46,7 @@ function App() {
     if (!ready) return null;
 
     const handleLogin = () => {
-        //Keep the same user's battle across login; only clear it (and the recap) if a DIFFERENT user logs in
+        //The same user keeps their battle across a login; only a different user clears it and the recap
         const wasReset = useBattleStore.getState().claimForUser(getUserID());
         if (wasReset) {
             useRecapStore.getState().clearRecap();

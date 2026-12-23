@@ -184,9 +184,8 @@ function takeAction(state, actor, line, legality, record) {
     }
 
     /*
-        No Math.random swap any more: phase 1 threaded the streams into the resolver, so the probe
-        hands them over the way the real engine will. That the run still reproduces is the check that
-        the threading missed nothing.
+        The probe hands the resolver its random streams the way the real engine does. That a run
+        reproduces is the check that no draw bypasses them.
     */
     const result = resolveActionHelper(
         structuredClone(actor),

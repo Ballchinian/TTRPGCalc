@@ -90,8 +90,10 @@ test("formatAction: luck mode still reports the expected damage, so a roll can b
         const entry = first("luck", actor(), [target()], weapon());
         assert.equal(entry.diceResult, 20);
         assert.equal(entry.outcomeKey, "criticalSuccess");
-        //1d8+4 averages 8.5, times the expected multiplier of the roll. Rounded once at the end now:
-        //the old reading floored the dice before the multiplier and came back a point light.
+        /*
+            1d8+4 averages 8.5, times the expected multiplier of the roll, rounded once at the end.
+            Flooring the dice before the multiplier would come back a point light.
+        */
         assert.equal(entry.avgDamage, Math.round(8.5 * entry.totalAvgMultiplier));
     } finally {
         Math.random = realRandom;

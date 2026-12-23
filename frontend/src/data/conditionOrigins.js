@@ -1,12 +1,11 @@
 /*
     Where a condition came from when no resolved action applied it.
 
-    The distinction the recap needs is whether a player made it happen. Flanking and cover cost
-    nobody an action, so the damage they enable belongs to no combatant and crediting one would
-    overstate that player's contribution; before this list existed they all fell into the same "no
-    recorded source" heap as conditions applied by hand for no stated reason, which is what made the
-    source chart dishonest. Aid is deliberately not here: it is a combatant doing something, and is
-    recorded by naming them as the applier.
+    The distinction the recap needs is whether a player made it happen. Flanking and cover cost nobody
+    an action, so the damage they enable belongs to no combatant and crediting one would overstate that
+    player's contribution. They are named rather than left as "no recorded source", which is only honest
+    for a condition applied by hand with no reason given. Aid is deliberately not here: it is a
+    combatant doing something, and is recorded by naming them as the applier.
 */
 
 //Applied by a combatant, whether the app resolved the action or the player named them afterwards

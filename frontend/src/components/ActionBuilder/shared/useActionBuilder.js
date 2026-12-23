@@ -80,7 +80,7 @@ export default function useActionBuilder({ initialData, category }) {
         try {
             const res = await apiFetch(`${BACKEND_BASE_URL}/actions/${id}`, { method: "DELETE" });
             if (!res?.ok) { setSaveError("Failed to delete. Please try again."); return; }
-            //Only clean up after the DELETE is confirmed to prevent stale localStorage on failure
+            //After the request succeeds, so a failed delete leaves the saved arsenals intact
             const action = choices.find(c => c._id === id);
             if (action) cleanupBattleSession(action.name, category);
             await fetchActions();
@@ -102,7 +102,7 @@ export default function useActionBuilder({ initialData, category }) {
                 body: JSON.stringify(payload)
             });
             if (!res?.ok) { setSaveError("Failed to save. Please try again."); return; }
-            //Only rename after PUT is confirmed to prevent stale localStorage on failure
+            //After the request succeeds, so a failed rename leaves the saved arsenals intact
             if (oldAction && oldAction.name !== payload.name) {
                 renameBattleSession(oldAction.name, payload.name, category);
             }

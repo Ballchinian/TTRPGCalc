@@ -155,8 +155,11 @@ export const resolveActionHelper = (tempActiveActor, tempTargetCharacters, actio
                         //Avg/choose: always deterministic.
                         //avgMultiplier is set by formatAction for roll-based actions; fall back to effect.multiplier ?? 1 for automatic.
                         const avgMult = effect.avgMultiplier !== undefined ? effect.avgMultiplier : (effect.multiplier ?? 1);
-                        //Resisted at full precision and rounded once at the end: rounding each effect
-                        //first threw away most of a point per degree now that a Strike is split across them
+                        /*
+                            Resisted at full precision and rounded once at the end: a Strike is split
+                            across several effects, so rounding each one first would lose most of a
+                            point per degree
+                        */
                         const { value, mods } = budget(exactAvgOfDice(effect.number, avgMult), effect.damageType, effect.category, groupKey, scale);
                         const dealt = wholePartOf(value);
                         effect._rawDamage = dealt;
