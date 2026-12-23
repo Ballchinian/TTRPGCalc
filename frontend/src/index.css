@@ -45,7 +45,7 @@
   --app-success: var(--bs-success);   /* #28a745  positive / confirm (also used on hover)  */
   --app-text: var(--bs-body-color);   /* #a6c0b7  default grey-green body text              */
   --app-panel: #1e1e2e;               /* dark popover / modal / notification surface        */
-  --app-danger: #dc3545;              /* bad outcome: failed check or negative delta        */
+  --app-danger: #f1707b;              /* bad outcome: failed check or negative delta        */
   --app-alert: #e05555;               /* brighter live-alert red: load errors, off-guard    */
 }
 
@@ -60,17 +60,40 @@
   --bs-card-border-color: rgba(255, 255, 255, 0.15);
 }
 
-/* btn-success bakes its colours as literal hex (not var(--bs-success)), so the brighter green has to
-   be reapplied to the button-scoped vars directly. */
+/* WCAG 1.4.3: Bootstrap's own shades miss 4.5:1 on the navy background */
 .btn-success {
-  --bs-btn-bg: #28a745;
+  --bs-btn-bg: #1e7e34;
+  --bs-btn-border-color: #1e7e34;
+  --bs-btn-hover-bg: #1a6e2d;
+  --bs-btn-hover-border-color: #1a6e2d;
+  --bs-btn-active-bg: #165d26;
+  --bs-btn-active-border-color: #165d26;
+  --bs-btn-disabled-bg: #1e7e34;
+  --bs-btn-disabled-border-color: #1e7e34;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #28a745;
   --bs-btn-border-color: #28a745;
-  --bs-btn-hover-bg: #218838;
-  --bs-btn-hover-border-color: #1e7e34;
-  --bs-btn-active-bg: #1e7e34;
-  --bs-btn-active-border-color: #1c7430;
-  --bs-btn-disabled-bg: #28a745;
-  --bs-btn-disabled-border-color: #28a745;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #f1707b;
+  --bs-btn-border-color: #dc3545;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #6ea8fe;
+  --bs-btn-border-color: #0d6efd;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #adb5bd;
+  --bs-btn-border-color: #868e96;
+}
+
+.text-danger {
+  color: var(--app-danger) !important;
 }
 
 body {
