@@ -13,7 +13,7 @@ export default {
             text: "The target falls, lands prone, and takes 1d6 bludgeoning damage.",
             effects: [
                 { type: "addCondition", condition: "prone", duration: { type: "manual" }, target: "targetCharacters" },
-                { type: "damage", number: { numRolled: 1, diceRolled: 6, modifier: 0 }, damageType: "bludgeoning", target: "targetCharacters" }
+                { type: "damage", number: { numRolled: 1, diceRolled: 6, modifier: 0 }, damageType: "bludgeoning", multiplier: 1, target: "targetCharacters" }
             ]
         },
         success: {
