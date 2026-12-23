@@ -1,18 +1,36 @@
 import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
 import { readBattleSession } from "../battleSession";
+import type { Outcome } from "../../../../backend/data/outcomeDefs.ts";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type { BattleLog, PendingTarget, PickedCharacter } from "../../store/battle/battleState";
+import type { TurnPlan } from "./planTurn";
 
-function typedInBonuses(actor, targets) {
+export interface TargetRoll {
+    rollOutcome?: { outcomeKey?: Outcome | null; avgOutcomeKey?: Outcome | null };
+}
+
+export interface TurnResult {
+    updatedActiveActor: Combatant;
+    updatedTargetCharacters: Combatant[];
+    pendingOutcomes?: PendingTarget[];
+    log?: BattleLog;
+    actionStats?: Partial<Record<string, TargetRoll>>;
+}
+
+type Answer = { data: TurnResult; failure?: undefined } | { failure: string; data?: undefined };
+
+function typedInBonuses(actor: Combatant, targets: PickedCharacter[]) {
     const session = readBattleSession();
     return {
         offensiveBonuses: session?.[actor.sourceID]?.offensiveBonuses ?? {},
         characterDefensiveBonuses: Object.fromEntries(
-            targets.map(t => [t.sourceID, session?.[t.sourceID]?.defensiveBonuses ?? {}]),
+            targets.map(({ sourceID = "" }) => [sourceID, session?.[sourceID]?.defensiveBonuses ?? {}]),
         ),
     };
 }
 
-function requestBody({ actor, targets, action, choices, critSpec, diceMode, round }) {
+function requestBody({ actor, targets, action, choices, critSpec, diceMode, round }: TurnPlan) {
     return {
         activeActor: actor,
         targetCharacters: targets,
@@ -30,7 +48,7 @@ function requestBody({ actor, targets, action, choices, critSpec, diceMode, roun
     };
 }
 
-export async function requestTurn(plan) {
+export async function requestTurn(plan: TurnPlan): Promise<Answer> {
     const res = await apiFetch(`${BACKEND_BASE_URL}/battles`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

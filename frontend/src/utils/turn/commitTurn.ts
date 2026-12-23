@@ -2,14 +2,18 @@ import { useBattleStore } from "../../store/battleStore";
 import { useRewindStore } from "../../store/rewindStore";
 import { applyPendingAction } from "./applyPendingAction";
 import { queueCritSpecPrompts } from "./critSpecPrompts";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type { BattleSettings, BattleStore, CharacterRef, TurnContext } from "../../store/battle/battleState";
+import type { TurnPlan } from "./planTurn";
+import type { TargetRoll, TurnResult } from "./requestTurn";
 
-function spendCosts({ settings, spendActions, spendCast }, actorRef, { actionCost, spellCost }) {
+function spendCosts({ settings, spendActions, spendCast }: BattleStore, actorRef: CharacterRef, { actionCost, spellCost }: TurnPlan) {
     if (!settings.autoActions) spendActions(actorRef, actionCost);
     if (spellCost) spendCast(actorRef, spellCost);
 }
 
 //The server answers with the actor as it was sent, so what was spent since is kept from the live one
-function mergeActor(live, updated, settings, spentTrait) {
+function mergeActor(live: Combatant, updated: Combatant, settings: BattleSettings, spentTrait: string | null): Combatant {
     return {
         ...live,
         ...updated,
@@ -22,17 +26,17 @@ function mergeActor(live, updated, settings, spentTrait) {
     };
 }
 
-const obviousActionEnds = (actor) => (actor.effects ?? [])
+const obviousActionEnds = (actor: Combatant) => (actor.effects ?? [])
     .filter(e => e.endsOnObviousAction)
     .map(e => e.source?.instanceId)
-    .filter(Boolean);
+    .filter(id => id != null);
 
-const wasCrit = (stats) =>
+const wasCrit = (stats: TargetRoll | undefined) =>
     [stats?.rollOutcome?.outcomeKey, stats?.rollOutcome?.avgOutcomeKey].includes("criticalSuccess");
 
-function queueOutcomes({ settings, setPendingAction }, plan, data) {
+function queueOutcomes({ settings, setPendingAction }: BattleStore, plan: TurnPlan, data: TurnResult) {
     const { actor, targets, critSpec, choices } = plan;
-    const actionContext = {
+    const actionContext: TurnContext = {
         actorName: actor.name, actorId: actor.id, actorSide: actor.side, actionName: plan.actionName, round: plan.round,
     };
     const consume = choices.consume?.slug ? { side: actor.side, id: actor.id, slug: choices.consume.slug } : null;
@@ -53,9 +57,9 @@ function queueOutcomes({ settings, setPendingAction }, plan, data) {
     });
 }
 
-export function commitTurn(battle, plan, data) {
+export function commitTurn(battle: BattleStore, plan: TurnPlan, data: TurnResult) {
     useRewindStore.getState().capture(`${plan.actor.name}: ${plan.actionName}`);
-    const actorRef = useBattleStore.getState().target.activeActor ?? battle.target.activeActor;
+    const actorRef = useBattleStore.getState().target.activeActor ?? plan.actor;
     const updated = data.updatedActiveActor;
 
     spendCosts(battle, actorRef, plan);

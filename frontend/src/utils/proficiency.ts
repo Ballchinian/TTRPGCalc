@@ -10,7 +10,7 @@ export type ProficiencyRank = (typeof PROFICIENCY_RANKS)[number]["id"];
 
 type NumberInput = number | string;
 
-const recordOf = <K extends string, V>(keys: readonly K[], valueFor: (key: K) => V) =>
+export const recordOf = <K extends string, V>(keys: readonly K[], valueFor: (key: K) => V) =>
     Object.fromEntries(keys.map(key => [key, valueFor(key)])) as Record<K, V>;
 
 export const RANK_IDS = PROFICIENCY_RANKS.map(r => r.id);

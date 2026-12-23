@@ -1,22 +1,30 @@
 import { applyEffectsToChar as engineApplyEffects, commitResolved } from "../../../../backend/modules/encounter/commit.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { queueCritSpecPrompts } from "./critSpecPrompts";
+import type { Outcome } from "../../../../backend/data/outcomeDefs.ts";
+import type { ActionEffect } from "../../../../backend/types/action.ts";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type {
+    OutcomeChoice, PendingAction, PendingTarget, ResolvedAction, TurnContext,
+} from "../../store/battle/battleState";
 
-const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
+const HIT_OUTCOMES = new Set<Outcome>(["success", "criticalSuccess"]);
 
-export const applyEffectsToChar = (char, effects, actionContext, ignoreHP = false, opponentId = null) =>
+export const applyEffectsToChar = (
+    char: Combatant, effects: ActionEffect[], actionContext: TurnContext, ignoreHP = false, opponentId: string | null = null,
+) =>
     engineApplyEffects(char, effects, actionContext, { ignoreHP, opponentId });
 
-function spendRidersOnHit(effects, outcome, { actorSide, actorId }) {
+function spendRidersOnHit(effects: ActionEffect[], outcome: Outcome, { actorSide, actorId }: TurnContext) {
     if (!HIT_OUTCOMES.has(outcome)) return;
-    const spent = effects.map(e => e._spends).filter(Boolean);
+    const spent = effects.flatMap(e => (e.type === "damage" && e._spends ? [e._spends] : []));
     if (spent.length === 0) return;
     useBattleStore.getState().updateCharacterInList(actorSide, actorId, c => ({
         ...c, spentRiders: [...new Set([...(c.spentRiders ?? []), ...spent])],
     }));
 }
 
-function finishPendingAction({ consume }) {
+function finishPendingAction({ consume }: PendingAction) {
     const { updateCharacterInList, clearPendingAction } = useBattleStore.getState();
     if (consume?.slug) {
         updateCharacterInList(consume.side, consume.id, c => ({
@@ -26,7 +34,7 @@ function finishPendingAction({ consume }) {
     clearPendingAction();
 }
 
-function applyResolvedTargets(pendingAction) {
+function applyResolvedTargets(pendingAction: ResolvedAction) {
     const { updateCharacterInList } = useBattleStore.getState();
     pendingAction.updatedTargets.forEach(updated => {
         updateCharacterInList(updated.side, updated.id, c => ({
@@ -40,7 +48,7 @@ function applyResolvedTargets(pendingAction) {
     finishPendingAction(pendingAction);
 }
 
-function applyOutcomeEffects(effects, target, { actionContext, ignoreHP }) {
+function applyOutcomeEffects(effects: ActionEffect[], target: PendingTarget, { actionContext, ignoreHP }: OutcomeChoice) {
     const { updateCharacterInList } = useBattleStore.getState();
     const { actorSide, actorId } = actionContext;
     const onActor = effects.filter(e => e.target === "activeActor");
@@ -51,7 +59,7 @@ function applyOutcomeEffects(effects, target, { actionContext, ignoreHP }) {
     }
 }
 
-function logChosenOutcome(targetId, outcome) {
+function logChosenOutcome(targetId: string, outcome: Outcome) {
     const { log, setLog } = useBattleStore.getState();
     const lines = (log.lines || []).map(line => {
         if (!line.isChoosePending || line.targetId !== targetId) return line;
@@ -62,13 +70,15 @@ function logChosenOutcome(targetId, outcome) {
             ...line,
             isChoosePending: false,
             body: `${prefix}${chosen?.summary ?? "-"}`,
-            ...(parts?.length > 0 && { bodyParts: [{ type: "text", text: prefix }, ...parts] }),
+            ...(parts && parts.length > 0 && { bodyParts: [{ type: "text" as const, text: prefix }, ...parts] }),
         };
     });
     setLog({ ...log, lines });
 }
 
-function promptForChosenCrits({ critSpecGroup, critSpecWeaponDice, actionContext }, chosenOutcomes) {
+function promptForChosenCrits(
+    { critSpecGroup, critSpecWeaponDice, actionContext }: OutcomeChoice, chosenOutcomes: OutcomeChoice["chosenOutcomes"],
+) {
     queueCritSpecPrompts({
         group: critSpecGroup,
         crittedIds: Object.keys(chosenOutcomes).filter(id => chosenOutcomes[id] === "criticalSuccess"),
@@ -79,21 +89,21 @@ function promptForChosenCrits({ critSpecGroup, critSpecWeaponDice, actionContext
     });
 }
 
-function applyChosenOutcome(pendingAction, outcome, targetId) {
+function applyChosenOutcome(pendingAction: OutcomeChoice, outcome: Outcome | null, targetId: string | null) {
     const target = pendingAction.perTarget.find(t => t.id === targetId);
     if (!target) return;
-    const effects = target.resolvedOutcomes?.[outcome];
-    if (!effects) {
+    const effects = outcome ? target.resolvedOutcomes[outcome] : undefined;
+    if (!outcome || !effects) {
         console.warn("applyPendingAction: unknown outcome", outcome);
         return;
     }
 
     applyOutcomeEffects(effects, target, pendingAction);
     spendRidersOnHit(effects, outcome, pendingAction.actionContext);
-    logChosenOutcome(targetId, outcome);
+    logChosenOutcome(target.id, outcome);
 
     const perTarget = pendingAction.perTarget.filter(t => t.id !== targetId);
-    const chosenOutcomes = { ...pendingAction.chosenOutcomes, [targetId]: outcome };
+    const chosenOutcomes = { ...pendingAction.chosenOutcomes, [target.id]: outcome };
     if (perTarget.length > 0) {
         useBattleStore.getState().setPendingAction({ ...pendingAction, perTarget, chosenOutcomes });
         return;
@@ -102,7 +112,7 @@ function applyChosenOutcome(pendingAction, outcome, targetId) {
     promptForChosenCrits(pendingAction, chosenOutcomes);
 }
 
-export function applyPendingAction(outcome = null, targetId = null) {
+export function applyPendingAction(outcome: Outcome | null = null, targetId: string | null = null) {
     const { pendingAction } = useBattleStore.getState();
     if (!pendingAction) return;
     if (pendingAction.mode === "auto") applyResolvedTargets(pendingAction);

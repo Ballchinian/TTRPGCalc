@@ -1,19 +1,19 @@
 import { BACKEND_BASE_URL } from "./config";
 
-let accessToken = null;
-let refreshing = null;
+let accessToken: string | null = null;
+let refreshing: Promise<string | null> | null = null;
 
-export function setToken(token) {
+export function setToken(token: string | null) {
     accessToken = token;
 }
 
-export function getUserID() {
+export function getUserID(): string | null {
     if (!accessToken) return null;
-    try { return JSON.parse(atob(accessToken.split(".")[1])).userID ?? null; }
+    try { return JSON.parse(atob(accessToken.split(".")[1] ?? "")).userID ?? null; }
     catch { return null; }
 }
 
-async function requestToken() {
+async function requestToken(): Promise<string | null> {
     try {
         const res = await fetch(`${BACKEND_BASE_URL}/auth/refresh`, { method: "POST", credentials: "include" });
         if (!res.ok) return null;
@@ -32,8 +32,8 @@ export function refreshAccessToken() {
     return refreshing;
 }
 
-export async function apiFetch(url, options = {}) {
-    const request = (token) => fetch(url, {
+export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response | undefined> {
+    const request = (token: string | null) => fetch(url, {
         ...options,
         headers: { ...options.headers, Authorization: `Bearer ${token}` },
         credentials: "include",

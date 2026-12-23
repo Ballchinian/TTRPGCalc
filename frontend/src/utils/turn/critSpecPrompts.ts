@@ -1,38 +1,66 @@
-import { CRIT_SPEC_DEFS } from "../../data/critSpecDefs";
+import { CRIT_SPEC_DEFS, type CritSpecDef } from "../../data/critSpecDefs";
 import { combatantsOf } from "../../store/battle/combatants";
 import { useBattleStore } from "../../store/battleStore";
 import { capitalise } from "../capitalise";
 import { applyEffectsToChar } from "./applyPendingAction";
+import type { ConditionEffect } from "../../../../backend/types/action.ts";
+import type { Combatant } from "../../../../backend/types/combatant.ts";
+import type { Dice, DicePool } from "../../../../backend/utility/diceUtils.ts";
+import type { DiceMode } from "../../data/diceModes";
+import type { ChangeCombatant, CreaturePrompt, SavePrompt, TurnContext } from "../../store/battle/battleState";
 
-const rollDie = (faces) => Math.floor(Math.random() * faces) + 1;
+interface Attack {
+    diceMode: DiceMode;
+    actor: Combatant | null;
+    weaponDice: Dice | null;
+    actionContext: TurnContext;
+}
 
-function rollDice({ numRolled = 0, diceRolled = 1 }) {
+interface CritSpecRequest extends Attack {
+    group: string | null;
+    crittedIds: string[];
+}
+
+interface Save {
+    name: string;
+    saveLabel: string;
+    conditionLabel: string;
+    saveMod: number;
+    classDC: number;
+}
+
+type SaveDef = Extract<CritSpecDef, { kind: "save" }>;
+type SaveResultFields = Pick<SavePrompt, "description" | "predetermined" | "probability" | "rollDisplay">;
+
+const rollDie = (faces: number) => Math.floor(Math.random() * faces) + 1;
+
+function rollDice({ numRolled = 0, diceRolled = 1 }: Partial<DicePool>) {
     let sum = 0;
     for (let i = 0; i < numRolled; i++) sum += rollDie(diceRolled);
     return sum;
 }
-const averageDice = ({ numRolled = 0, diceRolled = 1 }) => Math.round(numRolled * (diceRolled + 1) / 2);
+const averageDice = ({ numRolled = 0, diceRolled = 1 }: Partial<DicePool>) => Math.round(numRolled * (diceRolled + 1) / 2);
 
 //A natural 1 always fails and a natural 20 always succeeds
-const saveSuccessChance = (saveMod, classDC) => Math.min(Math.max(21 - (classDC - saveMod), 1), 19) / 20;
-const savePasses = (roll, total, classDC) => roll === 20 || (roll !== 1 && total >= classDC);
+const saveSuccessChance = (saveMod: number, classDC: number) => Math.min(Math.max(21 - (classDC - saveMod), 1), 19) / 20;
+const savePasses = (roll: number, total: number, classDC: number) => roll === 20 || (roll !== 1 && total >= classDC);
 
 const everyone = () => combatantsOf(useBattleStore.getState().parties);
-const findChar = (id) => everyone().find(c => c.id === id);
+const findChar = (id: string) => everyone().find(c => c.id === id);
 
-function updateById(id, change) {
+function updateById(id: string, change: ChangeCombatant) {
     const char = findChar(id);
     if (char) useBattleStore.getState().updateCharacterInList(char.side, id, change);
 }
 
-function dealDamage(id, amount) {
+function dealDamage(id: string, amount: number) {
     if (amount <= 0) return;
     updateById(id, c => ({
         ...c, stats: { ...c.stats, currentHealth: Math.max(0, c.stats.currentHealth - amount) },
     }));
 }
 
-function adjacentDamagePrompt(critted, { diceMode, weaponDice }) {
+function adjacentDamagePrompt(critted: Combatant, { diceMode, weaponDice }: Attack): Omit<CreaturePrompt, "id"> {
     const rolled = diceMode === "luck";
     const amount = rolled ? rollDice(weaponDice ?? {}) : averageDice(weaponDice ?? {});
     return {
@@ -44,7 +72,7 @@ function adjacentDamagePrompt(critted, { diceMode, weaponDice }) {
     };
 }
 
-const saveInMode = {
+const saveInMode: Record<DiceMode, (save: Save) => SaveResultFields> = {
     choose: ({ name, saveLabel, conditionLabel }) => ({
         description: `${name} attempts a ${saveLabel} save vs your class DC. On a failure it is ${conditionLabel}.`,
     }),
@@ -74,8 +102,10 @@ const saveInMode = {
     },
 };
 
-function savePrompt(critted, { def, diceMode, actor, actionContext }) {
-    const effect = {
+function savePrompt(
+    critted: Combatant, def: SaveDef, { diceMode, actor, actionContext }: Attack,
+): Omit<SavePrompt, "id"> {
+    const effect: ConditionEffect = {
         type: "addCondition", condition: def.condition, duration: def.duration, ...(def.value && { adjustBy: def.value }),
     };
     return {
@@ -96,13 +126,15 @@ function savePrompt(critted, { def, diceMode, actor, actionContext }) {
     };
 }
 
-const PROMPTS = { save: savePrompt, adjacentDamage: adjacentDamagePrompt };
+function promptFor(critted: Combatant, def: CritSpecDef | undefined, attack: Attack) {
+    if (def?.kind === "save") return savePrompt(critted, def, attack);
+    return def?.kind === "adjacentDamage" ? adjacentDamagePrompt(critted, attack) : null;
+}
 
-export function queueCritSpecPrompts({ group, crittedIds, ...attack }) {
-    const def = CRIT_SPEC_DEFS[group];
-    const promptFor = PROMPTS[def?.kind];
-    if (!promptFor) return;
-    crittedIds.map(findChar).filter(Boolean).forEach(critted => {
-        useBattleStore.getState().addNichePrompt({ id: `${group}-${critted.id}`, ...promptFor(critted, { def, ...attack }) });
+export function queueCritSpecPrompts({ group, crittedIds, ...attack }: CritSpecRequest) {
+    if (!group) return;
+    crittedIds.map(findChar).filter(char => char !== undefined).forEach(critted => {
+        const prompt = promptFor(critted, CRIT_SPEC_DEFS[group], attack);
+        if (prompt) useBattleStore.getState().addNichePrompt({ id: `${group}-${critted.id}`, ...prompt });
     });
 }

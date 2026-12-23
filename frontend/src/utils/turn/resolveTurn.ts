@@ -1,14 +1,15 @@
 import { useBattleStore } from "../../store/battleStore";
 import { commitTurn } from "./commitTurn";
-import { planTurn } from "./planTurn";
+import { planTurn, type TurnChoices } from "./planTurn";
 import { requestTurn } from "./requestTurn";
+import type { BattleStore } from "../../store/battle/battleState";
 
-async function run(battle, choices) {
+async function run(battle: BattleStore, choices: TurnChoices): Promise<string | null> {
     const { plan, refusal } = await planTurn(battle, choices);
-    if (refusal) return refusal;
+    if (!plan) return refusal;
     try {
         const { data, failure } = await requestTurn(plan);
-        if (failure) return failure;
+        if (!data) return failure;
         commitTurn(battle, plan, data);
         return null;
     } catch (err) {
@@ -17,7 +18,7 @@ async function run(battle, choices) {
     }
 }
 
-export async function resolveTurn(choices = {}) {
+export async function resolveTurn(choices: TurnChoices = {}) {
     const battle = useBattleStore.getState();
     battle.setError("");
     const problem = await run(battle, choices);
