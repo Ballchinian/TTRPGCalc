@@ -3,8 +3,8 @@ import PlainButton from "../../../utility/PlainButton";
 import LogText from "./LogText";
 
 const listStyle = { marginTop: "5px", paddingLeft: "8px", borderLeft: "1px solid rgba(255,255,255,0.1)" };
-const effectStyle = { fontSize: "12px", color: "rgba(255,255,255,0.6)", paddingLeft: "6px" };
-const facesStyle = { color: "rgba(255,255,255,0.6)", marginLeft: "6px" };
+const effectStyle = { fontSize: "12px", color: "var(--app-muted)", paddingLeft: "6px" };
+const facesStyle = { color: "var(--app-muted)", marginLeft: "6px" };
 const headingStyle = { marginTop: "6px", fontSize: "13px", color: "rgba(255,255,255,0.85)" };
 
 function Outcome({ outcome: { label, chance, faces, summary, summaryParts }, onChoose }) {

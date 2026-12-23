@@ -22,7 +22,7 @@ const blockedRemoveStyle = {
 const sustainStyle = { ...buttonStyle, backgroundColor: "rgba(90,140,255,0.75)" };
 const keepStyle = { ...buttonStyle, backgroundColor: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" };
 const nameStyle = { color: "white", fontSize: "13px" };
-const effectStyle = { color: "rgba(255,255,255,0.55)", fontSize: "13px" };
+const effectStyle = { color: "var(--app-muted)", fontSize: "13px" };
 const blockedHintStyle = { fontSize: "11px", color: "rgba(255,200,50,0.55)", marginTop: "2px", textAlign: "right" };
 
 //Off-guard stands for as long as another condition, such as prone, grants it

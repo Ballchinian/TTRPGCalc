@@ -1,62 +1,6 @@
-/* Button variants: success commits, primary opens choices, danger resets or removes, secondary is anything else */
-:root {
-  --bs-body-color: #a6c0b7;
-  --bs-body-color-rgb: 166, 192, 183;
-  --bs-body-bg: #051c3d;
-  --bs-secondary-color: rgba(166, 192, 183, 0.75);
-  --bs-secondary-color-rgb: 166, 192, 183;
-  --bs-tertiary-color: rgba(166, 192, 183, 0.5);
-  --bs-tertiary-color-rgb: 166, 192, 183;
-  --bs-success: #28a745;
-  --bs-success-rgb: 40, 167, 69;
-
-  --app-success: var(--bs-success);
-  --app-text: var(--bs-body-color);
-  --app-panel: #1e1e2e;
-  --app-danger: #f1707b;
-  --app-alert: #e05555;
-}
-
-.card {
-  --bs-card-bg: #091629;
-  --bs-card-border-color: rgba(255, 255, 255, 0.15);
-}
-
-/* WCAG 1.4.3: Bootstrap's own shades miss 4.5:1 on the navy background */
-.btn-success {
-  --bs-btn-bg: #1e7e34;
-  --bs-btn-border-color: #1e7e34;
-  --bs-btn-hover-bg: #1a6e2d;
-  --bs-btn-hover-border-color: #1a6e2d;
-  --bs-btn-active-bg: #165d26;
-  --bs-btn-active-border-color: #165d26;
-  --bs-btn-disabled-bg: #1e7e34;
-  --bs-btn-disabled-border-color: #1e7e34;
-}
-
-.btn-outline-success {
-  --bs-btn-color: #28a745;
-  --bs-btn-border-color: #28a745;
-}
-
-.btn-outline-danger {
-  --bs-btn-color: var(--app-danger);
-  --bs-btn-border-color: #dc3545;
-}
-
-.btn-outline-primary {
-  --bs-btn-color: #6ea8fe;
-  --bs-btn-border-color: #0d6efd;
-}
-
-.btn-outline-secondary {
-  --bs-btn-color: #adb5bd;
-  --bs-btn-border-color: #868e96;
-}
-
-.text-danger {
-  color: var(--app-danger) !important;
-}
+@import './styles/tokens.css';
+@import './styles/bootstrap.css';
+@import './styles/controls.css';
 
 body {
   margin: 0;
@@ -67,36 +11,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
-}
-
-.plain-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  /* WCAG 2.5.8: targets at least 24 by 24 css px */
-  min-width: 24px;
-  min-height: 24px;
-}
-
-.hint-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  cursor: help;
-}
-
-.list-choice:hover {
-  color: var(--app-success);
-}
-
-.file-button:focus-within {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
 }
 
 code {
@@ -112,27 +26,4 @@ a {
 a:hover {
   color: #f0ad4e;
   text-decoration: none;
-}
-
-.form-control,
-.form-select {
-  background-color: #222;
-  color: #fff;
-  border-color: #555;
-}
-.form-control:focus,
-.form-select:focus {
-  background-color: #222;
-  color: #fff;
-  border-color: #8a8a8a;
-  box-shadow: none;
-}
-.form-control::placeholder {
-  color: #8a8a8a;
-}
-
-.tooltip {
-  --bs-tooltip-bg: var(--app-panel);
-  --bs-tooltip-color: #ffffff;
-  --bs-tooltip-opacity: 1;
 }

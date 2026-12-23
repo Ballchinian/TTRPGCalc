@@ -3,7 +3,7 @@ import { capitalise } from "../../../../utils/capitalise";
 import Hint from "../../../utility/Hint";
 
 const popoverBodyStyle = { backgroundColor: "var(--app-panel)", color: "white", fontSize: "12px", maxWidth: "260px", padding: "8px 10px" };
-const rollStyle = { color: "rgba(255,255,255,0.55)", fontSize: "11px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "4px" };
+const rollStyle = { color: "var(--app-muted)", fontSize: "11px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "4px" };
 const underline = (width, color) => ({ borderBottom: `${width} dotted ${color}` });
 const conditionStyle = underline("1px", "rgba(255,255,255,0.7)");
 const damageStyle = underline("1px", "rgba(255,150,100,0.8)");

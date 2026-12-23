@@ -6,7 +6,7 @@ const rowStyle = {
     padding: "5px 0", borderTop: "1px solid rgba(255,255,255,0.07)",
 };
 const nameStyle = { color: "white", fontSize: "13px" };
-const detailStyle = { color: "rgba(255,255,255,0.5)", fontSize: "13px" };
+const detailStyle = { color: "var(--app-muted)", fontSize: "13px" };
 const resultStyle = { fontWeight: "600", fontSize: "13px", marginLeft: "12px" };
 const dismissStyle = {
     marginTop: "10px", width: "100%",

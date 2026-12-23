@@ -4,9 +4,9 @@ import { useBattleStore } from "../../../../store/battleStore";
 import PlainButton from "../../../utility/PlainButton";
 
 const listStyle = { maxHeight: "260px", overflowY: "auto", listStyle: "none", margin: 0, padding: 0 };
-const numberStyle = { width: "16px", color: "rgba(255,255,255,0.6)" };
+const numberStyle = { width: "16px", color: "var(--app-muted)" };
 const selectStyle = { display: "flex", alignItems: "center", gap: "6px", flexGrow: 1, textAlign: "left", textDecoration: "inherit" };
-const totalStyle = { marginLeft: "auto", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: "rgba(255,255,255,0.75)", fontSize: "0.72rem" };
+const totalStyle = { marginLeft: "auto", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: "var(--app-soft)", fontSize: "0.72rem" };
 const rowStyle = (isCurrent, status) => ({
     display: "flex", alignItems: "center", gap: "6px", padding: "2px 4px", borderRadius: "5px",
     fontSize: "0.82rem", marginBottom: "3px", cursor: "grab",

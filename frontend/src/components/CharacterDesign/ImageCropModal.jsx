@@ -4,7 +4,7 @@ import { FRAME, MAX_ZOOM, cropToBlob, fitToFrame, moveTo, overhang, zoomTo } fro
 
 const frameStyle = {
     ...FRAME, position: "relative", margin: "0 auto", overflow: "hidden", borderRadius: 8,
-    background: "#222", cursor: "grab", touchAction: "none",
+    background: "var(--app-field)", cursor: "grab", touchAction: "none",
 };
 const pictureStyle = ({ image, scale, offset }) => ({
     position: "absolute", left: 0, top: 0, width: image.naturalWidth * scale, height: image.naturalHeight * scale, maxWidth: "none",

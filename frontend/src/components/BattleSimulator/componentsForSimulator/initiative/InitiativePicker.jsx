@@ -8,7 +8,7 @@ const overlayStyle = { position: "fixed", top: "20px", left: "50%", transform: "
 
 const Picked = ({ entries }) => (
     <div style={{ fontSize: "0.8rem", marginBottom: "8px" }}>
-        {entries.map((p, i) => <div key={p.id} style={{ color: "rgba(255,255,255,0.75)" }}>{i + 1}. {p.name}</div>)}
+        {entries.map((p, i) => <div key={p.id} style={{ color: "var(--app-soft)" }}>{i + 1}. {p.name}</div>)}
     </div>
 );
 

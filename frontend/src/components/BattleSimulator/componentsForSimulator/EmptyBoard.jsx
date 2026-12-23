@@ -9,8 +9,8 @@ const panelStyle = {
     padding: "16px 20px",
     marginBottom: "10px",
 };
-const leadStyle = { color: "rgba(255,255,255,0.75)", fontSize: "0.9rem", marginBottom: "10px" };
-const listStyle = { color: "rgba(255,255,255,0.6)", fontSize: "0.85rem", paddingLeft: "20px", marginBottom: 0 };
+const leadStyle = { color: "var(--app-soft)", fontSize: "0.9rem", marginBottom: "10px" };
+const listStyle = { color: "var(--app-muted)", fontSize: "0.85rem", paddingLeft: "20px", marginBottom: 0 };
 
 function EmptyBoard() {
     const navigate = useNavigate();

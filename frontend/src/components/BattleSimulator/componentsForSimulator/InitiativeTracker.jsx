@@ -61,7 +61,7 @@ function InitiativeTracker() {
         <div style={panelStyle}>
             <div className="d-flex justify-content-between align-items-center">
                 <span style={titleStyle}>Initiative</span>
-                <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.65)" }}>{diceModeLabel(diceMode)}</span>
+                <span style={{ fontSize: "0.7rem", color: "var(--app-muted)" }}>{diceModeLabel(diceMode)}</span>
             </div>
             {rolled ? <Rolled onRoll={roll} onClear={clearInitiative} /> : <NotRolled onRoll={roll} disabled={isEmpty} />}
             {picking && <InitiativePicker onClose={() => setPicking(false)} />}

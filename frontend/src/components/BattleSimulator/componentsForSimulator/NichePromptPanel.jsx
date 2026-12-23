@@ -18,8 +18,8 @@ const optionStyle = (active) => ({ ...buttonStyle(active), padding: "3px 12px" }
 const skipStyle = { ...buttonStyle(false), padding: "4px 14px" };
 const applyStyle = { ...buttonStyle(true), padding: "4px 14px" };
 const applyDisabledStyle = { ...applyStyle, opacity: 0.4, cursor: "default" };
-const queueStyle = { color: "rgba(255,255,255,0.6)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
-const probabilityStyle = { color: "rgba(255,255,255,0.55)", fontSize: "12px", textAlign: "center", marginBottom: "10px" };
+const queueStyle = { color: "var(--app-muted)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
+const probabilityStyle = { color: "var(--app-muted)", fontSize: "12px", textAlign: "center", marginBottom: "10px" };
 const rollBoxStyle = {
     textAlign: "center", marginBottom: "10px", padding: "8px 12px",
     backgroundColor: "rgba(255,255,255,0.04)", borderRadius: "6px",
@@ -29,7 +29,7 @@ const rollNumberStyle = (outcome) => ({
     display: "block", fontSize: "28px", fontWeight: "700", lineHeight: "1.1",
     color: outcome === "failed" ? "rgba(220,80,60,0.9)" : "rgba(80,200,100,0.9)",
 });
-const rollLabelStyle = { display: "block", fontSize: "11px", color: "rgba(255,255,255,0.6)", marginTop: "3px" };
+const rollLabelStyle = { display: "block", fontSize: "11px", color: "var(--app-muted)", marginTop: "3px" };
 
 const RollResult = ({ rollDisplay: { outcome, roll, label, total, dc } }) => (
     <div style={rollBoxStyle}>

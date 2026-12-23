@@ -69,7 +69,7 @@
     padding: 4px 6px;
     border-radius: 4px;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--app-muted);
 }
 
 .log-outcome + .log-outcome {
@@ -92,7 +92,7 @@
 
 .sim-settings-modal .nav-tabs {
     --bs-nav-tabs-border-color: rgba(255, 255, 255, 0.2);
-    --bs-nav-link-color: rgba(255, 255, 255, 0.6);
+    --bs-nav-link-color: var(--app-muted);
     --bs-nav-link-hover-color: #fff;
     --bs-nav-tabs-link-active-color: #fff;
     --bs-nav-tabs-link-active-bg: transparent;

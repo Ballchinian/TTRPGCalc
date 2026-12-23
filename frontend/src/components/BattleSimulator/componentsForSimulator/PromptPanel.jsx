@@ -11,7 +11,7 @@ const panelStyle = {
     boxShadow: "0 4px 20px rgba(0,0,0,0.6)",
 };
 const titleStyle = { fontWeight: "600", fontSize: "14px", marginBottom: "2px" };
-const subtitleStyle = { color: "rgba(255,255,255,0.6)", fontSize: "12px", marginBottom: "10px" };
+const subtitleStyle = { color: "var(--app-muted)", fontSize: "12px", marginBottom: "10px" };
 
 function PromptPanel({ layer, borderColor, titleColor, title, subtitle, children }) {
     return (
