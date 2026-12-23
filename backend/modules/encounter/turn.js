@@ -126,12 +126,18 @@ const OUTLIVES_ROUND = new Set([
     "decrement", "endOfNextTurn", "startOfNextTurn", "sustained", "startOfTargetTurn", "manual", "flatCheck",
 ]);
 
+const outlivesRound = (e) => {
+    //Off-guard has no duration of its own. syncOffGuard drops it when nothing grants it any more
+    if (e.slug === OFF_GUARD && !e.duration) return true;
+    return e.duration?.type === "rounds" ? e.duration.remaining > 0 : OUTLIVES_ROUND.has(e.duration?.type);
+};
+
 //Ticks the durations counted in rounds. An unknown type is dropped rather than left to accumulate
 export const tickRoundDurations = (effects) => (effects ?? [])
     .map(e => (e.duration?.type === "rounds"
         ? { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } }
         : e))
-    .filter(e => (e.duration?.type === "rounds" ? e.duration.remaining > 0 : OUTLIVES_ROUND.has(e.duration?.type)));
+    .filter(outlivesRound);
 
 /*
     The actions a creature regains. Quickened hands its extra action out before stunned and slowed take

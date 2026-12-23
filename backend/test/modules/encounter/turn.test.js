@@ -1,5 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { applyEffectsToChar, manageOffGuard } from "../../../modules/encounter/commit.js";
 import { endTurn, endRound, startTurn, takeObviousAction, spendActions, syncOffGuard } from "../../../modules/encounter/turn.js";
 
 /*
@@ -340,6 +341,17 @@ describe("off-guard follows the conditions that grant it", () => {
     test("a hand-toggled off-guard is left alone, having no condition behind it", () => {
         const char = hero({ effects: [offGuard], offGuardSources: ["manual"] });
         assert.ok(slugsOf(find(roundEnd([char, foe()]).combatants, "h1")).includes("off-guard"));
+    });
+
+    test("off-guard granted by the engine itself lasts as long as its source", () => {
+        const context = { actorId: "f1", actorName: "Foe", actorSide: "foes", round: 1, actionName: "Trip" };
+        const tripped = applyEffectsToChar(
+            hero(), [{ type: "addCondition", condition: "prone", duration: { type: "manual" } }], context,
+        );
+        const flanked = manageOffGuard(hero(), "manual", "add");
+        for (const char of [tripped, flanked]) {
+            assert.ok(slugsOf(find(roundEnd([char, foe()]).combatants, "h1")).includes("off-guard"));
+        }
     });
 
     test("syncOffGuard on its own is the same rule, for anything that removes effects", () => {
