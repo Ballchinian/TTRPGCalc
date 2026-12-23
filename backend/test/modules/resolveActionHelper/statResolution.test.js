@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.js";
-import { getStat, addToStat } from "../../../utility/statAccess.js";
+import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.ts";
+import { getStat, addToStat } from "../../../utility/statAccess.ts";
 
 /*
     Bonus and penalty stacking. This is where a debuff turns into a number, so the rules it encodes

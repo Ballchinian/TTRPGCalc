@@ -1,11 +1,11 @@
 import express from "express";
-import { actionModules } from "../modules/actions/actionModules/actionModules.js";
-import { featureActions } from "../modules/classFeatures/featureActions/featureActions.js";
+import { actionModules } from "../modules/actions/actionModules/actionModules.ts";
+import { featureActions } from "../modules/classFeatures/featureActions/featureActions.ts";
 import { fetchAllEffects } from "../controllers/effectsController.js";
-import { offGuardEffects } from "../modules/effects/effectModules/effectModules.js";
+import { offGuardEffects } from "../modules/effects/effectModules/effectModules.ts";
 import { fetchActions, addAction, updateAction, deleteAction } from "../controllers/actionController.js";
-import { traitModules } from "../modules/actions/traitModules/traitModules.js";
-import { DAMAGE_TYPES, DAMAGE_CATEGORIES } from "../data/damageTypes.js";
+import { traitModules } from "../modules/actions/traitModules/traitModules.ts";
+import { DAMAGE_TYPES, DAMAGE_CATEGORIES } from "../data/damageTypes.ts";
 
 const router = express.Router();
 

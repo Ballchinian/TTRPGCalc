@@ -1,8 +1,8 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import applyStatChanges from "../../../../modules/resolveActionHelper/statResolution.js";
-import { formatAction } from "../../../../modules/resolveActionHelper/formatAction.js";
-import { exactAvgOfDice } from "../../../../utility/diceUtils.js";
+import applyStatChanges from "../../../../modules/resolveActionHelper/statResolution.ts";
+import { formatAction } from "../../../../modules/resolveActionHelper/formatAction.ts";
+import { exactAvgOfDice } from "../../../../utility/diceUtils.ts";
 import { mage, ogre, fighter, longsword, fear } from "./fixtures.js";
 
 /*

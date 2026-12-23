@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveActionHelper } from "../../../modules/resolveActionHelper/resolveActionHelper.js";
-import { roundStreams, PURPOSES, slotOf } from "../../../modules/encounter/rng.js";
+import { resolveActionHelper } from "../../../modules/resolveActionHelper/resolveActionHelper.ts";
+import { roundStreams, PURPOSES, slotOf } from "../../../modules/encounter/rng.ts";
 
 /*
     A run that cannot be reproduced cannot be debugged, and two runs handed different dice can only be

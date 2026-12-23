@@ -1,7 +1,7 @@
 import { useBattleStore } from '../store/battleStore';
 import {
     applyEffectsToChar as engineApplyEffects, commitResolved,
-} from '../../../backend/modules/encounter/commit.js';
+} from '../../../backend/modules/encounter/commit.ts';
 import { queueCritSpecPrompts } from './critSpecPrompts';
 
 //The outcomes that count as landing a Strike, mirroring the resolver's own list

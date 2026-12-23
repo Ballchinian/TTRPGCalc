@@ -5,7 +5,7 @@
     relative path.
 */
 
-import { createBattleCharacter } from "../../../../modules/encounter/combatant.js";
+import { createBattleCharacter } from "../../../../modules/encounter/combatant.ts";
 
 const sheet = (name, level, attributes, saves) => ({
     _id: name,

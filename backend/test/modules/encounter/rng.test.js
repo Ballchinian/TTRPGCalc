@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roundStreams, slotOf, PURPOSES } from "../../../modules/encounter/rng.js";
+import { roundStreams, slotOf, PURPOSES } from "../../../modules/encounter/rng.ts";
 
 const draws = (stream, n) => Array.from({ length: n }, () => stream.d20());
 

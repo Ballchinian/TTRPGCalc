@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withHeightening, heighteningSteps, resolveCastRank, cantripRank, baseRank } from "../../../modules/actions/heightening.js";
+import { withHeightening, heighteningSteps, resolveCastRank, cantripRank, baseRank } from "../../../modules/actions/heightening.ts";
 
 /*
     Comparing a spell at two ranks is one of the questions this app exists to answer, so the step

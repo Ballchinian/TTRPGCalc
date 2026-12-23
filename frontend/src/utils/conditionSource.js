@@ -1,1 +1,1 @@
-export { newConditionInstanceId, buildConditionSource, resolveConditionSource } from "../../../backend/utility/conditionSource.js";
+export { newConditionInstanceId, buildConditionSource, resolveConditionSource } from "../../../backend/utility/conditionSource.ts";

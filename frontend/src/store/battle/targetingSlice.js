@@ -1,4 +1,4 @@
-import { startTurn as engineStartTurn } from "../../../../backend/modules/encounter/turn.js";
+import { startTurn as engineStartTurn } from "../../../../backend/modules/encounter/turn.ts";
 import { readBattleSession } from "../../utils/battleSession";
 import { combatantsOf } from "./combatants";
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDamageToPools, tempHPAbsorbed, grantTempHP } from "../../utility/hpPools.js";
+import { applyDamageToPools, tempHPAbsorbed, grantTempHP } from "../../utility/hpPools.ts";
 
 test("applyDamageToPools: takes damage off health when there is no temporary pool", () => {
     assert.deepEqual(applyDamageToPools({ tempHP: 0, currentHealth: 30 }, 12), { tempHP: 0, currentHealth: 18 });

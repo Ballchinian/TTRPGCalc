@@ -5,7 +5,7 @@
 */
 import {
     endTurn as engineEndTurn, endRound as engineEndRound, takeObviousAction as engineTakeObviousAction,
-} from "../../../../backend/modules/encounter/turn.js";
+} from "../../../../backend/modules/encounter/turn.ts";
 import { canAfford, refillPool, spendResource } from "../../utils/resources";
 import { combatantsOf, partiesFrom } from "./combatants";
 

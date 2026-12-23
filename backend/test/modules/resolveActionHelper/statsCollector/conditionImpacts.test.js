@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.js";
+import { collectStats } from "../../../../modules/resolveActionHelper/statsCollector.ts";
 import { rollEntry, conditionSource, targetChar, actorChar, frightenedOnTarget } from "./fixtures.js";
 
 test("collectStats: no conditions in the breakdown means nothing to attribute", () => {

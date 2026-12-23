@@ -6,4 +6,4 @@
     agreed because they were three lines of data each, not because anything checked, and the resolver's
     copy is the one that decides what actually lands.
 */
-export { CONDITION_COVERS, isCoveredByHigher, supersededBy } from "../../../backend/modules/resolveActionHelper/actionResolution.js";
+export { CONDITION_COVERS, isCoveredByHigher, supersededBy } from "../../../backend/modules/resolveActionHelper/actionResolution.ts";

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDamageBudget, applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.js";
-import { applyDamageToPools, tempHPAbsorbed } from "../../../utility/hpPools.js";
+import { createDamageBudget, applyDamageModifiers, getDamageModInfo, conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.ts";
+import { applyDamageToPools, tempHPAbsorbed } from "../../../utility/hpPools.ts";
 
 test("applyDamageModifiers: passes damage through untouched with no modifiers", () => {
     assert.equal(applyDamageModifiers(10, "fire", {}), 10);
