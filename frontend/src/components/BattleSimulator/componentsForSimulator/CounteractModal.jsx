@@ -6,12 +6,13 @@ import {
     counteractModifier, counteracts, degreeOfSuccess, effectDefence, mostLikelyOutcome, outcomeChances, reachOfOutcome,
 } from "../../../utils/counteract";
 import DarkModal from "../../utility/DarkModal";
+import PlainButton from "../../utility/PlainButton";
 
 const boxStyle = { textAlign: "center", padding: "10px", borderRadius: "6px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", marginBottom: "12px" };
 const rollStyle = { fontSize: "30px", fontWeight: 700, lineHeight: 1.1 };
 const outcomeBtnStyle = (active) => ({
-    padding: "3px 10px", fontSize: "12px", borderRadius: "4px", cursor: "pointer",
-    background: active ? "rgba(90,140,255,0.85)" : "rgba(255,255,255,0.08)",
+    padding: "3px 10px", fontSize: "12px", borderRadius: "4px",
+    background: active ? "#2f5fc4" : "rgba(255,255,255,0.08)",
     color: "white", border: active ? "none" : "1px solid rgba(255,255,255,0.2)",
 });
 
@@ -19,13 +20,13 @@ const OUTCOMES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 const percent = (chance) => `${Math.round(chance * 100)}%`;
 
 const NumberField = ({ label, min, max, value, onChange }) => (
-    <Col xs={4}>
+    <Form.Group as={Col} xs={4} controlId={`counteract-${label.replace(" ", "-")}`}>
         <Form.Label className="small">{label}</Form.Label>
         <Form.Control
             type="number" size="sm" min={min} max={max} value={value}
             onChange={e => onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))}
         />
-    </Col>
+    </Form.Group>
 );
 
 function CheckResult({ roll, modifier, dc, outcome, chance }) {
@@ -45,9 +46,9 @@ function CheckResult({ roll, modifier, dc, outcome, chance }) {
 const OutcomePicker = ({ chances, outcome, onPick }) => (
     <div className="d-flex gap-1 justify-content-center flex-wrap mb-3">
         {OUTCOMES.map(key => (
-            <span key={key} role="button" style={outcomeBtnStyle(outcome === key)} onClick={() => onPick(key)}>
+            <PlainButton key={key} aria-pressed={outcome === key} style={outcomeBtnStyle(outcome === key)} onClick={() => onPick(key)}>
                 {OUTCOME_LABELS[key]} {percent(chances[key])}
-            </span>
+            </PlainButton>
         ))}
     </div>
 );

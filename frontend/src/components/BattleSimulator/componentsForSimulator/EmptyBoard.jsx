@@ -1,13 +1,5 @@
-import { useNavigate } from "react-router-dom";
 import { Button } from "react-bootstrap";
-
-/*
-    Shown until someone is on the board. Ordered rather than listed: nothing else in the simulator
-    responds until a character is added, so that step comes first and the rest is what it unlocks.
-
-    The example is offered last rather than first: reading a finished fight answers "what is this
-    for", which is only worth asking once the four steps have said what the buttons do.
-*/
+import { useNavigate } from "react-router-dom";
 
 const panelStyle = {
     maxWidth: "620px",

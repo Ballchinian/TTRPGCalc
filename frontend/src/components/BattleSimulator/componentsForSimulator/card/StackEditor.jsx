@@ -13,12 +13,13 @@ const LevelField = ({ form: { form, patch, confirm, close } }) => (
         <div className="d-flex gap-1 align-items-center mb-2">
             <input
                 type="number" value={form.inputValue} min={0} max={MAX_STACK} autoFocus
+                aria-label={`${form.effect.slug} ${form.isPersistent ? "amount" : "level"}`}
                 onChange={e => patch({ inputValue: e.target.value })}
                 onKeyDown={e => { if (e.key === "Enter") confirm(); if (e.key === "Escape") close(); }}
                 style={numberInputStyle}
             />
-            <Button size="sm" variant="success" onClick={confirm}>✓</Button>
-            <Button size="sm" variant="secondary" onClick={close}>✕</Button>
+            <Button size="sm" variant="success" aria-label="Save" onClick={confirm}>✓</Button>
+            <Button size="sm" variant="secondary" aria-label="Cancel" onClick={close}>✕</Button>
         </div>
     </>
 );
@@ -28,7 +29,7 @@ function DamageTypeField({ value, onChange }) {
     return (
         <>
             <div style={labelStyle}>Damage Type:</div>
-            <select value={value} onChange={e => onChange(e.target.value)} style={fullWidthFieldStyle}>
+            <select aria-label="Damage type" value={value} onChange={e => onChange(e.target.value)} style={fullWidthFieldStyle}>
                 {(damageTypes ?? []).map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
             </select>
         </>
@@ -38,7 +39,7 @@ function DamageTypeField({ value, onChange }) {
 function StackEditor({ stackEdit, counteract }) {
     const { form, patch, close } = stackEdit;
     return (
-        <div className="mt-2" onClick={e => e.stopPropagation()}>
+        <div className="mt-2" data-card-form>
             <LevelField form={stackEdit} />
             {form.isPersistent && <DamageTypeField value={form.damageType} onChange={damageType => patch({ damageType })} />}
             {counteract.actor && !form.isPersistent && (

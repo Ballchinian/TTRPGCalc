@@ -68,6 +68,9 @@ const AssistanceSettings = () => (
         <Switch id="compact-cards" setting="compactCards" label="Compact character cards">
             Drops the portrait and the boxes below the conditions, so a six versus six board fits on one screen. Each card still expands on its own.
         </Switch>
+        <Switch id="hotkeys" setting="hotkeys" label="Keyboard shortcuts">
+            On: single letters act on the battle, such as N for the next turn. Turn it off if you use speech input or press keys by accident.
+        </Switch>
     </>
 );
 

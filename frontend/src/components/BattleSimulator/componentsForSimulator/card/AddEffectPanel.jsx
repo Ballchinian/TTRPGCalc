@@ -17,12 +17,12 @@ function PersistentDamageFields({ pending, patch }) {
     const damageTypes = useGameDataStore(state => state.damageTypes);
     return (
         <>
-            <select value={pending.damageType} onChange={e => patch({ damageType: e.target.value })} style={fullWidthFieldStyle}>
+            <select aria-label="Damage type" value={pending.damageType} onChange={e => patch({ damageType: e.target.value })} style={fullWidthFieldStyle}>
                 <option value="">-- Damage type --</option>
                 {(damageTypes ?? []).map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
             </select>
             <input
-                type="number" min={1} placeholder="Amount"
+                type="number" min={1} placeholder="Amount" aria-label="Damage amount"
                 value={pending.damageAmount}
                 onChange={e => patch({ damageAmount: Math.max(1, parseInt(e.target.value, 10) || 1) })}
                 onWheel={e => e.preventDefault()}
@@ -67,13 +67,13 @@ function AddEffectPanel({ character }) {
 
     if (!form.adding) {
         return (
-            <Button variant="outline-info" className="w-100 mt-3" onClick={e => { e.stopPropagation(); form.open(); }}>
+            <Button variant="outline-info" className="w-100 mt-3" onClick={form.open}>
                 Add Effect
             </Button>
         );
     }
     return (
-        <div className="mt-3" onClick={e => e.stopPropagation()}>
+        <div className="mt-3" data-card-form>
             {form.pending ? (
                 <PendingEffectForm character={character} form={form} />
             ) : (

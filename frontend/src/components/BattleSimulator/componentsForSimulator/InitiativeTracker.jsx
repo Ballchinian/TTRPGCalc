@@ -13,7 +13,6 @@ const panelStyle = { background: "rgba(255,255,255,0.05)", border: "1px solid rg
 const ticksOnTurnEnd = (c) => (c?.effects ?? []).some(e =>
     e.duration?.type === "decrement" || (e.duration?.type === "flatCheck" && e.slug.startsWith("persistent ")));
 
-//A turn that changes nothing but the pointer is one click to redo, so it gets no step to go back to
 function advanceTurn() {
     const { initiative: { order, turnIndex }, round, getCharByRef, nextTurn } = useBattleStore.getState();
     const { capture } = useRewindStore.getState();
@@ -34,12 +33,12 @@ const NotRolled = ({ onRoll, disabled }) => (
 
 const Rolled = ({ onRoll, onClear }) => (
     <>
-        <div style={subStyle}>Drag to reorder · click a row to jump to that turn.</div>
+        <div style={subStyle}>Drag or use the arrows to reorder · click a name to jump to that turn.</div>
         <InitiativeOrder />
         <div style={buttonRowStyle}>
             <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={advanceTurn} title="Shortcut: N">Next turn ▶</button>
-            <button type="button" className="btn btn-sm btn-outline-light" onClick={onRoll} title="Re-roll initiative">↻</button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClear} title="Clear initiative">✕</button>
+            <button type="button" className="btn btn-sm btn-outline-light" onClick={onRoll} title="Re-roll initiative" aria-label="Re-roll initiative">↻</button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClear} title="Clear initiative" aria-label="Clear initiative">✕</button>
         </div>
     </>
 );
@@ -62,7 +61,7 @@ function InitiativeTracker() {
         <div style={panelStyle}>
             <div className="d-flex justify-content-between align-items-center">
                 <span style={titleStyle}>Initiative</span>
-                <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.4)" }}>{diceModeLabel(diceMode)}</span>
+                <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.65)" }}>{diceModeLabel(diceMode)}</span>
             </div>
             {rolled ? <Rolled onRoll={roll} onClear={clearInitiative} /> : <NotRolled onRoll={roll} disabled={isEmpty} />}
             {picking && <InitiativePicker onClose={() => setPicking(false)} />}

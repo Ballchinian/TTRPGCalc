@@ -1,6 +1,7 @@
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Tooltip } from "react-bootstrap";
 import { ACTOR_DURATIONS, DURATION_DEFS } from "../../../../data/durationDefs";
 import { useBattleStore } from "../../../../store/battleStore";
+import Tip from "../../../utility/Tip";
 import { fullWidthFieldStyle, pillRowStyle } from "./fieldStyles";
 import PillButton from "./PillButton";
 
@@ -13,17 +14,17 @@ function DurationPicker({ idPrefix, durationType, remaining, onDurationType, onR
                     const needsActor = ACTOR_DURATIONS.has(def.type) && !hasActiveActor;
                     const hint = needsActor ? "Requires an active actor to be selected" : def.desc;
                     return (
-                        <OverlayTrigger key={def.type} placement="top" popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`${idPrefix}-${def.type}`}>{hint}</Tooltip>}>
+                        <Tip key={def.type} popperConfig={{ strategy: "fixed" }} overlay={<Tooltip id={`${idPrefix}-${def.type}`}>{hint}</Tooltip>}>
                             <PillButton selected={durationType === def.type} disabled={needsActor} onSelect={() => onDurationType(def.type)}>
                                 {def.label}
                             </PillButton>
-                        </OverlayTrigger>
+                        </Tip>
                     );
                 })}
             </div>
             {durationType === "rounds" && (
                 <input
-                    type="number" min={1} value={remaining}
+                    type="number" min={1} value={remaining} aria-label="Rounds"
                     onChange={e => onRemaining(Math.max(1, parseInt(e.target.value, 10) || 1))}
                     onWheel={e => e.preventDefault()}
                     style={fullWidthFieldStyle}

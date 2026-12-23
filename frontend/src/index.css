@@ -84,6 +84,27 @@ body {
   color:#a6c0b7;
 }
 
+.plain-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* WCAG 2.5.8: targets at least 24 by 24 css px */
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.hint-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: help;
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;

@@ -1,6 +1,7 @@
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Tooltip } from "react-bootstrap";
+import Hint from "../../../utility/Hint";
 
-const valueStyle = { cursor: "help", borderBottom: "1px dotted rgba(255,255,255,0.6)" };
+const valueStyle = { borderBottom: "1px dotted rgba(255,255,255,0.6)" };
 const signed = (n) => (n >= 0 ? `+${n}` : n);
 
 function splitLabel(label) {
@@ -23,9 +24,7 @@ function RollBreakdown({ label, breakdown }) {
         <span>
             {lines.map((line, i) => <span key={line}>{line}{i < lines.length - 1 && <br />}</span>)}
             {breakdown?.length ? (
-                <OverlayTrigger placement="top" overlay={<Tooltip>{explain(statName, value, breakdown)}</Tooltip>}>
-                    <span style={valueStyle}>{value}</span>
-                </OverlayTrigger>
+                <Hint overlay={<Tooltip>{explain(statName, value, breakdown)}</Tooltip>} style={valueStyle}>{value}</Hint>
             ) : value}
         </span>
     );

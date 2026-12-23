@@ -1,22 +1,21 @@
 import { useState } from "react";
 import { combatantsOf } from "../../../../store/battle/combatants";
 import { useBattleStore } from "../../../../store/battleStore";
+import PlainButton from "../../../utility/PlainButton";
 
-//About eight rows, so a long order cannot push the panels below it off the screen
-const listStyle = { maxHeight: "220px", overflowY: "auto" };
-const handleStyle = { cursor: "grab", opacity: 0.5, fontSize: "0.8rem" };
-const numberStyle = { width: "16px", color: "rgba(255,255,255,0.4)" };
-const totalStyle = { marginLeft: "auto", fontVariantNumeric: "tabular-nums", color: "rgba(255,255,255,0.6)", fontSize: "0.78rem" };
+const listStyle = { maxHeight: "260px", overflowY: "auto", listStyle: "none", margin: 0, padding: 0 };
+const numberStyle = { width: "16px", color: "rgba(255,255,255,0.6)" };
+const selectStyle = { display: "flex", alignItems: "center", gap: "6px", flexGrow: 1, textAlign: "left", textDecoration: "inherit" };
+const totalStyle = { marginLeft: "auto", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: "rgba(255,255,255,0.75)", fontSize: "0.72rem" };
 const rowStyle = (isCurrent, status) => ({
-    display: "flex", alignItems: "center", gap: "6px", padding: "4px 6px", borderRadius: "5px",
-    fontSize: "0.82rem", marginBottom: "3px", userSelect: "none",
+    display: "flex", alignItems: "center", gap: "6px", padding: "2px 4px", borderRadius: "5px",
+    fontSize: "0.82rem", marginBottom: "3px", cursor: "grab",
     background: isCurrent ? "rgba(90,150,220,0.25)" : "transparent",
     border: isCurrent ? "1px solid rgba(120,170,230,0.6)" : "1px solid transparent",
-    opacity: { missing: 0.35, down: 0.5 }[status] ?? 1,
+    opacity: { missing: 0.35, down: 0.7 }[status] ?? 1,
     textDecoration: status === "up" ? "none" : "line-through",
-    cursor: status === "missing" ? "default" : "pointer",
 });
-const ROW_TITLES = { missing: "Removed from the battle - reroll to refresh", down: "Down", up: "" };
+const ROW_TITLES = { missing: "Removed from the battle - reroll to refresh", down: "Down" };
 
 const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
 
@@ -25,23 +24,27 @@ function statusOf(live) {
     return (live.stats?.currentHealth ?? 1) <= 0 ? "down" : "up";
 }
 
-function InitiativeRow({ entry, position, isCurrent, status, onSelect, ...dragProps }) {
+//WCAG 2.5.7: the order can be changed without dragging
+const MoveButtons = ({ name, onEarlier, onLater }) => (
+    <span className="d-flex">
+        <PlainButton aria-label={`Move ${name} earlier`} disabled={!onEarlier} onClick={onEarlier}>▲</PlainButton>
+        <PlainButton aria-label={`Move ${name} later`} disabled={!onLater} onClick={onLater}>▼</PlainButton>
+    </span>
+);
+
+function InitiativeRow({ entry, position, isCurrent, status, onSelect, onEarlier, onLater, ...dragProps }) {
     return (
-        <div
-            {...dragProps}
-            draggable={status !== "missing"}
-            onClick={() => { if (status !== "missing") onSelect(); }}
-            style={rowStyle(isCurrent, status)}
-            title={ROW_TITLES[status]}
-        >
-            <span style={handleStyle}>≡</span>
+        <li {...dragProps} draggable={status !== "missing"} style={rowStyle(isCurrent, status)} title={ROW_TITLES[status]}>
             <span style={numberStyle}>{position}</span>
-            {isCurrent && <span style={{ color: "rgba(120,180,240,0.95)" }}>▶</span>}
-            <span>{entry.name}</span>
-            <span style={totalStyle}>
-                {entry.roll != null ? `${entry.roll}+${entry.perception} = ${entry.total}` : `Per ${signed(entry.perception)}`}
-            </span>
-        </div>
+            <PlainButton style={selectStyle} disabled={status === "missing"} aria-current={isCurrent ? "step" : undefined} onClick={onSelect}>
+                {isCurrent && <span style={{ color: "rgba(120,180,240,0.95)" }}>▶</span>}
+                <span>{entry.name}</span>
+                <span style={totalStyle}>
+                    {entry.roll != null ? `${entry.roll}+${entry.perception} = ${entry.total}` : `Per ${signed(entry.perception)}`}
+                </span>
+            </PlainButton>
+            <MoveButtons name={entry.name} onEarlier={onEarlier} onLater={onLater} />
+        </li>
     );
 }
 
@@ -58,7 +61,7 @@ function InitiativeOrder() {
     };
 
     return (
-        <div style={listStyle}>
+        <ol style={listStyle}>
             {order.map((entry, i) => (
                 <InitiativeRow
                     key={entry.id}
@@ -67,12 +70,14 @@ function InitiativeOrder() {
                     isCurrent={i === turnIndex}
                     status={statusOf(combatantsOf(parties).find(c => c.id === entry.id))}
                     onSelect={() => setCurrentTurn(i)}
+                    onEarlier={i > 0 ? () => reorderInitiative(i, i - 1) : undefined}
+                    onLater={i < order.length - 1 ? () => reorderInitiative(i, i + 1) : undefined}
                     onDragStart={() => setDragIndex(i)}
                     onDragOver={e => e.preventDefault()}
                     onDrop={() => dropOn(i)}
                 />
             ))}
-        </div>
+        </ol>
     );
 }
 

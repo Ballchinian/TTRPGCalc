@@ -18,7 +18,7 @@ const optionStyle = (active) => ({ ...buttonStyle(active), padding: "3px 12px" }
 const skipStyle = { ...buttonStyle(false), padding: "4px 14px" };
 const applyStyle = { ...buttonStyle(true), padding: "4px 14px" };
 const applyDisabledStyle = { ...applyStyle, opacity: 0.4, cursor: "default" };
-const queueStyle = { color: "rgba(255,255,255,0.3)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
+const queueStyle = { color: "rgba(255,255,255,0.6)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
 const probabilityStyle = { color: "rgba(255,255,255,0.55)", fontSize: "12px", textAlign: "center", marginBottom: "10px" };
 const rollBoxStyle = {
     textAlign: "center", marginBottom: "10px", padding: "8px 12px",
@@ -29,7 +29,7 @@ const rollNumberStyle = (outcome) => ({
     display: "block", fontSize: "28px", fontWeight: "700", lineHeight: "1.1",
     color: outcome === "failed" ? "rgba(220,80,60,0.9)" : "rgba(80,200,100,0.9)",
 });
-const rollLabelStyle = { display: "block", fontSize: "11px", color: "rgba(255,255,255,0.4)", marginTop: "3px" };
+const rollLabelStyle = { display: "block", fontSize: "11px", color: "rgba(255,255,255,0.6)", marginTop: "3px" };
 
 const RollResult = ({ rollDisplay: { outcome, roll, label, total, dc } }) => (
     <div style={rollBoxStyle}>
@@ -43,7 +43,7 @@ const RollResult = ({ rollDisplay: { outcome, roll, label, total, dc } }) => (
 );
 
 const CreatureSelect = ({ characters, value, onChange }) => (
-    <select style={selectStyle} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label="Creature" style={selectStyle} value={value} onChange={e => onChange(e.target.value)}>
         <option value="">-- Select creature --</option>
         {characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
@@ -51,8 +51,8 @@ const CreatureSelect = ({ characters, value, onChange }) => (
 
 const PassOrFail = ({ value, onChange }) => (
     <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-        <button type="button" style={optionStyle(value === "passed")} onClick={() => onChange("passed")}>Passed</button>
-        <button type="button" style={optionStyle(value === "failed")} onClick={() => onChange("failed")}>Failed</button>
+        <button type="button" aria-pressed={value === "passed"} style={optionStyle(value === "passed")} onClick={() => onChange("passed")}>Passed</button>
+        <button type="button" aria-pressed={value === "failed"} style={optionStyle(value === "failed")} onClick={() => onChange("failed")}>Failed</button>
     </div>
 );
 
@@ -65,7 +65,6 @@ function PromptQuestion({ prompt, value, onChange }) {
     return <div style={probabilityStyle}>~{Math.round(prompt.probability * 100)}% chance to succeed</div>;
 }
 
-//Luck and avg settle the save themselves, which leaves something to apply only when it failed
 function answerOf(prompt, picked) {
     const settled = prompt.type === "saveCondition" && prompt.mode !== "choose";
     if (!settled) return picked || null;

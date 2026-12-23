@@ -6,14 +6,14 @@ const ORDINALS = { 1: "st", 2: "nd", 3: "rd" };
 const incrementLabel = (n) => (n === 1 ? "1st (no penalty)" : `${n}${ORDINALS[n] ?? "th"} (-${2 * (n - 1)} to hit)`);
 
 const Choice = ({ label, className = "mb-3", children }) => (
-    <Form.Group className={className}>
-        <Form.Label className="small text-muted">{label}</Form.Label>
+    <fieldset className={className}>
+        <legend className="small text-muted">{label}</legend>
         {children}
-    </Form.Group>
+    </fieldset>
 );
 
 const Option = ({ picked, onPick, note, disabled, children }) => (
-    <Button size="sm" disabled={disabled} variant={picked ? "warning" : "outline-light"} onClick={onPick}>
+    <Button size="sm" disabled={disabled} aria-pressed={picked} variant={picked ? "warning" : "outline-light"} onClick={onPick}>
         {children}
         {note && <span className="d-block small fst-italic">{note}</span>}
     </Button>
@@ -41,7 +41,7 @@ const GripChoice = ({ grip, value, onPick }) => (
 
 const RangeChoice = ({ range, value, onPick }) => (
     <Choice label="Range increment">
-        <Form.Select value={value} onChange={e => onPick(Number(e.target.value))}>
+        <Form.Select aria-label="Range increment" value={value} onChange={e => onPick(Number(e.target.value))}>
             {range.increments.map(n => <option key={n} value={n}>{incrementLabel(n)}</option>)}
         </Form.Select>
     </Choice>

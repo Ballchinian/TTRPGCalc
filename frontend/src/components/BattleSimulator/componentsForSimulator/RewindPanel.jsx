@@ -1,23 +1,17 @@
 import { useState } from "react";
-import { Button, Collapse, OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Button, Collapse, Tooltip } from "react-bootstrap";
 import { useHotkey } from "../../../hooks/useHotkey";
 import { useRewindStore } from "../../../store/rewindStore";
+import PlainButton from "../../utility/PlainButton";
+import Tip from "../../utility/Tip";
 
 const smallStyle = { fontSize: "0.75em" };
-const stepStyle = { ...smallStyle, cursor: "pointer", userSelect: "none" };
 
 const RewindStep = ({ step, onPick }) => (
-    <div
-        role="button"
-        tabIndex={0}
-        className="text-info d-flex justify-content-between"
-        style={stepStyle}
-        onClick={onPick}
-        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") onPick(); }}
-    >
+    <PlainButton className="text-info d-flex justify-content-between w-100" style={smallStyle} onClick={onPick}>
         <span className="text-truncate">↩ {step.label}</span>
         <span className="text-muted ms-2">r{step.round}</span>
-    </div>
+    </PlainButton>
 );
 
 const RewindList = ({ steps, onPick }) => (
@@ -49,16 +43,16 @@ function RewindPanel() {
     return (
         <div className="mb-2">
             <div className="d-flex gap-1">
-                <OverlayTrigger overlay={<Tooltip>{hint}</Tooltip>}>
+                <Tip overlay={<Tooltip>{hint}</Tooltip>}>
                     <span className="flex-grow-1 d-flex">
                         <Button variant="outline-light" size="sm" className="w-100" onClick={stepBack} disabled={!last}>
                             ◀ Step back
                         </Button>
                     </span>
-                </OverlayTrigger>
+                </Tip>
                 <Button
                     variant="outline-secondary" size="sm" onClick={() => setOpen(o => !o)} disabled={!last}
-                    title="Show every step that can be rewound to"
+                    title="Show every step that can be rewound to" aria-expanded={open && !!last}
                 >
                     {steps.length}
                 </Button>

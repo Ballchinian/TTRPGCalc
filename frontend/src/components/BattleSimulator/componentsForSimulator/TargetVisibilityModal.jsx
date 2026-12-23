@@ -12,12 +12,12 @@ const rollFor = (check) => {
 
 const CheckRow = ({ check, onToggle }) => (
     <div style={rowStyle}>
-        <span>
+        <span id={`visibility-${check.id}`}>
             {check.name}
             <span className="small text-muted"> ({check.source}, DC {check.dc})</span>
         </span>
         <span style={{ ...rollStyle, color: check.reached ? "var(--app-success)" : "var(--app-danger)" }}>{check.roll}</span>
-        <Button size="sm" variant={check.reached ? "success" : "outline-danger"} onClick={onToggle}>
+        <Button size="sm" variant={check.reached ? "success" : "outline-danger"} aria-describedby={`visibility-${check.id}`} onClick={onToggle}>
             {check.reached ? "Reached" : "Missed"}
         </Button>
     </div>

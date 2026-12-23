@@ -1,19 +1,15 @@
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
+import { Tooltip } from "react-bootstrap";
+import Hint from "../../../utility/Hint";
 
 const pillStyle = {
     display: "inline-flex", alignItems: "center", justifyContent: "center",
     width: "100%", padding: "6px 12px", borderRadius: "999px",
     background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)",
-    color: "#888", fontSize: "13px", userSelect: "none", cursor: "default",
+    color: "#999", fontSize: "13px", cursor: "default",
 };
 
-//A value shown where a picker would be, with a hint for why it cannot be changed
-function FixedValue({ hint, style, children }) {
-    return (
-        <OverlayTrigger overlay={<Tooltip>{hint}</Tooltip>}>
-            <span style={{ ...pillStyle, ...style }}>{children}</span>
-        </OverlayTrigger>
-    );
-}
+const FixedValue = ({ hint, style, children }) => (
+    <Hint overlay={<Tooltip>{hint}</Tooltip>} style={{ ...pillStyle, ...style }}>{children}</Hint>
+);
 
 export default FixedValue;

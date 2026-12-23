@@ -11,7 +11,7 @@ const cardStyle = {
     border: "1px solid rgba(255,255,255,0.1)",
 };
 const headerStyle = { color: "white", marginBottom: "12px" };
-const emptyStyle = { color: "rgba(255,255,255,0.4)", textAlign: "center", fontSize: "13px" };
+const emptyStyle = { color: "rgba(255,255,255,0.6)", textAlign: "center", fontSize: "13px" };
 const rollStyle = {
     display: "flex",
     justifyContent: "space-between",
@@ -63,7 +63,9 @@ function CombatLog() {
                         and every outcome it could have had.
                     </div>
                 )}
-                {lines.map((line, i) => <LogLine key={i} line={line} isLast={i === lines.length - 1} />)}
+                <div aria-live="polite">
+                    {lines.map((line, i) => <LogLine key={i} line={line} isLast={i === lines.length - 1} />)}
+                </div>
             </Card.Body>
         </Card>
     );

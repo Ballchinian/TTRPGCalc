@@ -3,7 +3,7 @@ import { useBattleStore } from "../../../store/battleStore";
 const PICKER_HINT = "\"Is it worth it?\" steps a condition counted in rounds down on this creature's turn.";
 
 const selectStyle = {
-    width: "100%", background: "#222", color: "white",
+    width: "100%", minHeight: "24px", background: "#222", color: "white",
     border: "1px solid #555", borderRadius: "4px", padding: "2px", fontSize: "11px",
 };
 
@@ -22,8 +22,7 @@ function ConditionSourcePicker({ value, onChange }) {
             aria-label="Applied by"
             title={PICKER_HINT}
             style={selectStyle}
-            onClick={e => e.stopPropagation()}
-            onChange={e => { e.stopPropagation(); onChange(e.target.value); }}
+            onChange={e => onChange(e.target.value)}
         >
             <option value="">Nobody in particular</option>
             {everyone.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

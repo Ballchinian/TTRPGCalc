@@ -1,8 +1,3 @@
-/*
-    Simulator layout. The sidebar is a sticky column beside the board on a wide window; under 992px
-    it folds above the board and its panels flow into as many columns as fit, rather than stacking
-    into one strip that pushes the character cards off the screen.
-*/
 .sim-layout {
     display: flex;
     flex-direction: row;
@@ -64,11 +59,37 @@
     }
 }
 
-/*
-    Settings tabs. The modal portals out of .sim-layout, so it is reached by its dialog class rather
-    than by nesting. Bootstrap's default tab colours are a light-theme set and read as near-black
-    text on the dark modal.
-*/
+.condition-badge:hover {
+    color: var(--app-success);
+    transform: scale(1.05);
+}
+
+.log-outcome {
+    position: relative;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.log-outcome + .log-outcome {
+    margin-top: 4px;
+}
+
+.log-outcome-choice {
+    color: white;
+}
+
+.log-outcome-choice:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Above the choice, which stretches over the whole outcome */
+.log-outcome-choice .hint-button {
+    position: relative;
+    z-index: 2;
+}
+
 .sim-settings-modal .nav-tabs {
     --bs-nav-tabs-border-color: rgba(255, 255, 255, 0.2);
     --bs-nav-link-color: rgba(255, 255, 255, 0.6);
