@@ -1,5 +1,5 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.js";
+import { buildConditionSource, resolveConditionSource } from "../../utility/conditionSource.ts";
 
 /*
     A damage instance's category is immunity-checked alongside its type: a creature immune to

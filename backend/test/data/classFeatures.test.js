@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASS_FEATURES, getFeatureActions, getAutoRiders, getStrikeRider, featureFocusPoints } from "../../data/classFeatures.js";
+import { CLASS_FEATURES, getFeatureActions, getAutoRiders, getStrikeRider, featureFocusPoints } from "../../data/classFeatures.ts";
 import { featureActions } from "../../modules/classFeatures/featureActions/featureActions.js";
 import { actionModules } from "../../modules/actions/actionModules/actionModules.js";
 import { effectModules } from "../../modules/effects/effectModules/effectModules.js";

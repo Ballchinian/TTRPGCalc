@@ -1,9 +1,9 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import STAT_EXPANSIONS from "../effects/statExpansions.js";
-import successTable from "../../utility/successTable.js";
-import likelihoodTable from "../../utility/likelihoodTable.js";
-import { sumOfDiceDetailed } from "../../utility/diceUtils.js";
-import { OUTCOME_KEYS_INDEXED, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
+import successTable from "../../utility/successTable.ts";
+import likelihoodTable from "../../utility/likelihoodTable.ts";
+import { sumOfDiceDetailed } from "../../utility/diceUtils.ts";
+import { OUTCOME_KEYS_INDEXED, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
 import { applyDamageModifiers } from "./actionResolution.js";
 import {
     expectedMultiplier, damageGainBetweenMultipliers, getDamageEffects, successRateMultiplier,

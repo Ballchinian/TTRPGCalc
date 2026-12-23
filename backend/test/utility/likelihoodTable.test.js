@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import likelihoodTable from "../../utility/likelihoodTable.js";
-import successTable from "../../utility/successTable.js";
-import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.js";
+import likelihoodTable from "../../utility/likelihoodTable.ts";
+import successTable from "../../utility/successTable.ts";
+import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.ts";
 
 const D20_FACES = 20;
 const sum = probs => OUTCOME_KEYS.reduce((s, k) => s + (probs[k] ?? 0), 0);

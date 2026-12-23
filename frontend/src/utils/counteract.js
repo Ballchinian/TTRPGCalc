@@ -16,7 +16,7 @@ const CRIT_MARGIN = 10;
 export const DEFAULT_COUNTERACT_DC = 15;
 
 /*
-    Mirror of backend/utility/successTable.js at the default critical threshold. The parity block in
+    Mirror of backend/utility/successTable.ts at the default critical threshold. The parity block in
     counteract.test.js compares the two across every roll, DC and modifier, so a change to one that
     is not made to the other fails rather than quietly splitting the maths.
 */

@@ -1,7 +1,7 @@
-import { getGrantForAction, getStrikeRider, getAutoRiders, weaponMatchesFilter, weaponMatchesAugmentFilter, resolveRiderDamage } from "../../data/classFeatures.js";
+import { getGrantForAction, getStrikeRider, getAutoRiders, weaponMatchesFilter, weaponMatchesAugmentFilter, resolveRiderDamage } from "../../data/classFeatures.ts";
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import { parseDiceString } from "../../utility/diceUtils.js";
-import { DAMAGE_TYPES } from "../../data/damageTypes.js";
+import { parseDiceString } from "../../utility/diceUtils.ts";
+import { DAMAGE_TYPES } from "../../data/damageTypes.ts";
 
 const MAX_RIDER_FLAT = 50;
 const MAX_RIDER_DICE_NUM = 20;

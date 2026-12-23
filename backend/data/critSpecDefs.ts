@@ -1,12 +1,17 @@
+import type { ActionEffect, ActionModule, DamageEffect } from "../types/action.ts";
+import type { WeaponGroup } from "./weaponGroups.ts";
 
-function primaryDmgEffect(dbAction) {
+type Weapon = Pick<ActionModule, "outcomes" | "potency" | "striking">;
+type CritSpec = ActionEffect | ((weapon: Weapon) => ActionEffect) | null;
+
+function primaryDmgEffect(dbAction: Weapon) {
     return dbAction.outcomes?.success?.effects?.find(e => e.type === "damage") ?? null;
 }
 
 //Persistent bleed effect builder, returned as a factory so it can read the weapon.
 //PF2e: "You gain an item bonus to this bleed damage equal to the weapon's item bonus to attack
 //rolls" - i.e. the potency rune. Item bonuses don't stack, so this is the bleed's only item bonus.
-const persistentBleed = (diceRolled) => (dbAction) => ({
+const persistentBleed = (diceRolled: number) => (dbAction: Weapon): DamageEffect => ({
     type: "damage", number: { numRolled: 1, diceRolled, modifier: dbAction?.potency || 0 },
     damageType: "bleed", category: "persistent", multiplier: 1, _critSpec: true, target: "targetCharacters",
 });
@@ -17,7 +22,7 @@ const persistentBleed = (diceRolled) => (dbAction) => ({
 //or is narrative-only forced movement (club, polearm, shield) shown via the tooltip.
 //_critSpec:true marks damage effects exempt from STR injection in formatAction.
 //multiplier:1 prevents the criticalSuccess 2x multiplier from doubling these bonus effects.
-const CRIT_SPEC_DEFS = {
+const CRIT_SPEC_DEFS: Record<WeaponGroup, CritSpec> = {
     axe: null, //adjacent-creature damage, frontend prompt
     bomb: null, //splash damage to the target - narrative/manual (splash isn't auto-modelled)
     bow: { type: "addCondition", condition: "immobilized", duration: { type: "manual" }, _critSpec: true, target: "targetCharacters" },
@@ -47,8 +52,8 @@ const CRIT_SPEC_DEFS = {
 };
 
 //Resolves a crit spec entry: handles both static objects and factory functions
-export function getCritSpecEffect(group, dbAction) {
-    const def = CRIT_SPEC_DEFS[group];
+export function getCritSpecEffect(group: string, dbAction: Weapon): ActionEffect | null {
+    const def = CRIT_SPEC_DEFS[group as WeaponGroup];
     if (def == null) return null;
     return typeof def === "function" ? def(dbAction) : def;
 }

@@ -1,5 +1,10 @@
-import { OUTCOME_KEYS_INDEXED } from "../data/outcomeDefs.js";
-import { faceWeights } from "../modules/actions/fortune.js";
+import { OUTCOME_KEYS, outcomeAt, type Outcome, type OutcomeTable } from "../data/outcomeDefs.ts";
+import { faceWeights, type RollAdjust } from "../modules/actions/fortune.ts";
+
+export interface Likelihood {
+    totalAvgMultiplier: number;
+    chanceOfOutcome: Record<Outcome, number>;
+}
 
 //PF2e: beating or missing the DC by this margin upgrades/downgrades outcome by one degree
 const CRIT_MARGIN = 10;
@@ -10,7 +15,10 @@ const NATURAL_TWENTY = 20;
 //multiplierTable: an object keyed by outcome (e.g. MULTIPLIER_TABLE or BASIC_SAVE_MULTIPLIER_TABLE)
 //outcomeShift moves every degree in the roller's favour when positive, mirroring successTable
 //rollAdjust is "fortune" or "misfortune": the faces stop being equally likely, so each carries a weight
-export default function likelihoodTable(targetDC, rollModifier, multiplierTable, critThreshold = 20, outcomeShift = 0, rollAdjust = null) {
+export default function likelihoodTable(
+    targetDC: number, rollModifier: number, multiplierTable: OutcomeTable, critThreshold = 20, outcomeShift = 0,
+    rollAdjust: RollAdjust | null = null,
+): Likelihood {
     const chanceOfOutcome = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
     let totalAvgMultiplier = 0;
     const { weights, total: weightTotal } = faceWeights(rollAdjust);
@@ -38,21 +46,16 @@ export default function likelihoodTable(targetDC, rollModifier, multiplierTable,
         } else {
             outcomeIndex = 2;
         }
-        //Clamp to valid index range to match successTable behaviour
-        const clampedIndex = Math.max(0, Math.min(3, outcomeIndex + degreeOfSuccess + outcomeShift));
         //rollerKey is always in roller's POV; multiplierTable must also be in roller's POV
         //(attacks: actor's POV via MULTIPLIER_TABLE, saves: target's POV via BASIC_SAVE_MULTIPLIER_TABLE)
-        const rollerKey = OUTCOME_KEYS_INDEXED[clampedIndex];
-        chanceOfOutcome[rollerKey] += weights[roll];
-        totalAvgMultiplier += (multiplierTable[rollerKey] ?? 0) * weights[roll];
+        const rollerKey = outcomeAt(outcomeIndex + degreeOfSuccess + outcomeShift);
+        const weight = weights[roll] ?? 0;
+        chanceOfOutcome[rollerKey] += weight;
+        totalAvgMultiplier += (multiplierTable[rollerKey] ?? 0) * weight;
     }
     //One division at the end turns the counts into probabilities (0.0 to 1.0)
     totalAvgMultiplier /= weightTotal;
+    for (const key of OUTCOME_KEYS) chanceOfOutcome[key] /= weightTotal;
     //chanceOfOutcome stays in roller's POV (actor's POV for attacks, target's POV for saves)
-    return {
-        totalAvgMultiplier,
-        chanceOfOutcome: Object.fromEntries(
-            Object.entries(chanceOfOutcome).map(([k, v]) => [k, v / weightTotal])
-        )
-    };
+    return { totalAvgMultiplier, chanceOfOutcome };
 }

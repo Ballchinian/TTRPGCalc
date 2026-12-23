@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { incapacitationShift, incapacitationCeiling } from "../../../modules/actions/incapacitation.js";
-import successTable from "../../../utility/successTable.js";
-import likelihoodTable from "../../../utility/likelihoodTable.js";
-import { BASIC_SAVE_MULTIPLIER_TABLE } from "../../../data/outcomeDefs.js";
+import successTable from "../../../utility/successTable.ts";
+import likelihoodTable from "../../../utility/likelihoodTable.ts";
+import { BASIC_SAVE_MULTIPLIER_TABLE } from "../../../data/outcomeDefs.ts";
 
 /*
     Incapacitation is the rule that decides whether a low-rank save spell is a boss-killer or a wasted

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getCritSpecEffect } from "../../data/critSpecDefs.js";
+import { getCritSpecEffect } from "../../data/critSpecDefs.ts";
 
 /*
     The critical specialisation effects the backend applies without asking. These are built from the

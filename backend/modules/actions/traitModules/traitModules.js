@@ -1,5 +1,5 @@
-import { DAMAGE_TYPES, ELEMENTAL_DAMAGE_TYPES } from "../../../data/damageTypes.js";
-import { RANGED_GROUPS } from "../../../data/weaponGroups.js";
+import { DAMAGE_TYPES, ELEMENTAL_DAMAGE_TYPES } from "../../../data/damageTypes.ts";
+import { RANGED_GROUPS } from "../../../data/weaponGroups.ts";
 
 /*
     Grip the Strike is made with. The prompt asks per Strike (PF2e picks the grip each time), so this

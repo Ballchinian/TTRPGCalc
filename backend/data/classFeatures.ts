@@ -1,4 +1,13 @@
-import { RANGED_GROUPS } from "./weaponGroups.js";
+import { isRollable } from "../utility/diceUtils.ts";
+import { RANGED_GROUPS } from "./weaponGroups.ts";
+import type { ActionModule } from "../types/action.ts";
+import type {
+    AutoRider, ClassFeature, ClassOption, ConfigField, GrantOnOutcome, RiderDamage, RiderOption, StrikeRider, WeaponClause,
+    WeaponFilter,
+} from "../types/classFeature.ts";
+
+type MaybeClass = ClassOption | null | undefined;
+type StrikeWeapon = Pick<ActionModule, "group" | "traits">;
 
 //Declarative registry of optional class abilities a character can take. Each entry describes
 //everything the resolver and UI need, so adding a new class (e.g. rogue sneak attack, barbarian
@@ -7,7 +16,7 @@ import { RANGED_GROUPS } from "./weaponGroups.js";
 //  - grantOnOutcome: a bravado/skill action that, on the listed outcomes, grants a condition.
 //  - strikeRider:    conditional bonus ("precision") damage gated by a condition + a weapon filter,
 //                    chosen at confirm-time. `consumesCondition` removes the resource (e.g. finisher).
-export const CLASS_FEATURES = {
+export const CLASS_FEATURES: Record<string, ClassFeature> = {
     swashbuckler: {
         label: "Swashbuckler",
         //Every style gains panache from Tumble Through, on top of the actions its own style grants
@@ -260,17 +269,17 @@ export const CLASS_FEATURES = {
 };
 
 //Focus points the feature comes with, used to seed a new character's pool
-export const featureFocusPoints = (featureId) => CLASS_FEATURES[featureId]?.focusPoints ?? 0;
+export const featureFocusPoints = (featureId: string): number => CLASS_FEATURES[featureId]?.focusPoints ?? 0;
 
 //The per-character numbers a feature needs typed in, which the character sheet renders as fields
-export const getFeatureConfigFields = (featureId) => CLASS_FEATURES[featureId]?.configFields ?? [];
+export const getFeatureConfigFields = (featureId: string): ConfigField[] => CLASS_FEATURES[featureId]?.configFields ?? [];
 
-const featureOf = (classOption) => (classOption?.feature ? CLASS_FEATURES[classOption.feature] : null);
+const featureOf = (classOption: MaybeClass) => (classOption?.feature ? CLASS_FEATURES[classOption.feature] : null);
 
 //Bravado actions for the character's chosen feature + style
-export function getBravadoActions(classOption) {
+export function getBravadoActions(classOption: MaybeClass): string[] {
     const f = featureOf(classOption);
-    if (!f?.styles || !classOption.style) return [];
+    if (!f?.styles || !classOption?.style) return [];
     //Feature-level bravado actions belong to every style (Tumble Through), then the style's own
     return [...new Set([...(f.bravadoActions ?? []), ...(f.styles[classOption.style]?.bravadoActions ?? [])])];
 }
@@ -280,37 +289,37 @@ export function getBravadoActions(classOption) {
 //feature itself (e.g. Rascal -> Dirty Trick, and Tumble Through for any style). Global bravado
 //actions (Grapple/Trip/Demoralize) are included here but are already available to everyone, so the
 //frontend dedupes them against the global list.
-export function getFeatureActions(classOption) {
+export function getFeatureActions(classOption: MaybeClass): string[] {
     const f = featureOf(classOption);
     if (!f) return [];
     return [...new Set([...(f.grantsActions ?? []), ...getBravadoActions(classOption)])];
 }
 
 //Server-side gate: true if the actor's class option grants the named feature action
-export function actorHasFeatureAction(classOption, actionName) {
+export function actorHasFeatureAction(classOption: MaybeClass, actionName: string): boolean {
     return getFeatureActions(classOption).includes(actionName);
 }
 
 //The grant spec to inject if `actionName` is a bravado action for this character, else null
-export function getGrantForAction(classOption, actionName) {
+export function getGrantForAction(classOption: MaybeClass, actionName: string): GrantOnOutcome | null {
     const f = featureOf(classOption);
     if (!f?.grantOnOutcome) return null;
     return getBravadoActions(classOption).includes(actionName) ? f.grantOnOutcome : null;
 }
 
-export function getStrikeRider(classOption) {
+export function getStrikeRider(classOption: MaybeClass): StrikeRider | null {
     return featureOf(classOption)?.strikeRider ?? null;
 }
 
 //Auto strike-riders: always-on conditional Strike damage with no confirm modal, gated by an actor
 //or target condition (e.g. Rogue Sneak Attack vs off-guard, Thaumaturge vs exploited, Ranger
 //precision edge vs hunted prey). Returns [] when the feature defines none.
-export function getAutoRiders(classOption) {
+export function getAutoRiders(classOption: MaybeClass): AutoRider[] {
     return featureOf(classOption)?.autoRiders ?? [];
 }
 
 //True if a weapon { group, traits:[{name}] } satisfies a single filter clause
-function weaponMatchesClause(clause, weapon) {
+function weaponMatchesClause(clause: WeaponClause, weapon: StrikeWeapon | null | undefined): boolean {
     const group = weapon?.group ?? "";
     const traitNames = (weapon?.traits ?? []).map(t => t.name);
     if (clause.melee && RANGED_GROUPS.has(group)) return false;
@@ -321,20 +330,26 @@ function weaponMatchesClause(clause, weapon) {
 }
 
 //True if the weapon qualifies for the rider (any clause matches)
-export function weaponMatchesFilter(rider, weapon) {
+export function weaponMatchesFilter(
+    rider: Pick<StrikeRider, "weaponFilter"> | null | undefined, weapon: StrikeWeapon | null | undefined,
+): boolean {
     return (rider?.weaponFilter ?? []).some(clause => weaponMatchesClause(clause, weapon));
 }
 
 //Match a weapon against an augment filter: the string "allStrikes" (or a missing filter) matches any
 //weapon; otherwise an array of clauses where any matching clause qualifies (same as weaponFilter).
-export function weaponMatchesAugmentFilter(filter, weapon) {
+export function weaponMatchesAugmentFilter(
+    filter: WeaponFilter | undefined, weapon: StrikeWeapon | null | undefined,
+): boolean {
     if (!filter || filter === "allStrikes") return true;
     return (Array.isArray(filter) ? filter : []).some(clause => weaponMatchesClause(clause, weapon));
 }
 
 //Resolve a chosen rider option to a concrete damage descriptor using the character's config, or null.
 //Returns { kind:"flat", value } | { kind:"dice", numRolled, diceRolled } | null (for "normal").
-export function resolveRiderDamage(classOption, option) {
+export function resolveRiderDamage(
+    classOption: MaybeClass, option: Pick<RiderOption, "damage"> | null | undefined,
+): RiderDamage | null {
     if (!option?.damage) return null;
     const cfg = classOption?.config ?? {};
     if (option.damage.kind === "flat") {
@@ -342,8 +357,5 @@ export function resolveRiderDamage(classOption, option) {
         return Number.isFinite(value) && value > 0 ? { kind: "flat", value } : null;
     }
     const raw = cfg[option.damage.from];
-    if (raw && typeof raw === "object" && raw.numRolled > 0 && raw.diceRolled > 0) {
-        return { kind: "dice", numRolled: raw.numRolled, diceRolled: raw.diceRolled };
-    }
-    return null;
+    return isRollable(raw) ? { kind: "dice", numRolled: raw.numRolled, diceRolled: raw.diceRolled } : null;
 }

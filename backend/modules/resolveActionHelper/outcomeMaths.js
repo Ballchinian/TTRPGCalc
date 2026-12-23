@@ -1,5 +1,5 @@
-import { avgOfDice } from "../../utility/diceUtils.js";
-import { OUTCOME_KEYS, MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
+import { avgOfDice } from "../../utility/diceUtils.ts";
+import { OUTCOME_KEYS, MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
 import { applyDamageModifiers } from "./actionResolution.js";
 
 /*

@@ -1,5 +1,5 @@
-import likelihoodTable from "../../../../utility/likelihoodTable.js";
-import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../../../data/outcomeDefs.js";
+import likelihoodTable from "../../../../utility/likelihoodTable.ts";
+import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../../../data/outcomeDefs.ts";
 
 /*
     The attribution layer: given a resolved action, how much of what happened is owed to the

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import successTable from "../../../../utility/successTable.js";
-import { exactAvgOfDice } from "../../../../utility/diceUtils.js";
+import successTable from "../../../../utility/successTable.ts";
+import { exactAvgOfDice } from "../../../../utility/diceUtils.ts";
 import { actor, target, damageEffect, weapon, saveSpell, first } from "./fixtures.js";
 
 test("formatAction: avg mode reports the outcome odds and an expected multiplier", () => {

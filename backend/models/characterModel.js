@@ -75,7 +75,7 @@ const builderSchema = new mongoose.Schema(
     { _id: false }
 );
 
-//Optional class ability (e.g. Swashbuckler). Generic shape so any entry in data/classFeatures.js
+//Optional class ability (e.g. Swashbuckler). Generic shape so any entry in data/classFeatures.ts
 //fits: which feature, the chosen style, and a free-form config map (e.g. preciseStrike, finisherDice).
 const classOptionSchema = new mongoose.Schema(
     {

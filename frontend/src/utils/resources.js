@@ -6,4 +6,4 @@
     is the one file both sides read. Everything about it, including why the pool is per rank and why an
     untracked pool never blocks a cast, is documented there.
 */
-export * from "../../../backend/utility/resources.js";
+export * from "../../../backend/utility/resources.ts";

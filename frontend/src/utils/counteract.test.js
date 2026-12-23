@@ -3,7 +3,7 @@ import {
     degreeOfSuccess, counteracts, reachOfOutcome, effectDefence,
     counteractModifier, outcomeChances, mostLikelyOutcome, DEFAULT_COUNTERACT_DC,
 } from "./counteract";
-import backendSuccessTable from "../../../backend/utility/successTable.js";
+import backendSuccessTable from "../../../backend/utility/successTable.ts";
 
 /*
     Dispelling a debuff decides how much the debuff was worth, so the rank comparison has to be exact:

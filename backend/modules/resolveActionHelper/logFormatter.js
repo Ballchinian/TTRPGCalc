@@ -1,6 +1,6 @@
-import { exactAvgOfDice, diceFormat } from "../../utility/diceUtils.js";
+import { exactAvgOfDice, diceFormat } from "../../utility/diceUtils.ts";
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import { OUTCOME_KEYS, OUTCOME_LABELS } from "../../data/outcomeDefs.js";
+import { OUTCOME_KEYS, OUTCOME_LABELS } from "../../data/outcomeDefs.ts";
 
 /*
     One decimal on an estimate, and none on a whole number: rounded to the nearest integer a ~6 could

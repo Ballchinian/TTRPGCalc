@@ -1,8 +1,8 @@
 //What an action costs, and the checks and choices that come with taking it
 
-import { getStrikeRider, weaponMatchesFilter } from "../../data/classFeatures.js";
+import { getStrikeRider, weaponMatchesFilter } from "../../data/classFeatures.ts";
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import { canAfford } from "../../utility/resources.js";
+import { canAfford } from "../../utility/resources.ts";
 
 /*
     The per-turn ledger a once-per-turn trait is recorded in. spentRiders already holds the rider ids a

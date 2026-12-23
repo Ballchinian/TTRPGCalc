@@ -1,4 +1,4 @@
-import { DAMAGE_TYPES } from "../../data/damageTypes.js";
+import { DAMAGE_TYPES } from "../../data/damageTypes.ts";
 
 //Versatile weapons let the attacker pick the damage type at attack time. Overrides the weapon's base
 //physical damage effects to the chosen type, leaving crit-spec / precision-rider / persistent effects

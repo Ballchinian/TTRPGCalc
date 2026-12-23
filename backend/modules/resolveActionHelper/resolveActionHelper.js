@@ -3,12 +3,12 @@ import { logFormatter } from "./logFormatter.js";
 import { collectStats } from "./statsCollector.js";
 import { conditionResolution, createDamageBudget } from "./actionResolution.js";
 import { formatAction } from "./formatAction.js";
-import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.js";
-import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";
-import { buildConditionSource } from "../../utility/conditionSource.js";
-import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
+import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.ts";
+import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.ts";
+import { buildConditionSource } from "../../utility/conditionSource.ts";
+import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
 import { resolveCastRank } from "../actions/heightening.js";
-import { getStat } from "../../utility/statAccess.js";
+import { getStat } from "../../utility/statAccess.ts";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.js";
 import { PURPOSES, slotOf } from "../encounter/rng.js";
 

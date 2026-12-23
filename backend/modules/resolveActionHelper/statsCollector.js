@@ -1,7 +1,7 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
-import successTable from "../../utility/successTable.js";
-import likelihoodTable from "../../utility/likelihoodTable.js";
-import { OUTCOME_KEYS, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.js";
+import successTable from "../../utility/successTable.ts";
+import likelihoodTable from "../../utility/likelihoodTable.ts";
+import { OUTCOME_KEYS, MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE } from "../../data/outcomeDefs.ts";
 import { analyzeCounterfactuals, offGuardBenefit } from "./counterfactuals.js";
 import {
     expectedMultiplier, computeDamageGain, damageGainBetweenMultipliers, getDamageEffects,

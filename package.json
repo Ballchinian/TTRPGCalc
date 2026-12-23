@@ -4,10 +4,11 @@
   "scripts": {
     "lint": "biome lint --diagnostic-level=error",
     "lint:all": "biome lint --max-diagnostics=none",
-    "typecheck": "tsc --project frontend"
+    "typecheck": "tsc --project backend && tsc --project frontend"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@types/node": "^24.19.5",
     "typescript": "^7.1.2"
   }
 }

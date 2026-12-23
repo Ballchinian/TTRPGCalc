@@ -1,6 +1,6 @@
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import STAT_EXPANSIONS from "../effects/statExpansions.js";
-import { addToStat } from "../../utility/statAccess.js";
+import { addToStat } from "../../utility/statAccess.ts";
 
 //Builds { statName: { bonusType: { add, subtract, addSource, subtractSource } } },
 //then flattens to { statName: { add, subtract } }

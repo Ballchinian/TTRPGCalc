@@ -6,14 +6,14 @@
     precision rider inherits it, augments come after the rider, and grants come last.
 */
 
-import { getCritSpecEffect } from "../../data/critSpecDefs.js";
+import { getCritSpecEffect } from "../../data/critSpecDefs.ts";
 import {
     injectGrants, injectStrikeRider, injectStrikeAugments, hydrateFeatureAction,
 } from "../classFeatures/classFeatureResolution.js";
 import { applyVersatileDamageType } from "../actions/versatileDamage.js";
 import { GRIP_ONE_HAND, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.js";
 import { MAX_RANGE_INCREMENTS } from "../resolveActionHelper/formatAction.js";
-import { actorHasFeatureAction } from "../../data/classFeatures.js";
+import { actorHasFeatureAction } from "../../data/classFeatures.ts";
 
 function withCritSpec(module, group) {
     const effect = group ? getCritSpecEffect(group, module) : null;

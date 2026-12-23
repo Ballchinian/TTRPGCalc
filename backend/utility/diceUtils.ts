@@ -1,6 +1,22 @@
+export interface DicePool {
+    numRolled: number;
+    diceRolled: number;
+}
+
+export interface Dice extends DicePool {
+    modifier: number;
+    bonusDice?: DicePool | null;
+}
+
+//Dice off a character sheet, whose config is free-form
+export const isRollable = (value: unknown): value is DicePool => {
+    const pool = value as Partial<DicePool> | null | undefined;
+    return typeof pool === "object" && Number(pool?.numRolled) > 0 && Number(pool?.diceRolled) > 0;
+};
+
 //Parses "NdM" or "NdM+C" into the { numRolled, diceRolled, modifier } shape the helpers below expect.
 //Returns null for anything else, so a caller can fall back rather than resolve a broken number.
-export const parseDiceString = (str) => {
+export const parseDiceString = (str: unknown): Dice | null => {
     const m = String(str ?? "").match(/^(\d+)d(\d+)([+-]\d+)?$/i);
     if (!m) return null;
     return { numRolled: Number(m[1]), diceRolled: Number(m[2]), modifier: m[3] ? Number(m[3]) : 0 };
@@ -10,7 +26,7 @@ export const parseDiceString = (str) => {
     `rng` is the seeded stream a repeatable resolve draws from; live play passes nothing and gets Math.random, which
     is why every signature here takes it last and defaults it.
 */
-export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1, rng = Math.random) => {
+export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }: Dice, multiplier = 1, rng = Math.random): number => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {
         throw new RangeError(`sumOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier}`);
     }
@@ -35,17 +51,17 @@ export const sumOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multip
 };
 
 //Same as sumOfDice but also returns individual die results for display
-export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1, rng = Math.random) => {
+export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }: Dice, multiplier = 1, rng = Math.random) => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier)) {
         throw new RangeError(`sumOfDiceDetailed received non-finite inputs: ${numRolled}d${diceRolled}+${modifier}`);
     }
     if (numRolled < 0) throw new RangeError(`sumOfDiceDetailed: numRolled must be >= 0, got ${numRolled}`);
     if (diceRolled < 1) throw new RangeError(`sumOfDiceDetailed: diceRolled must be >= 1, got ${diceRolled}`);
-    const rolls = [];
+    const rolls: number[] = [];
     for (let i = 0; i < numRolled; i++) {
         rolls.push(Math.floor(rng() * diceRolled) + 1); //+1 shifts 0-based floor to 1-based die face
     }
-    const bonusRolls = [];
+    const bonusRolls: number[] = [];
     if (bonusDice) {
         if (!Number.isFinite(bonusDice.numRolled) || !Number.isFinite(bonusDice.diceRolled)) {
             throw new RangeError(`sumOfDiceDetailed received non-finite bonusDice: ${bonusDice.numRolled}d${bonusDice.diceRolled}`);
@@ -66,7 +82,7 @@ export const sumOfDiceDetailed = ({ numRolled, diceRolled, modifier, bonusDice }
     moving HP with it: floored, a 6.9 and a 6.0 both print as 6, which is the difference an averaged
     mode exists to show. avgOfDice below is this floored, which is what actually reaches a hit point.
 */
-export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, multiplier = 1) => {
+export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }: Dice, multiplier = 1): number => {
     if (!Number.isFinite(numRolled) || !Number.isFinite(diceRolled) || !Number.isFinite(modifier) || !Number.isFinite(multiplier)) {
         throw new RangeError(`exactAvgOfDice received non-finite inputs: ${numRolled}d${diceRolled}+${modifier} x${multiplier}`);
     }
@@ -79,9 +95,9 @@ export const exactAvgOfDice = ({ numRolled, diceRolled, modifier, bonusDice }, m
     return Math.max(0, (numRolled * (diceRolled + 1) / 2 + bonusAvg + modifier) * multiplier);
 };
 
-export const avgOfDice = (number, multiplier = 1) => Math.floor(exactAvgOfDice(number, multiplier));
+export const avgOfDice = (number: Dice, multiplier = 1) => Math.floor(exactAvgOfDice(number, multiplier));
 
-export const diceFormat = ({ numRolled, diceRolled, modifier, bonusDice }) => {
+export const diceFormat = ({ numRolled, diceRolled, modifier, bonusDice }: Dice): string => {
     const bonusStr = bonusDice ? `+${bonusDice.numRolled}d${bonusDice.diceRolled}` : "";
     const safeMod = Number.isFinite(modifier) ? modifier : 0;
     const mod = safeMod > 0 ? `+${safeMod}` : safeMod < 0 ? `${safeMod}` : "";

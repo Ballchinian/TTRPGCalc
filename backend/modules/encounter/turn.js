@@ -10,7 +10,7 @@
 
 import { effectModules } from "../effects/effectModules/effectModules.js";
 import { applyDamageModifiers } from "../resolveActionHelper/actionResolution.js";
-import { applyDamageToPools } from "../../utility/hpPools.js";
+import { applyDamageToPools } from "../../utility/hpPools.ts";
 import { PURPOSES, slotOf } from "./rng.js";
 
 export const OFF_GUARD = "off-guard";

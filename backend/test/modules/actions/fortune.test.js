@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rollAdjustment, keptRoll, rollCount, faceWeights, FORTUNE, MISFORTUNE } from "../../../modules/actions/fortune.js";
-import likelihoodTable from "../../../utility/likelihoodTable.js";
-import { MULTIPLIER_TABLE } from "../../../data/outcomeDefs.js";
+import { rollAdjustment, keptRoll, rollCount, faceWeights, FORTUNE, MISFORTUNE } from "../../../modules/actions/fortune.ts";
+import likelihoodTable from "../../../utility/likelihoodTable.ts";
+import { MULTIPLIER_TABLE } from "../../../data/outcomeDefs.ts";
 
 /*
     Rolling twice changes the odds without changing a single modifier, so the averaged modes have to

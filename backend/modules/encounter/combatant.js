@@ -4,7 +4,7 @@
     The one copy, which the store reads too.
 */
 
-import { createResourcePool } from "../../utility/resources.js";
+import { createResourcePool } from "../../utility/resources.ts";
 
 /*
     Folds the resilient rune (attributes.resilient) into the three saves, so every battle consumer sees
