@@ -1,8 +1,8 @@
-import { Card, CardBody } from "react-bootstrap";
 import { NO_DEX_CAP } from "../../utils/proficiency";
 import InputField from "../utility/InputField";
 import SelectField from "../utility/SelectField";
 import DerivedStatRow from "./DerivedStatRow";
+import SheetCard from "./SheetCard";
 import StatField from "./StatField";
 
 const DEX_CAPS = [{ value: NO_DEX_CAP, label: "None" }, ...[0, 1, 2, 3, 4, 5].map(value => ({ value, label: `+${value}` }))];
@@ -24,19 +24,16 @@ const ArmourFields = ({ armour, onChange }) => (
 function DefensesCard({ sheet }) {
     const { form, change, builder } = sheet;
     return (
-        <Card style={{ width: "250px" }}>
-            <CardBody>
-                <h3 className="text-center">Defenses</h3>
-                <DerivedStatRow stat="ac" sheet={sheet} />
-                <ArmourFields armour={form.armour} onChange={armour => change({ armour })} />
-                <StatField stat="health" sheet={sheet} />
-                {["fortitude", "reflex", "will"].map(stat => <DerivedStatRow key={stat} stat={stat} sheet={sheet} />)}
-                <SelectField
-                    label="Resilient Rune" className="" options={RESILIENT_RUNES}
-                    value={form.characterStats.resilient ?? 0} onChange={e => builder.setStat("resilient", Number(e.target.value))}
-                />
-            </CardBody>
-        </Card>
+        <SheetCard width="250px" title="Defenses">
+            <DerivedStatRow stat="ac" sheet={sheet} />
+            <ArmourFields armour={form.armour} onChange={armour => change({ armour })} />
+            <StatField stat="health" sheet={sheet} />
+            {["fortitude", "reflex", "will"].map(stat => <DerivedStatRow key={stat} stat={stat} sheet={sheet} />)}
+            <SelectField
+                label="Resilient Rune" className="" options={RESILIENT_RUNES}
+                value={form.characterStats.resilient ?? 0} onChange={e => builder.setStat("resilient", Number(e.target.value))}
+            />
+        </SheetCard>
     );
 }
 

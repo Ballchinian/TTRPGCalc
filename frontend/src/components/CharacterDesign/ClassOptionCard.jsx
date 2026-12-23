@@ -1,9 +1,9 @@
-import { Card, CardBody } from "react-bootstrap";
 import { CLASS_FEATURES, featureFocusPoints, getFeatureConfigFields } from "../../data/classFeatures";
 import { useGameDataStore } from "../../store/gameDataStore";
 import InputField from "../utility/InputField";
 import SelectField from "../utility/SelectField";
 import { buildClassConfig } from "./characterForm";
+import SheetCard from "./SheetCard";
 
 const PLACEHOLDERS = { dmgDie: "e.g. 2d6", text: "e.g. fire" };
 const named = (entries) => Object.entries(entries).map(([value, { label }]) => ({ value, label }));
@@ -30,27 +30,24 @@ function ClassOptionCard({ sheet: { form, change } }) {
     const { classFeature, classStyle, classConfig } = form;
     const styles = classFeature && CLASS_FEATURES[classFeature].styles;
     return (
-        <Card style={{ width: "220px" }}>
-            <CardBody>
-                <h3 className="text-center">Class Option</h3>
+        <SheetCard width="220px" title="Class Option">
+            <SelectField
+                arrow label="Ability" className="mb-2" options={[{ value: "", label: "-- None --" }, ...named(CLASS_FEATURES)]}
+                value={classFeature} onChange={e => change(chooseFeature(e.target.value, form))}
+            />
+            {styles && (
                 <SelectField
-                    arrow label="Ability" className="mb-2" options={[{ value: "", label: "-- None --" }, ...named(CLASS_FEATURES)]}
-                    value={classFeature} onChange={e => change(chooseFeature(e.target.value, form))}
+                    arrow label="Style" className="mb-2" options={[{ value: "", label: "-- Select style --" }, ...named(styles)]}
+                    value={classStyle} onChange={e => change({ classStyle: e.target.value })}
                 />
-                {styles && (
-                    <SelectField
-                        arrow label="Style" className="mb-2" options={[{ value: "", label: "-- Select style --" }, ...named(styles)]}
-                        value={classStyle} onChange={e => change({ classStyle: e.target.value })}
-                    />
-                )}
-                {classFeature && getFeatureConfigFields(classFeature).map(field => (
-                    <ConfigField
-                        key={field.key} field={field} value={classConfig[field.key]}
-                        onChange={value => change({ classConfig: { ...classConfig, [field.key]: value } })}
-                    />
-                ))}
-            </CardBody>
-        </Card>
+            )}
+            {classFeature && getFeatureConfigFields(classFeature).map(field => (
+                <ConfigField
+                    key={field.key} field={field} value={classConfig[field.key]}
+                    onChange={value => change({ classConfig: { ...classConfig, [field.key]: value } })}
+                />
+            ))}
+        </SheetCard>
     );
 }
 

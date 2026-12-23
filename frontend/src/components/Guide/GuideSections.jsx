@@ -1,7 +1,8 @@
-import { Card, Table } from "react-bootstrap";
+import { Table } from "react-bootstrap";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
 import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
+import TitledCard from "../utility/TitledCard";
 
 const RESOLUTION_STEPS = [
     "Apply the actor's offensive bonuses and each target's defensive ones.",
@@ -13,12 +14,9 @@ const RESOLUTION_STEPS = [
 
 function Section({ id, title, children }) {
     return (
-        <Card className="mb-4" id={id}>
-            <Card.Body>
-                <h4 className="mb-3">{title}</h4>
-                {children}
-            </Card.Body>
-        </Card>
+        <TitledCard heading="h4" className="mb-4" id={id} title={title}>
+            {children}
+        </TitledCard>
     );
 }
 

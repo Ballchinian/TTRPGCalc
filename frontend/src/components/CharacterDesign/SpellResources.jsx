@@ -1,7 +1,8 @@
-import { Card, CardBody, Form } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import { rankLabel } from "../../data/spellRanks";
 import { MAX_RANK } from "../../utils/resources";
 import Hint from "../utility/Hint";
+import SheetCard from "./SheetCard";
 
 const RANKS = Array.from({ length: MAX_RANK }, (_, i) => i + 1);
 const MAX_FOCUS_POINTS = 3;
@@ -30,24 +31,21 @@ function SpellResources({ sheet: { form: { resources }, change } }) {
     };
 
     return (
-        <Card style={{ width: "220px" }}>
-            <CardBody>
-                <h3 className="text-center">Spellcasting</h3>
-                <div className="mb-3">
-                    <div className="mb-2"><Hint text={FOCUS_TOOLTIP}>Focus points ?</Hint></div>
-                    <Form.Control
-                        type="number" aria-label="Focus points" min={0} max={MAX_FOCUS_POINTS} value={focusPoints}
-                        onChange={e => change({ resources: { ...resources, focusPoints: count(e.target.value, MAX_FOCUS_POINTS) } })}
-                    />
-                </div>
-                <div className="mb-2"><Hint text={SLOTS_TOOLTIP}>Spell slots ?</Hint></div>
-                <div style={listStyle}>
-                    {RANKS.map(rank => (
-                        <SlotRow key={rank} rank={rank} slots={spellSlots.find(s => s.rank === rank)?.slots ?? 0} onChange={n => setSlots(rank, n)} />
-                    ))}
-                </div>
-            </CardBody>
-        </Card>
+        <SheetCard width="220px" title="Spellcasting">
+            <div className="mb-3">
+                <div className="mb-2"><Hint text={FOCUS_TOOLTIP}>Focus points ?</Hint></div>
+                <Form.Control
+                    type="number" aria-label="Focus points" min={0} max={MAX_FOCUS_POINTS} value={focusPoints}
+                    onChange={e => change({ resources: { ...resources, focusPoints: count(e.target.value, MAX_FOCUS_POINTS) } })}
+                />
+            </div>
+            <div className="mb-2"><Hint text={SLOTS_TOOLTIP}>Spell slots ?</Hint></div>
+            <div style={listStyle}>
+                {RANKS.map(rank => (
+                    <SlotRow key={rank} rank={rank} slots={spellSlots.find(s => s.rank === rank)?.slots ?? 0} onChange={n => setSlots(rank, n)} />
+                ))}
+            </div>
+        </SheetCard>
     );
 }
 

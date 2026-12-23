@@ -1,21 +1,18 @@
-import { Card } from "react-bootstrap";
+import TitledCard from "../utility/TitledCard";
 import AccountNotice from "./AccountNotice";
 import { EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS, EXAMPLE_ROUNDS, exampleBoard } from "./fightData";
 import FightReadout from "./FightReadout";
 import LoadExampleCard from "./LoadExampleCard";
 
 const Highlights = () => (
-    <Card className="mb-4">
-        <Card.Body>
-            <h5 className="mb-3">What this fight is here to show</h5>
-            {EXAMPLE_HIGHLIGHTS.map(({ heading, body }) => (
-                <div key={heading} className="mb-3">
-                    <div className="fw-semibold">{heading}</div>
-                    <div className="text-muted small">{body}</div>
-                </div>
-            ))}
-        </Card.Body>
-    </Card>
+    <TitledCard className="mb-4" title="What this fight is here to show">
+        {EXAMPLE_HIGHLIGHTS.map(({ heading, body }) => (
+            <div key={heading} className="mb-3">
+                <div className="fw-semibold">{heading}</div>
+                <div className="text-muted small">{body}</div>
+            </div>
+        ))}
+    </TitledCard>
 );
 
 const ExampleBattle = ({ authed = false }) => (
