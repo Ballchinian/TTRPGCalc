@@ -31,3 +31,14 @@ test("resolveActionHelper: lite mode skips the log and outcomes but still resolv
     assert.equal(result.actionStats, null);
     assert.equal(hpOf(result), 54, "the health change still happened");
 });
+
+test("resolveActionHelper: an automatic action reports each target's own damage", () => {
+    const blast = { name: "Blast", type: "automatic", targetType: "aoe", effects: [{ type: "damage", damageType: "fire", number: { numRolled: 2, diceRolled: 6, modifier: 0 } }] };
+    const resistant = target({ id: "t2", sourceID: "src-t2", name: "Kobold", resistances: [{ damageType: "fire", value: 4 }] });
+    const together = resolve("avg", actor(), [target(), resistant], blast);
+
+    //2d6 averages 7, less 4 for the resistance
+    assert.deepEqual(together.exactDamageByTarget, { t1: 7, t2: 3 });
+    const alone = [target(), resistant].flatMap(foe => resolve("avg", actor(), [foe], blast).log.lines);
+    assert.deepEqual(together.log.lines, alone);
+});
