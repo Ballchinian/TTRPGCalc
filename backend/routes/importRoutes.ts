@@ -1,6 +1,6 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { importPathbuilder } from "../controllers/importController.js";
+import { importPathbuilder } from "../controllers/importController.ts";
 
 const router = express.Router();
 

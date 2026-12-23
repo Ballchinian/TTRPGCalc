@@ -1,9 +1,9 @@
 import express from "express";
 import { actionModules } from "../modules/actions/actionModules/actionModules.ts";
 import { featureActions } from "../modules/classFeatures/featureActions/featureActions.ts";
-import { fetchAllEffects } from "../controllers/effectsController.js";
+import { fetchAllEffects } from "../controllers/effectsController.ts";
 import { offGuardEffects } from "../modules/effects/effectModules/effectModules.ts";
-import { fetchActions, addAction, updateAction, deleteAction } from "../controllers/actionController.js";
+import { fetchActions, addAction, updateAction, deleteAction } from "../controllers/actionController.ts";
 import { traitModules } from "../modules/actions/traitModules/traitModules.ts";
 import { DAMAGE_TYPES, DAMAGE_CATEGORIES } from "../data/damageTypes.ts";
 

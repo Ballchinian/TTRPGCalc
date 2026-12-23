@@ -1,14 +1,18 @@
 import mongoose from "mongoose";
-import Character from "../models/characterModel.ts";
+import type { RequestHandler } from "express";
+import Character, { type CharacterRecord } from "../models/characterModel.ts";
+
+//As the client sends it. The schema is what checks it, on save
+type CharacterBody = Partial<CharacterRecord>;
 
 const CLOUDINARY_RE = /^https:\/\/res\.cloudinary\.com\//;
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+const isValidId = (id: string) => mongoose.Types.ObjectId.isValid(id);
 
-//The editable character fields, shared by create + update so the two stay in sync
-const pickCharacterFields = ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, builder, resources }) =>
+//Everything a player may set, which leaves out whose character it is
+const pickCharacterFields = ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, builder, resources }: CharacterBody) =>
     ({ characterName, level, stats, image, resistances, weaknesses, immunities, classOption, builder, resources });
 
-export const fetchCharacters = async (req, res) => {
+export const fetchCharacters: RequestHandler = async (req, res) => {
     try {
         const characters = await Character.find({ playerID: req.userID }).lean();
         return res.json(characters);
@@ -18,7 +22,7 @@ export const fetchCharacters = async (req, res) => {
     }
 };
 
-export const createCharacter = async (req, res) => {
+export const createCharacter: RequestHandler<unknown, unknown, CharacterBody> = async (req, res) => {
     try {
         const fields = pickCharacterFields(req.body);
         if (fields.image && !CLOUDINARY_RE.test(fields.image)) {
@@ -33,7 +37,7 @@ export const createCharacter = async (req, res) => {
     }
 };
 
-export const updateCharacter = async (req, res) => {
+export const updateCharacter: RequestHandler<{ id: string }, unknown, CharacterBody> = async (req, res) => {
     try {
         if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid character ID" });
         const fields = pickCharacterFields(req.body);
@@ -53,7 +57,7 @@ export const updateCharacter = async (req, res) => {
     }
 };
 
-export const deleteCharacter = async (req, res) => {
+export const deleteCharacter: RequestHandler<{ id: string }> = async (req, res) => {
     try {
         if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid character ID" });
         const deleted = await Character.findOneAndDelete({ _id: req.params.id, playerID: req.userID });

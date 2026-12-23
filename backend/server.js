@@ -9,11 +9,11 @@ import { tokenVerification } from "./middleware/tokenVerification.ts";
 import cookieParser from "cookie-parser";
 import { jsonBody } from "./middleware/jsonBody.ts";
 import { FRONTEND_BASE_URL } from "./config/mainConfig.ts";
-import characterRoutes from "./routes/characterRoutes.js";
-import battleRoutes from "./routes/battleRoutes.js";
-import actionRoutes from "./routes/actionRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
-import importRoutes from "./routes/importRoutes.js";
+import characterRoutes from "./routes/characterRoutes.ts";
+import battleRoutes from "./routes/battleRoutes.ts";
+import actionRoutes from "./routes/actionRoutes.ts";
+import authRoutes from "./routes/authRoutes.ts";
+import importRoutes from "./routes/importRoutes.ts";
 
 const app = express();
 const PORT = process.env.PORT || 5000;

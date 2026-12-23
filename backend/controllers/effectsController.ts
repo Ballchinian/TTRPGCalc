@@ -1,7 +1,7 @@
+import type { RequestHandler } from "express";
 import { effectModules } from "../modules/effects/effectModules/effectModules.ts";
 
-export const fetchAllEffects = (req, res) => {
-    //Creates readable format for frontend on inbuilt effects
+export const fetchAllEffects: RequestHandler = (_req, res) => {
     const effectsForFrontend = Object.values(effectModules).map((effect) => ({
         name: effect.name,
         maxLevel: effect.maxLevel ?? null,

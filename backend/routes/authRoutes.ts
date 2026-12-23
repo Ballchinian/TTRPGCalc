@@ -1,6 +1,8 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { login, googleLogin, facebookLogin, register, requestResetPassword, confirmResetPassword, refresh, logout } from "../controllers/authController.js";
+import { login, register, refresh, logout } from "../controllers/authController.ts";
+import { googleLogin, facebookLogin } from "../controllers/oauthController.ts";
+import { requestResetPassword, confirmResetPassword } from "../controllers/passwordController.ts";
 
 const router = express.Router();
 

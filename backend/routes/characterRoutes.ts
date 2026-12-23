@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { fetchCharacters, createCharacter, updateCharacter, deleteCharacter } from "../controllers/characterController.js";
+import { fetchCharacters, createCharacter, updateCharacter, deleteCharacter } from "../controllers/characterController.ts";
 import { parser, uploadToCloudinary } from "../config/cloudinary.ts";
 
 const router = express.Router();

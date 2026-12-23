@@ -1,13 +1,18 @@
 import mongoose from "mongoose";
-import Action from "../models/actionModel.ts";
+import type { RequestHandler } from "express";
+import Action, { type StoredAction } from "../models/actionModel.ts";
 
-const isValidId = (id) => id && mongoose.Types.ObjectId.isValid(id);
+//As the client sends it. The schema is what checks it, on save
+type ActionBody = Partial<StoredAction>;
 
-//The editable action fields, shared by add + update so the two stay in sync
-const pickActionFields = ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes }) =>
+const { ValidationError } = mongoose.Error;
+const isValidId = (id: string) => mongoose.Types.ObjectId.isValid(id);
+
+//Everything a player may set, which leaves out whose action it is
+const pickActionFields = ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes }: ActionBody) =>
     ({ name, type, category, group, potency, striking, tradition, rank, heightening, check, traits, targetType, actionCost, basicSave, outcomes });
 
-export const fetchActions = async (req, res) => {
+export const fetchActions: RequestHandler = async (req, res) => {
     try {
         const actions = await Action.find({ playerID: req.userID }).lean();
         return res.json({
@@ -20,19 +25,19 @@ export const fetchActions = async (req, res) => {
     }
 };
 
-export const addAction = async (req, res) => {
+export const addAction: RequestHandler<unknown, unknown, ActionBody> = async (req, res) => {
     try {
         const action = new Action({ playerID: req.userID, ...pickActionFields(req.body) });
         const saved = await action.save();
         return res.status(201).json(saved);
     } catch (err) {
         console.error(err);
-        if (err.name === "ValidationError") return res.status(400).json({ message: err.message });
+        if (err instanceof ValidationError) return res.status(400).json({ message: err.message });
         return res.status(500).json({ message: "Failed to add action" });
     }
 };
 
-export const updateAction = async (req, res) => {
+export const updateAction: RequestHandler<{ id: string }, unknown, ActionBody> = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidId(id)) return res.status(400).json({ message: "Invalid action ID" });
@@ -45,12 +50,12 @@ export const updateAction = async (req, res) => {
         return res.json(updatedAction);
     } catch (err) {
         console.error(err);
-        if (err.name === "ValidationError") return res.status(400).json({ message: err.message });
+        if (err instanceof ValidationError) return res.status(400).json({ message: err.message });
         return res.status(500).json({ message: "Failed to update action" });
     }
 };
 
-export const deleteAction = async (req, res) => {
+export const deleteAction: RequestHandler<{ id: string }> = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidId(id)) return res.status(400).json({ message: "Invalid action ID" });
