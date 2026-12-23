@@ -1,6 +1,7 @@
 import { CLASS_FEATURES, getFeatureConfigFields } from "../../data/classFeatures";
 import { ABILITIES, DERIVED_STATS, NO_DEX_CAP, defaultArmour, emptyProficiencies } from "../../utils/proficiency";
 import parseDmgDie from "../ActionBuilder/utill/parseDmgDie";
+import dmgDieToString from "../ActionBuilder/utill/dmgDieToString";
 
 //The Speed most PF2e ancestries walk at; the sheet starts here rather than at an immobile 0
 const DEFAULT_SPEED = 25;
@@ -27,11 +28,8 @@ export const loadBuilder = (stored) => ({
     derivedStats: (stored?.derivedStats ?? []).filter(name => name in DERIVED_STATS),
 });
 
-//A dmgDie config field stores {numRolled,diceRolled} but the form edits an "XdY" string
-const dmgDieToString = (d) => (d && d.numRolled ? `${d.numRolled}d${d.diceRolled}` : "");
-
 const configFieldValue = (field, stored) => {
-    if (field.type === "dmgDie") return stored ? dmgDieToString(stored) : (field.default ?? "");
+    if (field.type === "dmgDie" && stored) return stored.numRolled ? dmgDieToString(stored) : "";
     if (field.type === "text" || field.type === "select") return stored ?? field.default ?? "";
     return stored ?? field.default ?? 0;
 };
@@ -97,7 +95,7 @@ function buildClassOption({ classFeature, classStyle, classConfig }) {
         const v = classConfig[f.key];
         if (f.type === "dmgDie") {
             const parsed = parseDmgDie(String(v ?? ""));
-            if (!parsed.errors) config[f.key] = { numRolled: parsed.numRolled, diceRolled: parsed.diceRolled };
+            if (!parsed.errors) config[f.key] = parsed;
         } else if (f.type === "text") {
             //A word, e.g. a kineticist's element; a number cast would flatten it to 0
             config[f.key] = String(v ?? f.default ?? "").trim().toLowerCase();

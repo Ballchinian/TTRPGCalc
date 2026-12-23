@@ -1,5 +1,6 @@
 import { useGameDataStore } from "../../../store/gameDataStore";
 import parseDmgDie from "../utill/parseDmgDie";
+import dmgDieToString from "../utill/dmgDieToString";
 import WeaponForm from './WeaponForm';
 import useActionBuilder from '../shared/useActionBuilder';
 import ActionBuilderShell from '../shared/actionBuilderShell';
@@ -32,14 +33,6 @@ function WeaponBuilder() {
         handleDelete,
         handleSave
     } = useActionBuilder({ initialData: initialWeaponData, category: "weapon" });
-
-    function convertDmgDieToString(dmgDie) {
-        if (!dmgDie) return "";
-        const { numRolled, diceRolled, modifier, bonusDice } = dmgDie;
-        const bonusStr = bonusDice ? `+${bonusDice.numRolled}d${bonusDice.diceRolled}` : "";
-        const mod = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : "";
-        return `${numRolled}d${diceRolled}${bonusStr}${mod}`;
-    }
 
     function handleDamageChange(e) {
         const { name, value } = e.target;
@@ -108,7 +101,7 @@ function WeaponBuilder() {
                     actionCost: weapon.actionCost ?? 1,
                     damage: {
                         damageType: weapon.outcomes?.success?.effects?.[0]?.damageType ?? "",
-                        dmgDieNumbers: convertDmgDieToString(weapon.outcomes?.success?.effects?.[0]?.number)
+                        dmgDieNumbers: dmgDieToString(weapon.outcomes?.success?.effects?.[0]?.number)
                     }
                 });
             }}
