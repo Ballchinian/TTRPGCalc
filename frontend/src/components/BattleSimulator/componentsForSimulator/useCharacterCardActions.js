@@ -175,6 +175,7 @@ export function useCharacterCardActions(character) {
             (durationType === "endOfNextTurn" || durationType === "startOfNextTurn" || durationType === "sustained")
                 ? { type: durationType, actorId: target.activeActor?.id, actorName: target.activeActor?.name, appliedRound: round ?? 1 } :
             durationType === "currentTurn" ? { type: "currentTurn", actorId: target.activeActor?.id } :
+            durationType === "startOfTargetTurn" ? { type: "startOfTargetTurn", appliedRound: round ?? 1 } :
             { type: durationType };
 
         if (isPersistent) {
