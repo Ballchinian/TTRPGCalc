@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDamageToPools, tempHPAbsorbed, grantTempHP } from "../../utility/hpPools.ts";
+import { applyDamageToPools, grantTempHP } from "../../utility/hpPools.ts";
 
 test("applyDamageToPools: takes damage off health when there is no temporary pool", () => {
     assert.deepEqual(applyDamageToPools({ tempHP: 0, currentHealth: 30 }, 12), { tempHP: 0, currentHealth: 18 });
@@ -30,7 +30,6 @@ test("applyDamageToPools: reads absent stats as empty pools instead of throwing"
 });
 
 test("applyDamageToPools: returns only pool keys, since callers spread it into a stats object", () => {
-    //Anything else here would overwrite unrelated stats on the way through
     assert.deepEqual(Object.keys(applyDamageToPools({ tempHP: 1, currentHealth: 2, maxHealth: 40 }, 1)).sort(), ["currentHealth", "tempHP"]);
 });
 
@@ -38,25 +37,6 @@ test("applyDamageToPools: does not mutate the stats it was given", () => {
     const stats = { tempHP: 5, currentHealth: 30 };
     applyDamageToPools(stats, 12);
     assert.deepEqual(stats, { tempHP: 5, currentHealth: 30 });
-});
-
-test("tempHPAbsorbed: reports what the pool could soak, never more than the hit", () => {
-    assert.equal(tempHPAbsorbed({ tempHP: 10, currentHealth: 30 }, 4), 4);
-    assert.equal(tempHPAbsorbed({ tempHP: 3, currentHealth: 30 }, 12), 3);
-});
-
-test("tempHPAbsorbed: is zero with no pool, no damage, or no stats at all", () => {
-    assert.equal(tempHPAbsorbed({ currentHealth: 30 }, 12), 0);
-    assert.equal(tempHPAbsorbed({ tempHP: 5 }, -3), 0);
-    assert.equal(tempHPAbsorbed(null, 5), 0);
-});
-
-test("tempHPAbsorbed: always matches what applyDamageToPools actually took off the pool", () => {
-    //The recap reports one and the battle applies the other, so they must never disagree
-    [0, 1, 3, 7, 12, 40].forEach(dmg => {
-        const stats = { tempHP: 7, currentHealth: 30 };
-        assert.equal(tempHPAbsorbed(stats, dmg), stats.tempHP - applyDamageToPools(stats, dmg).tempHP);
-    });
 });
 
 test("grantTempHP: keeps the larger of the existing pool and the new grant", () => {

@@ -1,18 +1,3 @@
-/*
-    Seeded dice for the encounter engine.
-
-    Two properties are wanted and one global sequence cannot give both: a fight has to reproduce, and
-    two fights being compared have to be able to share dice. The moment one of them consumes a
-    different number of draws, a single sequence is misaligned from that point on.
-
-    So a stream is addressed rather than drawn in order. Its address is the seed, the run, the round,
-    the slot and what is being rolled, and the counter lives inside the address, which bounds the
-    damage of a divergence to the round and the purpose it happened in.
-
-    Live play never passes an rng in: every consumer defaults to Math.random.
-*/
-
-//Four 32 bit words from the address string
 function cyrb128(str: string): [number, number, number, number] {
     let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
     for (let i = 0; i < str.length; i++) {
@@ -29,7 +14,6 @@ function cyrb128(str: string): [number, number, number, number] {
     return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
 }
 
-//sfc32: small state, fast, and far better distributed than anything a die needs
 function sfc32(a: number, b: number, c: number, d: number) {
     return function () {
         a |= 0; b |= 0; c |= 0; d |= 0;
@@ -43,28 +27,20 @@ function sfc32(a: number, b: number, c: number, d: number) {
     };
 }
 
-/*
-    The purposes, which are not a tidy-up: they are what decides whether pairing works. If a
-    Demoralize's Intimidation check drew on the same stream as a Strike's attack roll, removing the
-    Demoralize would shift every attack roll after it. A save is drawn on the stream of the creature
-    rolling it rather than the one who forced it.
-*/
+//Each purpose has a stream of its own, so two compared fights keep sharing dice after one of them rolls more
 export const PURPOSES = Object.freeze({
     ATTACK: "attack",
     SPELL_ATTACK: "spellAttack",
     SKILL: "skill",
     SAVE: "save",
     DAMAGE: "damage",
-    FLAT_CHECK: "flatCheck",
     RECOVERY: "recovery",
-    CRIT_SPEC: "critSpec",
 });
 
 export type Purpose = (typeof PURPOSES)[keyof typeof PURPOSES];
 
 export interface DiceStream {
     next: () => number;
-    int: (faces: number) => number;
     d20: () => number;
 }
 
@@ -72,15 +48,13 @@ export interface RoundStreams {
     for(slotId: string, purpose: Purpose): DiceStream;
 }
 
-/*
-    Which slot a creature stands in, which is the half of the address that lets a class comparison
-    pair at all: a swashbuckler and a fighter in the same slot have different creature ids, and
-    addressing by the id hands the two arms unrelated dice. Live play has no slots, so a creature
-    addresses itself.
-*/
+//Two compared fights share dice by slot, because the creatures in it have different ids
 export const slotOf = (combatant: { id?: string; slotId?: string } | null | undefined): string => combatant?.slotId ?? combatant?.id ?? "unknown";
 
-//The streams for one round. Rebuilt by endRound, so a divergence cannot reach across a round boundary.
+//Play without a seed passes no stream
+export const rollD20 = (stream: Pick<DiceStream, "d20"> | null | undefined): number =>
+    (stream ? stream.d20() : Math.floor(Math.random() * 20) + 1);
+
 export function roundStreams(seed: string | number, runIndex: number, round: number) {
     const made = new Map<string, DiceStream>();
     return {
@@ -93,7 +67,6 @@ export function roundStreams(seed: string | number, runIndex: number, round: num
                 const next = sfc32(a, b, c, d);
                 stream = {
                     next,
-                    int: (faces: number) => Math.floor(next() * faces) + 1,
                     d20: () => Math.floor(next() * 20) + 1,
                 };
                 made.set(key, stream);

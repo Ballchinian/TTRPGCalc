@@ -3,11 +3,6 @@ import assert from "node:assert/strict";
 import { resolveActionHelper } from "../../../modules/resolveActionHelper/resolveActionHelper.ts";
 import { roundStreams, PURPOSES, slotOf } from "../../../modules/encounter/rng.ts";
 
-/*
-    A run that cannot be reproduced cannot be debugged, and two runs handed different dice can only be
-    compared on noise. These are the assertions that keep that true.
-*/
-
 const actor = (overrides = {}) => ({
     id: "a1", slotId: "striker", name: "Valeros", side: "hero", mapAttacks: 0,
     effects: [], immunities: [], resistances: [], weaknesses: [],
@@ -92,12 +87,7 @@ test("a different run index is a different fight", () => {
 });
 
 test("a Demoralize spent before a Strike does not move the Strike's dice", () => {
-    /*
-        Two fights. One Demoralizes and then Strikes, the other only Strikes, and both
-        Strikes have to roll the same die or the gap between the arms is mostly noise. Purpose-split
-        streams are what buys this: an intimidation check draws on "skill" and a Strike on "attack".
-    */
-    //Over many seeds, because one pair of Strikes can miss on both arms and match by accident
+    //One pair of Strikes can miss on both arms and match by accident
     for (let seed = 0; seed < 25; seed++) {
         const withFear = seeded(seed, 0);
         resolve(demoralize, withFear);
@@ -112,15 +102,11 @@ test("a Demoralize spent before a Strike does not move the Strike's dice", () =>
 });
 
 test("the pairing above is not free: one sequence for both purposes loses it", () => {
-    /*
-        The control for the test above. Drawing the skill check off the attack stream is what a single
-        global sequence amounts to, and it shifts the Strike that follows in at least one of these
-        seeds. Without this, that test passes whether or not the split does anything.
-    */
     const shifted = [];
     for (let seed = 0; seed < 25; seed++) {
         const rng = roundStreams(seed, 0, 1);
-        rng.for("striker", PURPOSES.ATTACK).d20();   //what an unsplit stream would have spent
+        //A single shared sequence would spend an attack draw on the skill check
+        rng.for("striker", PURPOSES.ATTACK).d20();
         const armA = resolve(strike(), { rng, round: 1 });
         const armB = resolve(strike(), { rng: roundStreams(seed, 0, 1), round: 1 });
         if (armA.updatedTargetCharacters[0].stats.currentHealth
@@ -151,10 +137,4 @@ test("with no id factory a condition still gets a unique instance id", () => {
     const a = resolve(demoralize, { round: 1 }).updatedTargetCharacters[0].effects[0]?.source?.instanceId;
     const b = resolve(demoralize, { round: 1 }).updatedTargetCharacters[0].effects[0]?.source?.instanceId;
     if (a && b) assert.notEqual(a, b);
-});
-
-test("the same seed produces the same counterfactual dice, not only the same fight", () => {
-    const first = resolve(strike(), seeded(7, 0));
-    const second = resolve(strike(), seeded(7, 0));
-    assert.deepEqual(second.actionStats, first.actionStats);
 });

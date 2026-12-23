@@ -12,7 +12,6 @@ test("formatAction: a potency rune adds to the attack roll and says so in the br
 });
 
 test("formatAction: a potency rune on a spell is ignored", () => {
-    //Potency is a weapon rune; a spell carrying the field must not quietly gain an attack bonus
     const entry = first("avg", actor(), [target()], saveSpell({ potency: 3 }));
     assert.equal(entry.targetDC.value, 24);
     assert.ok(!entry.rollModifier.breakdown.some(b => b.source === "Potency rune"));
@@ -45,8 +44,6 @@ test("formatAction: propulsive adds half a positive Strength modifier and all of
 });
 
 test("formatAction: a melee weapon leaves its persistent rider without the Strength modifier", () => {
-    //PF2e adds no ability modifier to persistent damage, and the condition would burn at the
-    //inflated value every round of its duration
     const flamingBlade = weapon({
         outcomes: {
             ...weapon().outcomes,
@@ -88,7 +85,6 @@ test("formatAction: the elemental damage trait appends its own die to every outc
     const entry = first("avg", actor(), [target()], flaming);
     const fire = entry.outcomeEffects.criticalSuccess.effects.find(e => e.damageType === "fire");
     assert.deepEqual(fire.number, { numRolled: 1, diceRolled: 6, modifier: 0 });
-    //Left without a multiplier on purpose, so the outcome table governs it
     assert.equal(fire.multiplier, undefined);
     assert.ok(entry.outcomeEffects.failure.effects.some(e => e.damageType === "fire"));
 });
