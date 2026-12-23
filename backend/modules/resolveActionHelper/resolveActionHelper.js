@@ -1,7 +1,7 @@
 import applyStatChanges from "./statResolution.js";
 import { logFormatter } from "./logFormatter.js";
 import { collectStats } from "./statsCollector.js";
-import { damageResolution, healingResolution, conditionResolution, createDamageBudget } from "./actionResolution.js";
+import { conditionResolution, createDamageBudget } from "./actionResolution.js";
 import { formatAction } from "./formatAction.js";
 import { sumOfDiceDetailed, avgOfDice, exactAvgOfDice, sumOfDice } from "../../utility/diceUtils.js";
 import { applyDamageToPools, grantTempHP, tempHPAbsorbed } from "../../utility/hpPools.js";

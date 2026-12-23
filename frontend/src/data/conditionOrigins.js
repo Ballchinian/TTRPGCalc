@@ -42,8 +42,3 @@ export const neutralOrigin = (id) => NEUTRAL_ORIGINS.find(o => o.id === id) ?? n
 
 //What to call a source that credits nobody. Used wherever the recap groups unattributed damage.
 export const UNRECORDED_LABEL = "No recorded source";
-
-export function originLabel(origin) {
-    if (!origin || origin === UNRECORDED_ORIGIN || origin === ACTOR_ORIGIN) return UNRECORDED_LABEL;
-    return neutralOrigin(origin)?.label ?? UNRECORDED_LABEL;
-}
