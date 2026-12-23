@@ -1,14 +1,15 @@
 import successTable, { outcomeFaces } from "../../utility/successTable.ts";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
 import { actionModules } from "../actions/actionModules/actionModules.ts";
-import { buildTraitProfile, GRIP_TWO_HANDS } from "../actions/traitModules/traitModules.ts";
-import { avgOfDice, exactAvgOfDice, parseDiceString } from "../../utility/diceUtils.ts";
+import { buildTraitProfile } from "../actions/traitModules/traitModules.ts";
+import { avgOfDice, exactAvgOfDice } from "../../utility/diceUtils.ts";
 import { getStat } from "../../utility/statAccess.ts";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.ts";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.ts";
 import { incapacitationShift } from "../actions/incapacitation.ts";
 import { rollAdjustment, keptRoll, rollCount } from "../actions/fortune.ts";
 import { PURPOSES, slotOf } from "../encounter/rng.js";
+import { withDamageTraits } from "./damageTraits.js";
 
 const SAVE_STATS = new Set(["fortitude", "reflex", "will", "perception"]);
 
@@ -30,17 +31,6 @@ const RANGE_INCREMENT_PENALTY = 2;
 
 //Faces on a standard die roll
 const D20_FACES = 20;
-
-/*
-    How much of a Strength modifier reaches a weapon's damage. Melee takes all of it, thrown takes
-    all of it on a ranged Strike, propulsive takes half of a positive modifier but the whole of a
-    negative one, and every other ranged weapon takes none.
-*/
-function strToDamage(strMod, { ranged, thrown, propulsive }) {
-    if (!ranged || thrown) return strMod;
-    if (propulsive) return strMod >= 0 ? Math.floor(strMod / 2) : strMod;
-    return 0;
-}
 
 /*
     Every outcome's damage and healing, each effect weighted by the chance of the outcome it belongs
@@ -259,168 +249,6 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
         return targets.map(({ id, name }) => ({ id, name, actionType: module.type, effects, activeActorName: activeActor.name, actionName, ...(castRank !== null && { castRank }) }));
     };
 
-    //Inject the actor's STR modifier into damage effects for melee weapons (ranged get no str bonus to damage).
-    //Persistent damage takes no ability modifier in PF2e, and the condition would carry the inflated
-    //value for its whole duration.
-    function withStrMod(mod) {
-        if (!mod || module.category !== "weapon") return heightened;
-        const patchEffects = effects => effects.map(e =>
-            (e.type !== "damage" || e._critSpec || e._classRider || e.category === "persistent") ? e : { ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + mod } }
-        );
-        return {
-            ...module,
-            outcomes: Object.fromEntries(
-                Object.entries(module.outcomes ?? {}).map(([key, outcome]) => [
-                    key, { ...outcome, effects: patchEffects(outcome?.effects ?? []) }
-                ])
-            )
-        };
-    }
-
-    //Striking rune: add that many extra weapon damage dice (same size) on top of the listed damage.
-    //Skips crit-spec and elemental effects (only the weapon's own physical dice are struck).
-    function withStriking(mod) {
-        const extra = module.category === "weapon" ? (module.striking || 0) : 0;
-        if (!extra) return mod;
-        const patchEffects = effects => effects.map(e =>
-            (e.type !== "damage" || e._critSpec || e._classRider) ? e : { ...e, number: { ...e.number, numRolled: (e.number?.numRolled ?? 0) + extra } }
-        );
-        return {
-            ...mod,
-            outcomes: Object.fromEntries(
-                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
-                    key, { ...outcome, effects: patchEffects(outcome?.effects ?? []) }
-                ])
-            )
-        };
-    }
-
-    /*
-        The weapon's own damage dice, as opposed to a crit-spec effect, a class rider, an elemental
-        rider, or the undoubled die deadly and fatal hang off a critical hit. The die-size and per-die
-        traits below all read and rewrite these.
-    */
-    const isWeaponDamage = e => e.type === "damage" && !e._critSpec && !e._classRider && !e._critBonusDie && e.category !== "persistent";
-
-    //Rewrites the weapon's own damage effects in the named outcomes, leaving every other effect alone
-    function patchWeaponDamage(mod, outcomeKeys, patch) {
-        return {
-            ...mod,
-            outcomes: Object.fromEntries(
-                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
-                    key,
-                    outcomeKeys.includes(key)
-                        ? { ...outcome, effects: (outcome?.effects ?? []).map(e => isWeaponDamage(e) ? patch(e) : e) }
-                        : outcome,
-                ])
-            ),
-        };
-    }
-
-    //two-hand: the listed die replaces the weapon's own, but only on a Strike made with both hands
-    function withTwoHand(mod, twoHandDie, twoHanded) {
-        if (!twoHandDie || !twoHanded || module.category !== "weapon") return mod;
-        return patchWeaponDamage(mod, OUTCOME_KEYS, e => ({ ...e, number: { ...e.number, diceRolled: twoHandDie } }));
-    }
-
-    /*
-        deadly and fatal both hang dice of their own size off a critical hit, rolled after the
-        doubling, so the appended effect carries a multiplier of 1 rather than the outcome's 2. It
-        takes no Strength: the modifier belongs to the weapon's own dice, which are doubled without
-        it. Marked so the per-die traits that run afterwards read the weapon's dice and not this one.
-    */
-    function appendCritDie(mod, die, numRolled) {
-        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
-        if (!primary) return mod;
-        const critDie = {
-            type: "damage", damageType: primary.damageType, multiplier: 1, _critBonusDie: true,
-            number: { numRolled, diceRolled: die, modifier: 0 },
-        };
-        const crit = mod.outcomes?.criticalSuccess ?? { effects: [] };
-        return { ...mod, outcomes: { ...mod.outcomes, criticalSuccess: { ...crit, effects: [...(crit.effects ?? []), critDie] } } };
-    }
-
-    /*
-        fatal: on a critical hit the weapon's damage dice all become the listed size, and one more die
-        of that size joins the roll after the doubling. The trait's own wording omits the sentence
-        deadly ends on - "added after the damage is doubled" - but the extra die stands on the same
-        footing, and only the dice the weapon already rolls are doubled. Unlike deadly, the count
-        stays at one however many striking runes the weapon carries.
-    */
-    function withFatal(mod, fatalDie) {
-        if (!fatalDie || module.category !== "weapon") return mod;
-        const upgraded = patchWeaponDamage(mod, ["criticalSuccess"], e => ({
-            ...e, number: { ...e.number, diceRolled: fatalDie },
-        }));
-        return appendCritDie(upgraded, fatalDie, 1);
-    }
-
-    /*
-        deadly: a critical hit adds a die of the listed size. A greater striking rune makes it two of
-        those dice and a major striking rune three; a plain striking rune leaves it at one.
-    */
-    function withDeadly(mod, deadlyDie) {
-        if (!deadlyDie || module.category !== "weapon") return mod;
-        return appendCritDie(mod, deadlyDie, Math.max(1, module.striking || 0));
-    }
-
-    /*
-        forceful: a circumstance bonus to damage equal to the weapon's damage dice on the second
-        Strike of a turn, and double that on the third and after. Counted after the striking rune,
-        because its dice count towards the bonus.
-    */
-    function withForceful(mod, forceful, mapIndex) {
-        if (!forceful || module.category !== "weapon" || mapIndex < 1) return mod;
-        const perDie = mapIndex === 1 ? 1 : 2;
-        return patchWeaponDamage(mod, OUTCOME_KEYS, e => ({
-            ...e, number: { ...e.number, modifier: (e.number?.modifier ?? 0) + perDie * (e.number?.numRolled ?? 0) },
-        }));
-    }
-
-    /*
-        jousting: one more damage die of the listed size when the Strike follows at least 10 feet of
-        movement. Nothing tracks position, so `moved` is the answer the attacker gave at confirm
-        time. Appended rather than folded into the weapon's dice, because the size is its own, and
-        left without a multiplier so the outcome table doubles it on a critical. Only the two hit
-        outcomes carry it: a miss deals none of it, and listing it there is noise in the log.
-    */
-    const HIT_KEYS = ["success", "criticalSuccess"];
-    function withJousting(mod, joustingDie, moved) {
-        if (!joustingDie || !moved || module.category !== "weapon") return mod;
-        const primary = (mod.outcomes?.success?.effects ?? []).find(isWeaponDamage);
-        if (!primary) return mod;
-        const joustEffect = {
-            type: "damage", damageType: primary.damageType,
-            number: { numRolled: 1, diceRolled: joustingDie, modifier: 0 },
-        };
-        return {
-            ...mod,
-            outcomes: Object.fromEntries(
-                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
-                    key,
-                    HIT_KEYS.includes(key) ? { ...outcome, effects: [...(outcome?.effects ?? []), joustEffect] } : outcome,
-                ])
-            )
-        };
-    }
-
-    //Append an elemental damage effect to every outcome; multiplier=null so the
-    //outcome multiplier table (2* crit, 1* hit, 0* miss) applies automatically
-    function withElementalDamage(mod, elementalDamage) {
-        if (!elementalDamage) return mod;
-        const number = parseDiceString(elementalDamage.diceRolled);
-        if (!number) return mod;
-        const elementalEffect = { type: "damage", damageType: elementalDamage.element, number };
-        return {
-            ...mod,
-            outcomes: Object.fromEntries(
-                Object.entries(mod.outcomes ?? {}).map(([key, outcome]) => [
-                    key, { ...outcome, effects: [...(outcome?.effects ?? []), elementalEffect] }
-                ])
-            )
-        };
-    }
-
     switch (module.type) {
 
         case "automatic":
@@ -431,30 +259,14 @@ export const formatAction = (diceMode, activeActor, targetCharacters, action, op
 
             //Explicit override wins; fallback: only known save stats produce a reversed roll
             const reverseOutcome = check.reverseOutcome !== undefined ? check.reverseOutcome : SAVE_STATS.has(check.targetStat);
-            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, propulsive, forceful, deadlyDie, fatalDie, fatalAimDie, twoHandDie, storedGrip, joustingDie, elementalDamage, incapacitation, fortune, misfortune } = buildTraitProfile(module.traits, module.group);
-            /*
-                The grip is the attacker's answer at confirm time. Weapons saved before it was asked
-                for fall back to the grip stored on them, and anything else to one hand, which is the
-                grip that adds nothing.
-            */
-            const twoHanded = (module.grip ?? storedGrip) === GRIP_TWO_HANDS;
-            //fatal-aim is fatal only in two hands; a weapon carrying plain fatal is fatal either way
-            const effectiveFatalDie = fatalDie ?? (twoHanded ? fatalAimDie : null);
+            const profile = buildTraitProfile(module.traits, module.group);
+            const { mapPenalty, countsAsAttack, critThreshold, finesse, ranged, thrown, incapacitation, fortune, misfortune } = profile;
             //null when neither applies, or when both do: PF2e has them cancel rather than stack
             const rollAdjust = rollAdjustment({ fortune, misfortune });
-            const strMod = module.category === "weapon"
-                ? strToDamage(getStat(activeActor.stats, "str") ?? 0, { ranged, thrown, propulsive })
-                : 0;
-            //Grip first, so the striking rune and the crit traits all read the die the Strike uses
-            const withDice = withTwoHand(withStriking(withStrMod(strMod)), twoHandDie, twoHanded);
-            const withCritTraits = withDeadly(withFatal(withDice, effectiveFatalDie), deadlyDie);
-            const effectiveModule = withElementalDamage(
-                withJousting(
-                    withForceful(withCritTraits, forceful, activeActor.mapAttacks ?? 0),
-                    joustingDie, module.movedBeforeStrike,
-                ),
-                elementalDamage,
-            );
+            const effectiveModule = withDamageTraits(heightened, profile, {
+                str: getStat(activeActor.stats, "str") ?? 0,
+                mapIndex: activeActor.mapAttacks ?? 0,
+            });
             let targetValueList = buildTargetList(check, reverseOutcome, finesse, ranged);
             /*
                 A penalty on the attack roll, named so it shows in the breakdown. reverseOutcome=true
