@@ -4,6 +4,7 @@ interface AuthReply {
     success?: boolean;
     message?: string;
     accessToken?: string;
+    needsPassword?: boolean;
 }
 
 export async function postAuth(path: string, body: object, options: RequestInit = {}): Promise<{ ok: boolean; data: AuthReply }> {
@@ -16,5 +17,5 @@ export async function postAuth(path: string, body: object, options: RequestInit 
     return { ok: res.ok, data: await res.json() };
 }
 
-//The refresh cookie is only stored when the request sends credentials
+//The session cookie is only stored when the request sends credentials
 export const signInWith = (path: string, body: object) => postAuth(path, body, { credentials: "include" });

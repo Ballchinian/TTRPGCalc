@@ -20,17 +20,27 @@ const { default: User } = await import("../../models/userModel.ts");
 const { default: authRoutes } = await import("../../routes/authRoutes.ts");
 const { tokenVerification } = await import("../../middleware/tokenVerification.ts");
 
+const PROFILES = {
+    google: { sub: "google-1", email: "social@example.com", email_verified: true, name: "Social" },
+    facebook: { id: "facebook-1", email: "social@example.com", name: "Social" },
+};
+let profiles = PROFILES;
+//Changes who a provider says is signing in, until forgetEverything
+export const changeProfile = (provider, changes) => {
+    profiles = { ...profiles, [provider]: { ...profiles[provider], ...changes } };
+};
+
 const PROVIDER_ANSWERS = {
-    "oauth2.googleapis.com/tokeninfo": { aud: process.env.GOOGLE_CLIENT_ID },
-    "www.googleapis.com/oauth2/v3/userinfo": { sub: "google-1", email: "social@example.com", email_verified: true, name: "Social" },
-    "graph.facebook.com/debug_token": { data: { is_valid: true, app_id: process.env.FACEBOOK_APP_ID } },
-    "graph.facebook.com/me": { id: "facebook-1", email: "social@example.com", name: "Social" },
+    "oauth2.googleapis.com/tokeninfo": () => ({ aud: process.env.GOOGLE_CLIENT_ID }),
+    "www.googleapis.com/oauth2/v3/userinfo": () => profiles.google,
+    "graph.facebook.com/debug_token": () => ({ data: { is_valid: true, app_id: process.env.FACEBOOK_APP_ID } }),
+    "graph.facebook.com/me": () => profiles.facebook,
 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, options) => {
     const { host, pathname } = new URL(url);
     const answer = PROVIDER_ANSWERS[host + pathname];
-    return answer ? Response.json(answer) : realFetch(url, options);
+    return answer ? Response.json(answer()) : realFetch(url, options);
 };
 
 export async function startServer() {
@@ -51,12 +61,13 @@ export async function startServer() {
 
 export const forgetEverything = () => {
     database.clear();
+    profiles = PROFILES;
     mock.timers.setTime(START.getTime());
 };
 export const passTime = (ms) => mock.timers.setTime(Date.now() + ms);
 
-export async function addUser({ email, password, name = "Test" }) {
-    const user = await User.create({ email, name, password: await bcrypt.hash(password, 4) });
+export async function addUser({ password, name = "Test", ...account }) {
+    const user = await User.create({ ...account, name, password: password && await bcrypt.hash(password, 4) });
     return String(user._id);
 }
 

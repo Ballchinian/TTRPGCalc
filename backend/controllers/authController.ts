@@ -1,19 +1,17 @@
-import bcrypt from "bcryptjs";
 import type { RequestHandler } from "express";
 import User from "../models/userModel.ts";
 import { answerSignedIn, endSession, renewSession } from "../services/session.ts";
-import { hashPassword, isAcceptablePassword, normaliseEmail, PASSWORD_RULE } from "../utility/credentials.ts";
+import { hashPassword, isAcceptablePassword, isPasswordOf, normaliseEmail, PASSWORD_RULE } from "../utility/credentials.ts";
 
 type Body = Record<string, unknown>;
 
 export const login: RequestHandler<unknown, unknown, Body> = async (req, res) => {
     try {
         const { email, password } = req.body;
-        const refuse = () => res.status(400).json({ success: false, message: "Invalid credentials" });
-        if (!isAcceptablePassword(password)) return refuse();
-
         const user = await User.findOne({ email: normaliseEmail(email) }).select("+password");
-        if (!user?.password || !await bcrypt.compare(password, user.password)) return refuse();
+        if (!user || !await isPasswordOf(user, password)) {
+            return res.status(400).json({ success: false, message: "Invalid credentials" });
+        }
         return await answerSignedIn(req, res, user);
     } catch (err) {
         console.error(err);

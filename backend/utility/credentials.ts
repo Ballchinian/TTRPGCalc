@@ -10,3 +10,6 @@ export const isAcceptablePassword = (value: unknown): value is string =>
 export const normaliseEmail = (value: unknown): string => (typeof value === "string" ? value.toLowerCase().trim() : "");
 
 export const hashPassword = (password: string) => bcrypt.hash(password, HASH_ROUNDS);
+
+export const isPasswordOf = async (user: { password?: string }, given: unknown) =>
+    !!user.password && isAcceptablePassword(given) && bcrypt.compare(given, user.password);
