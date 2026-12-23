@@ -1,4 +1,4 @@
-import { Button, Form, Tooltip } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import { ABILITY_LABELS, DERIVED_STATS } from "../../utils/proficiency";
 import Tip from "../utility/Tip";
 import { statValue } from "./builtStats";
@@ -27,7 +27,7 @@ function ManualToggle({ name, manual, builtText, onToggle }) {
         ? `Typed in by hand. The build makes it ${builtText}: click to go back to that.`
         : "Built from your level, rank and ability. Click to type a value instead.";
     return (
-        <Tip overlay={<Tooltip>{tip}</Tooltip>}>
+        <Tip text={tip}>
             <Button
                 size="sm" variant={manual ? "warning" : "outline-secondary"} className="derived-stat-toggle" onClick={onToggle}
                 aria-label={`${name}: ${manual ? "use the built value" : "type a value"}`}

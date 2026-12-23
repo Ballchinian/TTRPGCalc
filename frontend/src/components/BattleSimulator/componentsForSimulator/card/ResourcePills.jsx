@@ -1,4 +1,3 @@
-import { Tooltip } from "react-bootstrap";
 import { rankLabel } from "../../../../data/spellRanks";
 import { poolIsEmpty, slotRanks } from "../../../../utils/resources";
 import PlainButton from "../../../utility/PlainButton";
@@ -9,7 +8,7 @@ const pillStyle = { fontSize: "11px", padding: "1px 6px", borderRadius: "999px",
 const spentPillStyle = { ...pillStyle, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)", fontStyle: "italic" };
 
 const ResourcePill = ({ hint, symbol, current, max, onRefill }) => (
-    <Tip overlay={<Tooltip>{hint} left. Click to restore everything to full.</Tooltip>}>
+    <Tip text={`${hint} left. Click to restore everything to full.`}>
         <PlainButton style={current > 0 ? pillStyle : spentPillStyle} onClick={onRefill}>{symbol} {current}/{max}</PlainButton>
     </Tip>
 );

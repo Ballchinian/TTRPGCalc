@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Button, Card } from "react-bootstrap";
+import { Button } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { combatantsOf } from "../../store/battle/combatants";
 import { useBattleStore } from "../../store/battleStore";
 import DarkModal from "../utility/DarkModal";
+import DialogButtons from "../utility/DialogButtons";
+import TitledCard from "../utility/TitledCard";
 import { loadExampleBattle } from "./loadExampleBattle";
 
 function LoadExampleCard() {
@@ -18,27 +20,24 @@ function LoadExampleCard() {
         else load();
     };
     const footer = (
-        <>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>Keep what I have</Button>
-            <Button variant="danger" onClick={load}>Load the example anyway</Button>
-        </>
+        <DialogButtons
+            cancel="Keep what I have" onCancel={() => setConfirming(false)}
+            variant="danger" confirm="Load the example anyway" onConfirm={load}
+        />
     );
 
     return (
-        <Card>
-            <Card.Body>
-                <h5 className="mb-2">Open it properly</h5>
-                <p className="text-muted small mb-3">
-                    Loading the battle puts everyone on the simulator's board as the fight left them, so
-                    you can carry it on. It replaces whatever battle you have in progress.
-                </p>
-                <Button variant="success" onClick={loadOrAsk}>Load the example battle</Button>
-            </Card.Body>
+        <TitledCard title="Open it properly" titleClass="mb-2">
+            <p className="text-muted small mb-3">
+                Loading the battle puts everyone on the simulator's board as the fight left them, so
+                you can carry it on. It replaces whatever battle you have in progress.
+            </p>
+            <Button variant="success" onClick={loadOrAsk}>Load the example battle</Button>
             <DarkModal show={confirming} onHide={() => setConfirming(false)} title="Replace the battle in progress?" footer={footer}>
                 You already have a battle on the board. Loading the example replaces it, and there is no way
                 back to it afterwards.
             </DarkModal>
-        </Card>
+        </TitledCard>
     );
 }
 

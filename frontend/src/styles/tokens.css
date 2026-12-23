@@ -1,0 +1,21 @@
+:root {
+  --bs-body-color: #a6c0b7;
+  --bs-body-color-rgb: 166, 192, 183;
+  --bs-body-bg: #051c3d;
+  --bs-secondary-color: rgba(166, 192, 183, 0.75);
+  --bs-secondary-color-rgb: 166, 192, 183;
+  --bs-tertiary-color: rgba(166, 192, 183, 0.5);
+  --bs-tertiary-color-rgb: 166, 192, 183;
+  --bs-success: #28a745;
+  --bs-success-rgb: 40, 167, 69;
+
+  --app-success: var(--bs-success);
+  --app-text: var(--bs-body-color);
+  --app-panel: #1e1e2e;
+  --app-danger: #f1707b;
+  --app-alert: #e05555;
+  --app-muted: rgba(255, 255, 255, 0.65);
+  --app-soft: rgba(255, 255, 255, 0.75);
+  --app-field: #222;
+  --app-field-border: #555;
+}

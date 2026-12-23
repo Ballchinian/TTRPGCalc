@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Carousel, Modal } from "react-bootstrap";
+import { Button, Carousel } from "react-bootstrap";
+import DarkModal from "../../utility/DarkModal";
 import Popout from "../shared/Popout";
 import AddDamage from "./AddDamage";
 import AddHealing from "./AddHealing";
@@ -39,11 +40,9 @@ function EffectTier({ label, effects, onChange }) {
         <li className="effect-tier">
             <Popout label={label} items={effects.map(describeEffect)} onRemove={i => onChange(effects.filter((_, j) => j !== i))} />
             <KindPicker index={index} onIndex={setIndex} onOpen={() => setOpen(true)} />
-            <Modal show={open} onHide={close} aria-label={`${label}: ${kind}`}>
-                <Modal.Body>
-                    <Editor onConfirm={effect => { onChange([...effects, effect]); close(); }} onCancel={close} />
-                </Modal.Body>
-            </Modal>
+            <DarkModal centered={false} show={open} onHide={close} aria-label={`${label}: ${kind}`}>
+                <Editor onConfirm={effect => { onChange([...effects, effect]); close(); }} onCancel={close} />
+            </DarkModal>
         </li>
     );
 }

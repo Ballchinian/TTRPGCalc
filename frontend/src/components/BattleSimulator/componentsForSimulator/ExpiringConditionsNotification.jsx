@@ -1,5 +1,6 @@
 import { OFF_GUARD } from "../../../data/effectNames";
 import { useBattleStore } from "../../../store/battleStore";
+import SmallButton from "../../utility/SmallButton";
 import PromptPanel from "./PromptPanel";
 
 const rowStyle = {
@@ -9,20 +10,8 @@ const rowStyle = {
     padding: "6px 0",
     borderTop: "1px solid rgba(255,255,255,0.07)",
 };
-const btnGroupStyle = { display: "flex", gap: "6px", marginLeft: "12px" };
-const buttonStyle = { padding: "2px 10px", fontSize: "12px", color: "white", border: "none", borderRadius: "4px", cursor: "pointer" };
-const removeStyle = { ...buttonStyle, backgroundColor: "rgba(220,53,69,0.8)" };
-const blockedRemoveStyle = {
-    ...buttonStyle,
-    backgroundColor: "rgba(120,120,120,0.4)",
-    color: "rgba(255,255,255,0.35)",
-    border: "1px solid rgba(255,255,255,0.1)",
-    cursor: "not-allowed",
-};
-const sustainStyle = { ...buttonStyle, backgroundColor: "rgba(90,140,255,0.75)" };
-const keepStyle = { ...buttonStyle, backgroundColor: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" };
 const nameStyle = { color: "white", fontSize: "13px" };
-const effectStyle = { color: "rgba(255,255,255,0.55)", fontSize: "13px" };
+const effectStyle = { color: "var(--app-muted)", fontSize: "13px" };
 const blockedHintStyle = { fontSize: "11px", color: "rgba(255,200,50,0.55)", marginTop: "2px", textAlign: "right" };
 
 //Off-guard stands for as long as another condition, such as prone, grants it
@@ -48,19 +37,14 @@ function ExpiringRow({ entry }) {
                 </span>
             </div>
             <div>
-                <div style={btnGroupStyle}>
-                    <button type="button" onClick={answer("remove")} disabled={isBlocked} style={isBlocked ? blockedRemoveStyle : removeStyle}>
-                        Remove
-                    </button>
+                <div className="d-flex gap-2 ms-2">
+                    <SmallButton tone="danger" onClick={answer("remove")} disabled={isBlocked}>Remove</SmallButton>
                     {entry.sustained && (
-                        <button
-                            type="button" onClick={answer("sustain")} style={sustainStyle}
-                            title="Costs one of this actor's actions; spend it on their card"
-                        >
+                        <SmallButton tone="info" onClick={answer("sustain")} title="Costs one of this actor's actions; spend it on their card">
                             Sustain
-                        </button>
+                        </SmallButton>
                     )}
-                    <button type="button" onClick={answer("keep")} style={keepStyle}>Keep</button>
+                    <SmallButton onClick={answer("keep")}>Keep</SmallButton>
                 </div>
                 {isBlocked && <div style={blockedHintStyle}>Remove {blockedBy.join(", ")} first</div>}
             </div>

@@ -15,7 +15,7 @@ function ManipulateCheckModal({ checks, onPass, onFail }) {
             </p>
             <div className="text-center mb-3" style={{ fontSize: "28px", fontWeight: 700, color: passed ? "var(--app-success)" : "var(--app-danger)" }}>
                 {roll}{" "}
-                <span style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)" }}>vs DC {hardest.dc} - {passed ? "Pass" : "Fail"}</span>
+                <span style={{ fontSize: "14px", color: "var(--app-muted)" }}>vs DC {hardest.dc} - {passed ? "Pass" : "Fail"}</span>
             </div>
             <div className="d-flex gap-2 justify-content-center">
                 <Button variant="success" onClick={onPass}>Keep action (passed)</Button>

@@ -1,5 +1,6 @@
 import { Form } from "react-bootstrap";
 import { rankLabel } from "../../data/spellRanks";
+import SelectField from "../utility/SelectField";
 import { catchesMany, moduleOf, newOption, ranksFor } from "./worthRequest";
 
 const GROUPS = [["spell", "Spells"], ["weapon", "Weapons"], ["global_action", "Other actions"]];
@@ -53,12 +54,10 @@ function OptionPicker({ label, name, option, actions, game, heroes, foes, level,
                 onChange={action => onChange(action && newOption(action, game, foes, level))}
             />
             {ranks.length > 1 && (
-                <div className="mt-2">
-                    <Form.Label htmlFor={`${name}-rank`}>Cast at</Form.Label>
-                    <Form.Select id={`${name}-rank`} value={option.castRank} onChange={e => onChange({ ...option, castRank: Number(e.target.value) })}>
-                        {ranks.map(rank => <option key={rank} value={rank}>{rankLabel(rank)} rank</option>)}
-                    </Form.Select>
-                </div>
+                <SelectField
+                    arrow label="Cast at" className="mt-2" options={ranks.map(rank => ({ value: rank, label: `${rankLabel(rank)} rank` }))}
+                    value={option.castRank} onChange={e => onChange({ ...option, castRank: Number(e.target.value) })}
+                />
             )}
             {module && module.targetType !== "self" && (
                 <TargetPicker

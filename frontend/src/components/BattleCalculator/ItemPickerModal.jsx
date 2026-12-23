@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import { capitalise } from "../../utils/capitalise";
+import DarkModal from "../utility/DarkModal";
 import PlainButton from "../utility/PlainButton";
 
 const TagFilter = ({ tags, active, onPick }) => (
@@ -36,23 +37,19 @@ function ItemPickerModal({ show, onHide, title, items, selectedItems, onToggle }
     const placeholder = `Search ${title.toLowerCase()}s...`;
 
     return (
-        <Modal show={show} onHide={close} size="lg">
-            <Modal.Header closeButton closeVariant="white"><Modal.Title>{title}</Modal.Title></Modal.Header>
-            <Modal.Body>
-                <TagFilter tags={tags} active={tag} onPick={setTag} />
-                <Form.Control
-                    type="text" className="mb-3" placeholder={placeholder} aria-label={placeholder}
-                    value={search} onChange={e => setSearch(e.target.value)}
-                />
-                <div style={{ maxHeight: "350px", overflowY: "auto" }}>
-                    {shown.length === 0 && <p className="text-muted">No items found.</p>}
-                    {shown.map(item => (
-                        <ItemRow key={item.name} item={item} selected={selectedItems.includes(item.name)} onToggle={() => onToggle(item.name)} />
-                    ))}
-                </div>
-            </Modal.Body>
-            <Modal.Footer><Button variant="outline-secondary" onClick={close}>Done</Button></Modal.Footer>
-        </Modal>
+        <DarkModal show={show} onHide={close} size="lg" centered={false} title={title} footer={<Button variant="outline-secondary" onClick={close}>Done</Button>}>
+            <TagFilter tags={tags} active={tag} onPick={setTag} />
+            <Form.Control
+                type="text" className="mb-3" placeholder={placeholder} aria-label={placeholder}
+                value={search} onChange={e => setSearch(e.target.value)}
+            />
+            <div style={{ maxHeight: "350px", overflowY: "auto" }}>
+                {shown.length === 0 && <p className="text-muted">No items found.</p>}
+                {shown.map(item => (
+                    <ItemRow key={item.name} item={item} selected={selectedItems.includes(item.name)} onToggle={() => onToggle(item.name)} />
+                ))}
+            </div>
+        </DarkModal>
     );
 }
 

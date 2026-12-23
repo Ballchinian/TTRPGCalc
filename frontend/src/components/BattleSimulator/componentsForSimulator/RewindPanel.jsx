@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Collapse, Tooltip } from "react-bootstrap";
+import { Button, Collapse } from "react-bootstrap";
 import { useHotkey } from "../../../hooks/useHotkey";
 import { useRewindStore } from "../../../store/rewindStore";
 import PlainButton from "../../utility/PlainButton";
@@ -43,7 +43,7 @@ function RewindPanel() {
     return (
         <div className="mb-2">
             <div className="d-flex gap-1">
-                <Tip overlay={<Tooltip>{hint}</Tooltip>}>
+                <Tip text={hint}>
                     <span className="flex-grow-1 d-flex">
                         <Button variant="outline-light" size="sm" className="w-100" onClick={stepBack} disabled={!last}>
                             ◀ Step back

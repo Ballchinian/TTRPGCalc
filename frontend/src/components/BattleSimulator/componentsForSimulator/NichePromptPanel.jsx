@@ -1,38 +1,19 @@
 import { useState } from "react";
 import { useBattleStore } from "../../../store/battleStore";
+import { capitalise } from "../../../utils/capitalise";
+import SmallButton from "../../utility/SmallButton";
 import PromptPanel from "./PromptPanel";
 
-const selectStyle = {
-    width: "100%", padding: "4px 8px", fontSize: "13px",
-    backgroundColor: "#2a2a3e", color: "white",
-    border: "1px solid rgba(255,255,255,0.2)", borderRadius: "4px",
-    marginBottom: "10px",
-};
-const btnGroupStyle = { display: "flex", gap: "6px", marginTop: "10px" };
-const buttonStyle = (highlighted) => ({
-    fontSize: "12px", color: "white", borderRadius: "4px", cursor: "pointer",
-    backgroundColor: highlighted ? "rgba(180,120,40,0.85)" : "rgba(255,255,255,0.08)",
-    border: highlighted ? "none" : "1px solid rgba(255,255,255,0.2)",
-});
-const optionStyle = (active) => ({ ...buttonStyle(active), padding: "3px 12px" });
-const skipStyle = { ...buttonStyle(false), padding: "4px 14px" };
-const applyStyle = { ...buttonStyle(true), padding: "4px 14px" };
-const applyDisabledStyle = { ...applyStyle, opacity: 0.4, cursor: "default" };
-const queueStyle = { color: "rgba(255,255,255,0.6)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
-const probabilityStyle = { color: "rgba(255,255,255,0.55)", fontSize: "12px", textAlign: "center", marginBottom: "10px" };
-const rollBoxStyle = {
-    textAlign: "center", marginBottom: "10px", padding: "8px 12px",
-    backgroundColor: "rgba(255,255,255,0.04)", borderRadius: "6px",
-    border: "1px solid rgba(255,255,255,0.08)",
-};
+const queueStyle = { color: "var(--app-muted)", fontSize: "11px", marginTop: "6px", textAlign: "right" };
+const probabilityStyle = { color: "var(--app-muted)", fontSize: "12px", textAlign: "center", marginBottom: "10px" };
 const rollNumberStyle = (outcome) => ({
     display: "block", fontSize: "28px", fontWeight: "700", lineHeight: "1.1",
     color: outcome === "failed" ? "rgba(220,80,60,0.9)" : "rgba(80,200,100,0.9)",
 });
-const rollLabelStyle = { display: "block", fontSize: "11px", color: "rgba(255,255,255,0.6)", marginTop: "3px" };
+const rollLabelStyle = { display: "block", fontSize: "11px", color: "var(--app-muted)", marginTop: "3px" };
 
 const RollResult = ({ rollDisplay: { outcome, roll, label, total, dc } }) => (
-    <div style={rollBoxStyle}>
+    <div className="inset-panel text-center px-3 py-2 mb-2">
         <span style={rollNumberStyle(outcome)}>{roll}</span>
         <span style={rollLabelStyle}>
             {label ?? "Flat Check"}
@@ -43,16 +24,19 @@ const RollResult = ({ rollDisplay: { outcome, roll, label, total, dc } }) => (
 );
 
 const CreatureSelect = ({ characters, value, onChange }) => (
-    <select aria-label="Creature" style={selectStyle} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label="Creature" className="small-field w-100 mb-2" style={{ fontSize: "13px" }} value={value} onChange={e => onChange(e.target.value)}>
         <option value="">-- Select creature --</option>
         {characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
 );
 
 const PassOrFail = ({ value, onChange }) => (
-    <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-        <button type="button" aria-pressed={value === "passed"} style={optionStyle(value === "passed")} onClick={() => onChange("passed")}>Passed</button>
-        <button type="button" aria-pressed={value === "failed"} style={optionStyle(value === "failed")} onClick={() => onChange("failed")}>Failed</button>
+    <div className="d-flex gap-2 mb-2">
+        {["passed", "failed"].map(outcome => (
+            <SmallButton key={outcome} aria-pressed={value === outcome} tone={value === outcome ? "warning" : "plain"} onClick={() => onChange(outcome)}>
+                {capitalise(outcome)}
+            </SmallButton>
+        ))}
     </div>
 );
 
@@ -93,11 +77,9 @@ function NichePromptPanel() {
         >
             {prompt.rollDisplay && <RollResult rollDisplay={prompt.rollDisplay} />}
             <PromptQuestion prompt={prompt} value={picked} onChange={setPicked} />
-            <div style={btnGroupStyle}>
-                <button type="button" style={answer ? applyStyle : applyDisabledStyle} disabled={!answer} onClick={() => advance(answer)}>
-                    Apply
-                </button>
-                <button type="button" style={skipStyle} onClick={() => advance(null)}>Skip</button>
+            <div className="d-flex gap-2 mt-2">
+                <SmallButton tone="warning" disabled={!answer} onClick={() => advance(answer)}>Apply</SmallButton>
+                <SmallButton onClick={() => advance(null)}>Skip</SmallButton>
             </div>
             {prompts.length > 1 && (
                 <div style={queueStyle}>{prompts.length - 1} more prompt{prompts.length > 2 ? "s" : ""} queued</div>

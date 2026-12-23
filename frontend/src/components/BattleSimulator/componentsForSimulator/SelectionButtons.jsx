@@ -1,11 +1,11 @@
-import { Button, Col, Row, Tooltip } from "react-bootstrap";
+import { Button, Col, Row } from "react-bootstrap";
 import { useHotkey } from "../../../hooks/useHotkey";
 import { useBattleStore } from "../../../store/battleStore";
 import Tip from "../../utility/Tip";
 
 const SelectionButton = ({ width, hint, variant, active, onToggle, children }) => (
     <Col xs={width} className="d-flex">
-        <Tip overlay={<Tooltip>{hint}</Tooltip>}>
+        <Tip text={hint}>
             <Button variant={active ? "danger" : variant} onClick={onToggle} className="w-100">
                 {active ? "Stop Selecting" : children}
             </Button>

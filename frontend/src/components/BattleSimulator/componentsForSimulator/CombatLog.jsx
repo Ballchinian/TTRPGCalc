@@ -11,13 +11,13 @@ const cardStyle = {
     border: "1px solid rgba(255,255,255,0.1)",
 };
 const headerStyle = { color: "white", marginBottom: "12px" };
-const emptyStyle = { color: "rgba(255,255,255,0.6)", textAlign: "center", fontSize: "13px" };
+const emptyStyle = { color: "var(--app-muted)", textAlign: "center", fontSize: "13px" };
 const rollStyle = {
     display: "flex",
     justifyContent: "space-between",
     marginBottom: "4px",
     fontSize: "12px",
-    color: "rgba(255,255,255,0.65)",
+    color: "var(--app-muted)",
     padding: "0 2px",
 };
 const bodyStyle = {

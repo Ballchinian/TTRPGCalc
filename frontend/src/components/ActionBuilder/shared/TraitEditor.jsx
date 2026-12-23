@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Modal } from "react-bootstrap";
+import { Button } from "react-bootstrap";
+import DarkModal from "../../utility/DarkModal";
 import Popout from "./Popout";
 import TraitPicker from "./TraitPicker";
 
@@ -23,11 +24,9 @@ function TraitEditor({ traits, onChange, lockReason, context }) {
         <div className="trait-editor">
             <Popout label="Traits" items={traits.map(traitText)} onRemove={i => remove(traits[i])} />
             <Button variant="outline-primary" size="sm" aria-label="Add trait" onClick={() => setPicking(true)}>Add</Button>
-            <Modal show={picking} onHide={close} aria-label="Add trait">
-                <Modal.Body>
-                    <TraitPicker existing={traits} onConfirm={add} onCancel={close} context={context} />
-                </Modal.Body>
-            </Modal>
+            <DarkModal centered={false} show={picking} onHide={close} aria-label="Add trait">
+                <TraitPicker existing={traits} onConfirm={add} onCancel={close} context={context} />
+            </DarkModal>
         </div>
     );
 }

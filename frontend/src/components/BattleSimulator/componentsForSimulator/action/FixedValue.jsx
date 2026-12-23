@@ -1,4 +1,3 @@
-import { Tooltip } from "react-bootstrap";
 import Hint from "../../../utility/Hint";
 
 const pillStyle = {
@@ -9,7 +8,7 @@ const pillStyle = {
 };
 
 const FixedValue = ({ hint, style, children }) => (
-    <Hint overlay={<Tooltip>{hint}</Tooltip>} style={{ ...pillStyle, ...style }}>{children}</Hint>
+    <Hint text={hint} style={{ ...pillStyle, ...style }}>{children}</Hint>
 );
 
 export default FixedValue;

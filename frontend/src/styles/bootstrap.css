@@ -1,0 +1,64 @@
+.card {
+  --bs-card-bg: #091629;
+  --bs-card-border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Button variants: success commits, primary opens choices, danger resets or removes, secondary is anything else */
+/* WCAG 1.4.3: Bootstrap's own shades miss 4.5:1 on the navy background */
+.btn-success {
+  --bs-btn-bg: #1e7e34;
+  --bs-btn-border-color: #1e7e34;
+  --bs-btn-hover-bg: #1a6e2d;
+  --bs-btn-hover-border-color: #1a6e2d;
+  --bs-btn-active-bg: #165d26;
+  --bs-btn-active-border-color: #165d26;
+  --bs-btn-disabled-bg: #1e7e34;
+  --bs-btn-disabled-border-color: #1e7e34;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #28a745;
+  --bs-btn-border-color: #28a745;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--app-danger);
+  --bs-btn-border-color: #dc3545;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #6ea8fe;
+  --bs-btn-border-color: #0d6efd;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #adb5bd;
+  --bs-btn-border-color: #868e96;
+}
+
+.text-danger {
+  color: var(--app-danger) !important;
+}
+
+.form-control,
+.form-select {
+  background-color: var(--app-field);
+  color: #fff;
+  border-color: var(--app-field-border);
+}
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--app-field);
+  color: #fff;
+  border-color: #8a8a8a;
+  box-shadow: none;
+}
+.form-control::placeholder {
+  color: #8a8a8a;
+}
+
+.tooltip {
+  --bs-tooltip-bg: var(--app-panel);
+  --bs-tooltip-color: #ffffff;
+  --bs-tooltip-opacity: 1;
+}

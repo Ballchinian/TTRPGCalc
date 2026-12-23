@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Col, Form, Modal, Row, Tooltip } from "react-bootstrap";
+import { Button, Col, Form, Row } from "react-bootstrap";
+import DarkModal from "../../utility/DarkModal";
 import Hint from "../../utility/Hint";
 import AddDamage from "./AddDamage";
 import { NO_EFFECTS } from "./spellData";
@@ -21,11 +22,9 @@ function BasicDamage({ onSet }) {
         <Col>
             <span style={headingStyle}>Basic Damage</span>
             <Button size="sm" className="w-100" variant="primary" onClick={() => setOpen(true)}>Set Basic Damage</Button>
-            <Modal show={open} onHide={close} aria-label="Basic damage">
-                <Modal.Body>
-                    <AddDamage onConfirm={damage => { onSet(basicOutcomes(damage)); close(); }} onCancel={close} />
-                </Modal.Body>
-            </Modal>
+            <DarkModal centered={false} show={open} onHide={close} aria-label="Basic damage">
+                <AddDamage onConfirm={damage => { onSet(basicOutcomes(damage)); close(); }} onCancel={close} />
+            </DarkModal>
         </Col>
     );
 }
@@ -33,7 +32,7 @@ function BasicDamage({ onSet }) {
 const BasicSaveFields = ({ form: { basicSave }, change }) => (
     <Row className="mb-4">
         <Col>
-            <Hint overlay={<Tooltip>{HINT}</Tooltip>} style={headingStyle}>Basic Spell ?</Hint>
+            <Hint text={HINT} style={headingStyle}>Basic Spell ?</Hint>
             <Form.Check
                 type="switch" id="basicSave" name="basicSave" aria-label="Basic save" style={{ marginLeft: "5px" }} checked={basicSave}
                 onChange={e => change(e.target.checked ? { basicSave: true } : { basicSave: false, outcomes: NO_EFFECTS })}

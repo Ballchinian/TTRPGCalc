@@ -1,4 +1,3 @@
-import { Tooltip } from "react-bootstrap";
 import { OFF_GUARD } from "../../../../data/effectNames";
 import { useGameDataStore } from "../../../../store/gameDataStore";
 import PlainButton from "../../../utility/PlainButton";
@@ -49,7 +48,7 @@ function ConditionBadges({ effects, compact, onSelect }) {
                     const isCondition = (info?.category ?? "condition") === "condition";
                     const tag = DURATION_TAGS[effect.duration?.type]?.(effect.duration);
                     return (
-                        <Tip key={effect.slug} overlay={<Tooltip>{describe(effect, info)}</Tooltip>}>
+                        <Tip key={effect.slug} text={describe(effect, info)}>
                             <PlainButton
                                 className="condition-badge" style={isCondition ? base : { ...base, ...classState }}
                                 onClick={() => onSelect(effect)}

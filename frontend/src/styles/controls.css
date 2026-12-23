@@ -1,0 +1,76 @@
+.plain-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* WCAG 2.5.8: targets at least 24 by 24 css px */
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.hint-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: help;
+}
+
+.list-choice:hover {
+  color: var(--app-success);
+}
+
+.file-button:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.small-button {
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  font-size: 12px;
+}
+
+.small-button.warning,
+.small-button.danger,
+.small-button.info {
+  border-color: transparent;
+}
+
+.small-button.warning {
+  background: rgba(180, 120, 40, 0.85);
+}
+
+.small-button.danger {
+  background: rgba(220, 53, 69, 0.8);
+}
+
+.small-button.info {
+  background: #2f5fc4;
+}
+
+.small-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.small-field {
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 1px solid var(--app-field-border);
+  border-radius: 4px;
+  background: var(--app-field);
+  color: white;
+}
+
+.inset-panel {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}

@@ -6,15 +6,9 @@ import {
     counteractModifier, counteracts, degreeOfSuccess, effectDefence, mostLikelyOutcome, outcomeChances, reachOfOutcome,
 } from "../../../utils/counteract";
 import DarkModal from "../../utility/DarkModal";
-import PlainButton from "../../utility/PlainButton";
+import SmallButton from "../../utility/SmallButton";
 
-const boxStyle = { textAlign: "center", padding: "10px", borderRadius: "6px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", marginBottom: "12px" };
 const rollStyle = { fontSize: "30px", fontWeight: 700, lineHeight: 1.1 };
-const outcomeBtnStyle = (active) => ({
-    padding: "3px 10px", fontSize: "12px", borderRadius: "4px",
-    background: active ? "#2f5fc4" : "rgba(255,255,255,0.08)",
-    color: "white", border: active ? "none" : "1px solid rgba(255,255,255,0.2)",
-});
 
 const OUTCOMES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 const percent = (chance) => `${Math.round(chance * 100)}%`;
@@ -32,7 +26,7 @@ const NumberField = ({ label, min, max, value, onChange }) => (
 function CheckResult({ roll, modifier, dc, outcome, chance }) {
     const rolled = roll !== null;
     return (
-        <div style={boxStyle}>
+        <div className="inset-panel text-center p-2 mb-3">
             <div style={rollStyle}>
                 {rolled ? roll : `+${modifier}`} <span className="small text-muted">{rolled && `+${modifier} `}vs DC {dc}</span>
             </div>
@@ -46,9 +40,9 @@ function CheckResult({ roll, modifier, dc, outcome, chance }) {
 const OutcomePicker = ({ chances, outcome, onPick }) => (
     <div className="d-flex gap-1 justify-content-center flex-wrap mb-3">
         {OUTCOMES.map(key => (
-            <PlainButton key={key} aria-pressed={outcome === key} style={outcomeBtnStyle(outcome === key)} onClick={() => onPick(key)}>
+            <SmallButton key={key} aria-pressed={outcome === key} tone={outcome === key ? "info" : "plain"} onClick={() => onPick(key)}>
                 {OUTCOME_LABELS[key]} {percent(chances[key])}
-            </PlainButton>
+            </SmallButton>
         ))}
     </div>
 );

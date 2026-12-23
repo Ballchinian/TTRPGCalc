@@ -1,7 +1,6 @@
 import { Button } from "react-bootstrap";
 import { useGameDataStore } from "../../../../store/gameDataStore";
 import DurationPicker from "./DurationPicker";
-import { fullWidthFieldStyle, numberInputStyle } from "./fieldStyles";
 import { MAX_STACK } from "./useStackEdit";
 
 const levelLabelStyle = { marginBottom: "4px", color: "white", fontSize: "13px" };
@@ -16,7 +15,7 @@ const LevelField = ({ form: { form, patch, confirm, close } }) => (
                 aria-label={`${form.effect.slug} ${form.isPersistent ? "amount" : "level"}`}
                 onChange={e => patch({ inputValue: e.target.value })}
                 onKeyDown={e => { if (e.key === "Enter") confirm(); if (e.key === "Escape") close(); }}
-                style={numberInputStyle}
+                className="small-field" style={{ width: "55px" }}
             />
             <Button size="sm" variant="success" aria-label="Save" onClick={confirm}>✓</Button>
             <Button size="sm" variant="secondary" aria-label="Cancel" onClick={close}>✕</Button>
@@ -29,7 +28,7 @@ function DamageTypeField({ value, onChange }) {
     return (
         <>
             <div style={labelStyle}>Damage Type:</div>
-            <select aria-label="Damage type" value={value} onChange={e => onChange(e.target.value)} style={fullWidthFieldStyle}>
+            <select aria-label="Damage type" value={value} onChange={e => onChange(e.target.value)} className="small-field w-100 mb-1">
                 {(damageTypes ?? []).map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
             </select>
         </>
@@ -53,7 +52,7 @@ function StackEditor({ stackEdit, counteract }) {
             )}
             <div style={labelStyle}>Duration:</div>
             <DurationPicker
-                idPrefix="tt-dur-se" durationType={form.durationType} remaining={form.remaining}
+                durationType={form.durationType} remaining={form.remaining}
                 onDurationType={durationType => patch({ durationType })} onRemaining={remaining => patch({ remaining })}
             />
         </div>

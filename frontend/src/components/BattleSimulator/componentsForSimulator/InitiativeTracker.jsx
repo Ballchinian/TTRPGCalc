@@ -6,9 +6,8 @@ import { useBattleStore } from "../../../store/battleStore";
 import { useRewindStore } from "../../../store/rewindStore";
 import InitiativeOrder from "./initiative/InitiativeOrder";
 import InitiativePicker from "./initiative/InitiativePicker";
-import { buttonRowStyle, subStyle, titleStyle } from "./initiative/initiativeStyles";
 
-const panelStyle = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "8px", padding: "10px", textAlign: "left" };
+const subStyle = { fontSize: "0.72rem", color: "var(--app-muted)", margin: "2px 0 8px" };
 
 const ticksOnTurnEnd = (c) => (c?.effects ?? []).some(e =>
     e.duration?.type === "decrement" || (e.duration?.type === "flatCheck" && e.slug.startsWith("persistent ")));
@@ -35,7 +34,7 @@ const Rolled = ({ onRoll, onClear }) => (
     <>
         <div style={subStyle}>Drag or use the arrows to reorder · click a name to jump to that turn.</div>
         <InitiativeOrder />
-        <div style={buttonRowStyle}>
+        <div className="d-flex flex-wrap gap-2 mt-2">
             <button type="button" className="btn btn-sm btn-info flex-grow-1" onClick={advanceTurn} title="Shortcut: N">Next turn ▶</button>
             <button type="button" className="btn btn-sm btn-outline-light" onClick={onRoll} title="Re-roll initiative" aria-label="Re-roll initiative">↻</button>
             <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClear} title="Clear initiative" aria-label="Clear initiative">✕</button>
@@ -58,10 +57,10 @@ function InitiativeTracker() {
     };
 
     return (
-        <div style={panelStyle}>
+        <div className="inset-panel text-start" style={{ padding: "10px" }}>
             <div className="d-flex justify-content-between align-items-center">
-                <span style={titleStyle}>Initiative</span>
-                <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.65)" }}>{diceModeLabel(diceMode)}</span>
+                <span style={{ fontSize: "0.9rem", fontWeight: 600 }}>Initiative</span>
+                <span style={{ fontSize: "0.7rem", color: "var(--app-muted)" }}>{diceModeLabel(diceMode)}</span>
             </div>
             {rolled ? <Rolled onRoll={roll} onClear={clearInitiative} /> : <NotRolled onRoll={roll} disabled={isEmpty} />}
             {picking && <InitiativePicker onClose={() => setPicking(false)} />}

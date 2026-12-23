@@ -1,5 +1,6 @@
-import { Card, Table } from "react-bootstrap";
+import { Table } from "react-bootstrap";
 import { capitalise } from "../../utils/capitalise";
+import TitledCard from "../utility/TitledCard";
 import { summarizeFight } from "./summarizeFight";
 
 const RESULTS = [
@@ -31,34 +32,28 @@ function FightReadout({ parties, rounds }) {
 
     return (
         <>
-            <Card className="mb-4">
-                <Card.Body>
-                    <h5 className="mb-3">The fight</h5>
-                    <div className="small">
-                        <div><span className="text-muted">Heroes:</span> {names(parties.heroes)}</div>
-                        <div><span className="text-muted">Foes:</span> {names(parties.foes)}</div>
-                        <div><span className="text-muted">Resolved as:</span> Average dice</div>
-                    </div>
-                </Card.Body>
-            </Card>
+            <TitledCard className="mb-4" title="The fight">
+                <div className="small">
+                    <div><span className="text-muted">Heroes:</span> {names(parties.heroes)}</div>
+                    <div><span className="text-muted">Foes:</span> {names(parties.foes)}</div>
+                    <div><span className="text-muted">Resolved as:</span> Average dice</div>
+                </div>
+            </TitledCard>
 
-            <Card>
-                <Card.Body>
-                    <h5 className="mb-3">What happened</h5>
-                    <Table bordered responsive variant="dark" className="mb-0">
-                        <tbody>
-                            {RESULTS.map(m => <Row key={m.key} label={m.label} value={summary[m.key]} />)}
-                            <SectionRow>Damage removed from the fight</SectionRow>
-                            <Row indent label="By resistance" value={summary.preventedByResistance} />
-                            <Row indent label="By debuffs on the attacker" value={summary.preventedByDebuffs} />
-                            <SectionRow>Damage added per condition</SectionRow>
-                            {summary.byCondition.map(c => <Row key={c.name} indent label={capitalise(c.name)} value={c.damage} />)}
-                            <SectionRow>Damage dealt per combatant</SectionRow>
-                            {summary.byActor.map(a => <Row key={a.name} indent label={a.name} value={a.damage} />)}
-                        </tbody>
-                    </Table>
-                </Card.Body>
-            </Card>
+            <TitledCard title="What happened">
+                <Table bordered responsive variant="dark" className="mb-0">
+                    <tbody>
+                        {RESULTS.map(m => <Row key={m.key} label={m.label} value={summary[m.key]} />)}
+                        <SectionRow>Damage removed from the fight</SectionRow>
+                        <Row indent label="By resistance" value={summary.preventedByResistance} />
+                        <Row indent label="By debuffs on the attacker" value={summary.preventedByDebuffs} />
+                        <SectionRow>Damage added per condition</SectionRow>
+                        {summary.byCondition.map(c => <Row key={c.name} indent label={capitalise(c.name)} value={c.damage} />)}
+                        <SectionRow>Damage dealt per combatant</SectionRow>
+                        {summary.byActor.map(a => <Row key={a.name} indent label={a.name} value={a.damage} />)}
+                    </tbody>
+                </Table>
+            </TitledCard>
         </>
     );
 }

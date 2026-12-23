@@ -1,5 +1,6 @@
-import { Button, Card } from "react-bootstrap";
+import { Button } from "react-bootstrap";
 import { Link } from "react-router-dom";
+import TitledCard from "../utility/TitledCard";
 
 const WITHOUT_ACCOUNT = [
     "Read how the calculator works out an action",
@@ -11,21 +12,18 @@ const WITH_ACCOUNT = [
 ];
 
 const AccountNotice = () => (
-    <Card>
-        <Card.Body>
-            <h5 className="mb-3">Reading this needed no account. Running your own does.</h5>
-            <div className="small">
-                <div className="text-muted mb-1">No account needed:</div>
-                <ul className="mb-3">{WITHOUT_ACCOUNT.map(item => <li key={item}>{item}</li>)}</ul>
-                <div className="text-muted mb-1">Needs a free account, because it is stored against you rather than in this browser:</div>
-                <ul className="mb-0">{WITH_ACCOUNT.map(item => <li key={item}>{item}</li>)}</ul>
-            </div>
-            <div className="d-flex flex-wrap gap-2 mt-3">
-                <Button as={Link} to="/register" variant="success">Create a free account</Button>
-                <Button as={Link} to="/" variant="outline-light">Sign in</Button>
-            </div>
-        </Card.Body>
-    </Card>
+    <TitledCard title="Reading this needed no account. Running your own does.">
+        <div className="small">
+            <div className="text-muted mb-1">No account needed:</div>
+            <ul className="mb-3">{WITHOUT_ACCOUNT.map(item => <li key={item}>{item}</li>)}</ul>
+            <div className="text-muted mb-1">Needs a free account, because it is stored against you rather than in this browser:</div>
+            <ul className="mb-0">{WITH_ACCOUNT.map(item => <li key={item}>{item}</li>)}</ul>
+        </div>
+        <div className="d-flex flex-wrap gap-2 mt-3">
+            <Button as={Link} to="/register" variant="success">Create a free account</Button>
+            <Button as={Link} to="/" variant="outline-light">Sign in</Button>
+        </div>
+    </TitledCard>
 );
 
 export default AccountNotice;
