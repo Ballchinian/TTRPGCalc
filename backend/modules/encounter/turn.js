@@ -121,6 +121,41 @@ export function endTurn({ combatants, round, actorId, settings = {}, rng = null 
     return { combatants: next, flatChecks };
 }
 
+//Durations the round boundary leaves alone: each ends on a turn, on a check, or by hand
+const OUTLIVES_ROUND = new Set([
+    "decrement", "endOfNextTurn", "startOfNextTurn", "sustained", "startOfTargetTurn", "manual", "flatCheck",
+]);
+
+//Ticks the durations counted in rounds. An unknown type is dropped rather than left to accumulate
+export const tickRoundDurations = (effects) => (effects ?? [])
+    .map(e => (e.duration?.type === "rounds"
+        ? { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } }
+        : e))
+    .filter(e => (e.duration?.type === "rounds" ? e.duration.remaining > 0 : OUTLIVES_ROUND.has(e.duration?.type)));
+
+/*
+    The actions a creature regains. Quickened hands its extra action out before stunned and slowed take
+    theirs away: the other order leaves a quickened, slowed 1 creature on two actions rather than the
+    three PF2e gives it. Stunned is paid off by the actions it takes.
+*/
+export function regainActions(char) {
+    const effects = char.effects ?? [];
+    const valueOf = (slug) => effects.find(e => e.slug === slug)?.value ?? 0;
+    const extra = effects.reduce((sum, e) => sum + (effectModules[e.slug]?.extraActions ?? 0), 0);
+    const total = BASE_ACTIONS + extra;
+    const stunned = valueOf("stunned");
+    const lost = Math.min(Math.max(stunned, valueOf("slowed")), total);
+    return {
+        ...char,
+        actionsRemaining: Array.from({ length: total }, (_, i) => i < total - lost),
+        effects: stunned > 0
+            ? effects
+                .map(e => (e.slug === "stunned" ? { ...e, value: e.value - lost } : e))
+                .filter(e => e.slug !== "stunned" || e.value > 0)
+            : effects,
+    };
+}
+
 /*
     Round-level bookkeeping: actions come back, the attack penalty and the once-per-turn riders reset,
     and the durations counted in rounds tick. The end-of-turn work belongs to endTurn, and only lands
@@ -131,70 +166,15 @@ export function endRound({ combatants, round, settings = {}, rng = null }) {
     const auto = settings.autoDecrementConditions ?? true;
     const flatChecks = [];
 
-    //Which conditions hand out extra actions, read from the effect definitions rather than named here
-    const extraActionsBySlug = {};
-    for (const [slug, mod] of Object.entries(effectModules)) {
-        if (mod?.extraActions) extraActionsBySlug[slug] = mod.extraActions;
-    }
-
     const processChar = (char) => {
         //Anyone the order reached already ticked on their own turn, stamped by runTurnEnd
         const owedTurnEnd = auto && char.turnEndedRound !== round;
         const workChar = owedTurnEnd ? runTurnEnd(char, round, flatChecks, rng) : char;
-
-        const filteredEffects = auto
-            ? (workChar.effects ?? [])
-                .map(e => (e.duration?.type === "rounds"
-                    ? { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } }
-                    : e))
-                .filter(e => {
-                    if (e.duration?.type === "endOfRound")        return false;
-                    if (e.duration?.type === "currentTurn")       return false; //also clears at round end
-                    if (e.duration?.type === "decrement")         return true;  //stepped down on its own turn
-                    if (e.duration?.type === "rounds")            return (e.duration.remaining ?? 0) > 0;
-                    if (e.duration?.type === "endOfNextTurn")     return true;
-                    if (e.duration?.type === "startOfNextTurn")   return true;  //expires on the applier's turn
-                    if (e.duration?.type === "sustained")         return true;  //same clock, unless sustained
-                    if (e.duration?.type === "startOfTargetTurn") return true;  //expires on the target's turn
-                    if (e.duration?.type === "manual")            return true;
-                    if (e.duration?.type === "flatCheck")         return true;  //stays until the check passes
-                    return false; //unknown type, drop rather than accumulate forever
-                })
-            : workChar.effects ?? [];
-
-        const { effects: finalEffects, offGuardSources } = syncOffGuard({ ...workChar, effects: filteredEffects });
-
-        /*
-            Start-of-turn actions. Quickened hands its extra action out before stunned and slowed take
-            theirs away: the other order leaves a quickened, slowed 1 creature on two actions rather
-            than the three PF2e gives it.
-        */
-        const extraActions = finalEffects.reduce((sum, e) => sum + (extraActionsBySlug[e.slug] ?? 0), 0);
-        const actionsRemaining = Array(BASE_ACTIONS + extraActions).fill(true);
-        let updatedEffects = finalEffects;
-        const stunnedVal = finalEffects.find(e => e.slug === "stunned")?.value ?? 0;
-        const slowedVal = finalEffects.find(e => e.slug === "slowed")?.value ?? 0;
-        const actionsLost = Math.min(Math.max(stunnedVal, slowedVal), actionsRemaining.length);
-        if (actionsLost > 0) {
-            for (let i = 0; i < actionsLost; i++) {
-                const idx = actionsRemaining.lastIndexOf(true);
-                if (idx !== -1) actionsRemaining[idx] = false;
-            }
-            if (stunnedVal > 0) {
-                const newStunned = stunnedVal - actionsLost;
-                updatedEffects = newStunned <= 0
-                    ? finalEffects.filter(e => e.slug !== "stunned")
-                    : finalEffects.map(e => (e.slug === "stunned" ? { ...e, value: newStunned } : e));
-            }
-        }
-
+        const effects = auto ? tickRoundDurations(workChar.effects) : workChar.effects ?? [];
         return {
-            ...workChar,
-            actionsRemaining,
+            ...regainActions(syncOffGuard({ ...workChar, effects })),
             mapAttacks: 0,
             spentRiders: [],
-            effects: updatedEffects,
-            offGuardSources,
             //Cleared rather than left at the old round so the stamp only ever means "this round"
             turnEndedRound: null,
         };
