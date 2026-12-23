@@ -9,7 +9,7 @@ export const SAVES = ["fortitude", "reflex", "will"] as const;
 
 type Save = (typeof SAVES)[number];
 
-type FlatStatName = Ability | Save | "ac" | "dc" | "strHit" | "dexHit" | "intHit" | "health" | "speed" | "resilient";
+export type FlatStatName = Ability | Save | "ac" | "dc" | "strHit" | "dexHit" | "intHit" | "health" | "speed" | "resilient";
 
 export interface FlatStats extends Partial<Record<FlatStatName, number>> {
     skills: Record<Skill | "perception", number>;

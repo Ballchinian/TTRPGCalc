@@ -1,16 +1,20 @@
-import { Component } from "react";
+import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "react-bootstrap";
 import { useBattleStore } from "../../store/battleStore";
 import { useRewindStore } from "../../store/rewindStore";
 
-class ErrorBoundary extends Component {
-    state = { error: null };
+interface BoundaryState {
+    error: Error | null;
+}
 
-    static getDerivedStateFromError(error) {
+class ErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+    override state: BoundaryState = { error: null };
+
+    static getDerivedStateFromError(error: Error | null): BoundaryState {
         return { error: error ?? new Error() };
     }
 
-    componentDidCatch(error, info) {
+    override componentDidCatch(error: Error, info: ErrorInfo) {
         console.error("ErrorBoundary caught:", error, info);
     }
 
@@ -20,7 +24,7 @@ class ErrorBoundary extends Component {
         this.setState({ error: null });
     };
 
-    render() {
+    override render() {
         const { error } = this.state;
         if (!error) return this.props.children;
         return (

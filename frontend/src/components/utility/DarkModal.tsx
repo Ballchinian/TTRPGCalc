@@ -1,6 +1,13 @@
-import { Modal } from "react-bootstrap";
+import type { ReactNode } from "react";
+import { Modal, type ModalProps } from "react-bootstrap";
 
-function DarkModal({ title, footer, children, ...modalProps }) {
+interface DarkModalProps extends Omit<ModalProps, "title" | "children"> {
+    title?: ReactNode;
+    footer?: ReactNode;
+    children?: ReactNode;
+}
+
+function DarkModal({ title, footer, children, ...modalProps }: DarkModalProps) {
     return (
         <Modal centered contentClassName="bg-dark text-white" {...modalProps}>
             {title && (

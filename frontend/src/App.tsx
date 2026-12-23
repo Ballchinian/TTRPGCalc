@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { getUserID, refreshAccessToken } from "./auth";
 import ActionBuilder from "./components/ActionBuilder/actionBuilder";
@@ -20,6 +20,12 @@ import WorthItPage from "./components/WorthIt/WorthItPage";
 import { useBattleStore } from "./store/battleStore";
 import { useRewindStore } from "./store/rewindStore";
 
+interface PagesProps {
+    authed: boolean;
+    onLogin: () => void;
+    onLogout: () => void;
+}
+
 const SIGNED_IN_PAGES = {
     "/home": Homepage,
     "/action-builder": ActionBuilder,
@@ -38,10 +44,10 @@ const NotFound = () => (
     </div>
 );
 
-function Pages({ authed, onLogin, onLogout }) {
-    const signedOut = (page) => (authed ? <Navigate to="/home" replace /> : page);
-    const signedIn = (page) => (authed ? <Layout onLogout={onLogout}>{page}</Layout> : <Navigate to="/" replace />);
-    const open = (page) => (authed ? signedIn(page) : page);
+function Pages({ authed, onLogin, onLogout }: PagesProps) {
+    const signedOut = (page: ReactElement) => (authed ? <Navigate to="/home" replace /> : page);
+    const signedIn = (page: ReactElement) => (authed ? <Layout onLogout={onLogout}>{page}</Layout> : <Navigate to="/" replace />);
+    const open = (page: ReactElement) => (authed ? signedIn(page) : page);
     return (
         <Routes>
             <Route path="/" element={signedOut(<LoginPage onLogin={onLogin} />)} />

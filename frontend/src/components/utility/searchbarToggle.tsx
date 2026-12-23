@@ -1,7 +1,30 @@
-import { useId, useState } from "react";
+import { useId, useState, type KeyboardEvent, type CSSProperties } from "react";
 import { Form } from "react-bootstrap";
 
-const listStyle = {
+interface SearchOptionProps {
+    id: string;
+    active: boolean;
+    label: string;
+    image?: string | null;
+    onHover: () => void;
+    onPick: () => void;
+}
+
+interface SearchProps<Item> {
+    list: Item[];
+    getLabel: (item: Item) => string;
+    onSelect: (item: Item) => void;
+    onBlur: () => void;
+}
+
+interface SearchbarToggleProps<Item> extends Omit<SearchProps<Item>, "list" | "getLabel"> {
+    placeholder?: string;
+    list?: Item[];
+    getLabel?: (item: Item) => string;
+    getImage?: (item: Item) => string | null | undefined;
+}
+
+const listStyle: CSSProperties = {
     background: "var(--app-panel)",
     color: "#dfe6e2",
     border: "1px solid rgba(255,255,255,0.15)",
@@ -10,14 +33,14 @@ const listStyle = {
     maxHeight: "120px",
     overflowY: "auto",
 };
-const optionStyle = (active) => ({
+const optionStyle = (active: boolean): CSSProperties => ({
     padding: "4px 8px", display: "flex", alignItems: "center", gap: "8px", cursor: "pointer",
     background: active ? "rgba(255,255,255,0.08)" : "transparent",
 });
-const imageStyle = { width: "24px", height: "24px", objectFit: "cover" };
-const scrollToActive = (el) => el?.scrollIntoView?.({ block: "nearest" });
+const imageStyle: CSSProperties = { width: "24px", height: "24px", objectFit: "cover" };
+const scrollToActive = (el: HTMLElement | null) => { el?.scrollIntoView?.({ block: "nearest" }); };
 
-function SearchOption({ id, active, label, image, onHover, onPick }) {
+function SearchOption({ id, active, label, image, onHover, onPick }: SearchOptionProps) {
     return (
         <div
             id={id} role="option" aria-selected={active} tabIndex={-1} ref={active ? scrollToActive : undefined}
@@ -31,30 +54,36 @@ function SearchOption({ id, active, label, image, onHover, onPick }) {
     );
 }
 
-function useSearch({ list, getLabel, onSelect, onBlur }) {
+function useSearch<Item>({ list, getLabel, onSelect, onBlur }: SearchProps<Item>) {
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(-1);
     const matches = query ? list.filter(item => getLabel(item)?.toLowerCase().includes(query.toLowerCase())) : [];
 
-    const search = (text) => { setQuery(text); setActive(-1); };
-    const pick = (item) => { onSelect(item); search(""); };
+    const search = (text: string) => { setQuery(text); setActive(-1); };
+    const pick = (item: Item) => { onSelect(item); search(""); };
     const close = () => { search(""); onBlur(); };
-    const move = (step) => setActive(i => (i < 0 && step < 0 ? matches.length - 1 : (i + step + matches.length) % matches.length));
-    const keys = {
+    const move = (step: number) => setActive(i => (i < 0 && step < 0 ? matches.length - 1 : (i + step + matches.length) % matches.length));
+    const keys: Partial<Record<string, () => void>> = {
         ArrowDown: () => move(1),
         ArrowUp: () => move(-1),
-        Enter: () => { if (matches[active]) pick(matches[active]); },
+        Enter: () => {
+            const item = matches[active];
+            if (item) pick(item);
+        },
         Escape: close,
     };
-    const onKeyDown = (e) => {
-        if (!keys[e.key] || (matches.length === 0 && e.key !== "Escape")) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+        const run = keys[e.key];
+        if (!run || (matches.length === 0 && e.key !== "Escape")) return;
         e.preventDefault();
-        keys[e.key]();
+        run();
     };
     return { query, matches, active, setActive, search, pick, close, onKeyDown };
 }
 
-function SearchbarToggle({ placeholder = "Search...", list = [], onSelect, onBlur, getLabel = (item) => item, getImage = () => null }) {
+function SearchbarToggle<Item>({
+    placeholder = "Search...", list = [], onSelect, onBlur, getLabel = String, getImage = () => null,
+}: SearchbarToggleProps<Item>) {
     const id = useId();
     const { query, matches, active, setActive, search, pick, close, onKeyDown } = useSearch({ list, getLabel, onSelect, onBlur });
 

@@ -1,7 +1,21 @@
 import InputField from "./InputField";
 import SelectField from "./SelectField";
 
-function FormField({ field: { type, label, options, placeholder, min, max }, value, onChange, error }) {
+interface FormFieldProps {
+    field: {
+        type: string;
+        label: string;
+        options?: readonly string[];
+        placeholder?: string;
+        min?: number;
+        max?: number;
+    };
+    value: string | number | null | undefined;
+    onChange: (value: string | number) => void;
+    error?: string;
+}
+
+function FormField({ field: { type, label, options, placeholder, min, max }, value, onChange, error }: FormFieldProps) {
     const shared = { label, error, className: "mb-2" };
     if (type === "select") {
         return <SelectField {...shared} options={options ?? []} placeholder="Select..." value={value ?? ""} onChange={e => onChange(e.target.value)} />;

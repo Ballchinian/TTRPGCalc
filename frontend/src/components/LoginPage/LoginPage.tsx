@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Formik } from "formik";
+import { useState, type CSSProperties } from "react";
+import { Formik, type FormikHelpers } from "formik";
 import { Button, Card, Form } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
@@ -9,14 +9,27 @@ import { postAuth, signInWith } from "../account/postAuth";
 import SocialLogin from "../account/SocialLogin";
 import PlainButton from "../utility/PlainButton";
 
+interface Credentials {
+    email: string;
+    password: string;
+}
+
+type SignIn = (credentials: Credentials, helpers: FormikHelpers<Credentials>) => Promise<void>;
+
+interface LoginFormProps {
+    onSubmit: SignIn;
+    remember: boolean;
+    setRemember: (remember: boolean) => void;
+}
+
 const loginSchema = Yup.object().shape({
     email: Yup.string().email("Invalid email").required("Email is required"),
     password: Yup.string().required("Password is required"),
 });
 
 const APP_TAGLINE = "Build characters, simulate tabletop RPG encounters turn by turn, and see exactly where every point of damage comes from.";
-const titleStyle = { fontSize: "28px", fontWeight: 700, color: "#fff" };
-const linkStyle = { color: "#f0ad4e" };
+const titleStyle: CSSProperties = { fontSize: "28px", fontWeight: 700, color: "#fff" };
+const linkStyle: CSSProperties = { color: "#f0ad4e" };
 
 async function requestReset() {
     const email = prompt("Enter your email to receive a reset link:");
@@ -30,7 +43,7 @@ async function requestReset() {
     }
 }
 
-function LoginForm({ onSubmit, remember, setRemember }) {
+function LoginForm({ onSubmit, remember, setRemember }: LoginFormProps) {
     return (
         <Formik initialValues={{ email: "", password: "" }} validationSchema={loginSchema} onSubmit={onSubmit}>
             {({ handleSubmit, isSubmitting }) => (
@@ -48,14 +61,14 @@ function LoginForm({ onSubmit, remember, setRemember }) {
     );
 }
 
-function LoginPage({ onLogin }) {
+function LoginPage({ onLogin }: { onLogin?: () => void }) {
     const navigate = useNavigate();
     const [remember, setRemember] = useState(false);
-    const signIn = async (credentials, { setErrors }) => {
+    const signIn: SignIn = async (credentials, { setErrors }) => {
         try {
             const { data } = await signInWith("/login", { ...credentials, remember });
             if (!data.success) { setErrors({ email: "Incorrect email or password" }); return; }
-            setToken(data.accessToken);
+            setToken(data.accessToken ?? null);
             onLogin?.();
             navigate("/home");
         } catch (err) {

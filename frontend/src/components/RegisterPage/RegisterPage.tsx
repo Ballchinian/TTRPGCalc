@@ -1,4 +1,4 @@
-import { Formik } from "formik";
+import { Formik, type FormikHelpers } from "formik";
 import { Button, Card, Form } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import * as Yup from "yup";
@@ -14,9 +14,9 @@ const registerSchema = Yup.object().shape({
 });
 const BLANK = { name: "", email: "", password: "", confirmPassword: "" };
 
-function RegisterPage({ onLogin }) {
+function RegisterPage({ onLogin }: { onLogin?: () => void }) {
     const navigate = useNavigate();
-    const register = async ({ name, email, password }, { setErrors }) => {
+    const register = async ({ name, email, password }: typeof BLANK, { setErrors }: FormikHelpers<typeof BLANK>) => {
         try {
             const { data } = await postAuth("/register", { name, email, password });
             if (data.success) { navigate("/"); return; }

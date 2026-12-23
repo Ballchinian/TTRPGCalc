@@ -1,6 +1,12 @@
 import { BACKEND_BASE_URL } from "../../config";
 
-export async function postAuth(path, body, options = {}) {
+interface AuthReply {
+    success?: boolean;
+    message?: string;
+    accessToken?: string;
+}
+
+export async function postAuth(path: string, body: object, options: RequestInit = {}): Promise<{ ok: boolean; data: AuthReply }> {
     const res = await fetch(`${BACKEND_BASE_URL}/auth${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -11,4 +17,4 @@ export async function postAuth(path, body, options = {}) {
 }
 
 //The refresh cookie is only stored when the request sends credentials
-export const signInWith = (path, body) => postAuth(path, body, { credentials: "include" });
+export const signInWith = (path: string, body: object) => postAuth(path, body, { credentials: "include" });

@@ -7,12 +7,17 @@ import AccountField from "../account/AccountField";
 import { newPasswordRules } from "../account/passwordRules";
 import { postAuth } from "../account/postAuth";
 
+interface ResetResult {
+    text: string;
+    className: string;
+}
+
 const resetSchema = Yup.object().shape(newPasswordRules);
 const REDIRECT_MS = 3000;
-const DONE = { text: "Password successfully reset! Redirecting...", className: "text-success" };
-const failed = (text) => ({ text, className: "text-danger" });
+const DONE: ResetResult = { text: "Password successfully reset! Redirecting...", className: "text-success" };
+const failed = (text: string): ResetResult => ({ text, className: "text-danger" });
 
-async function resetPassword(token, newPassword) {
+async function resetPassword(token: string | undefined, newPassword: string) {
     try {
         const { data } = await postAuth("/confirm-reset-password", { token, newPassword });
         return data.success ? DONE : failed("Failed to reset password. Please try again.");
@@ -25,8 +30,8 @@ async function resetPassword(token, newPassword) {
 function ResetPassword() {
     const { token } = useParams();
     const navigate = useNavigate();
-    const [result, setResult] = useState(null);
-    const submit = async ({ password }) => {
+    const [result, setResult] = useState<ResetResult | null>(null);
+    const submit = async ({ password }: { password: string }) => {
         const outcome = await resetPassword(token, password);
         setResult(outcome);
         if (outcome === DONE) setTimeout(() => navigate("/"), REDIRECT_MS);

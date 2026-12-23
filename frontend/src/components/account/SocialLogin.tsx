@@ -7,6 +7,11 @@ import { facebookToken } from "./facebookToken";
 import { signInWith } from "./postAuth";
 import "./account.css";
 
+interface SocialLoginProps {
+    onLogin?: () => void;
+    remember?: boolean;
+}
+
 const Divider = () => (
     <div className="d-flex align-items-center gap-2 my-3">
         <hr className="flex-fill" />
@@ -15,15 +20,15 @@ const Divider = () => (
     </div>
 );
 
-function SocialLogin({ onLogin, remember = false }) {
+function SocialLogin({ onLogin, remember = false }: SocialLoginProps) {
     const navigate = useNavigate();
     const [error, setError] = useState("");
 
-    const exchange = async (provider, access_token) => {
+    const exchange = async (provider: "google" | "facebook", access_token: string) => {
         try {
             const { ok, data } = await signInWith(`/${provider}`, { access_token, remember });
             if (!ok || !data.success) { setError(data.message || "Sign-in failed."); return; }
-            setToken(data.accessToken);
+            setToken(data.accessToken ?? null);
             onLogin?.();
             navigate("/home");
         } catch (err) {
