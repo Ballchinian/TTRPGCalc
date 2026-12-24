@@ -1,6 +1,6 @@
-import { RANGED_GROUPS } from "../data/weaponGroups";
-import type { ActionModule, DamageEffect, Trait } from "../../../backend/types/action.ts";
-import type { Dice } from "../../../backend/utility/diceUtils.ts";
+import { RANGED_GROUPS } from "../../data/weaponGroups.ts";
+import type { ActionModule, DamageEffect, Trait } from "../../types/action.ts";
+import type { Dice } from "../../utility/diceUtils.ts";
 
 export interface WeaponSheet {
     name: string;

@@ -2,7 +2,7 @@ import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
 import { RANGED_GROUPS } from "../../data/weaponGroups";
 import { useGameDataStore, type SavedItems } from "../../store/gameDataStore";
-import { weaponAction } from "../../utils/weaponAction";
+import { weaponAction } from "../../../../backend/modules/actions/weaponAction.ts";
 import type { ImportedWeapon } from "../../utils/pathbuilderWeapons";
 
 const ACTIONS_URL = `${BACKEND_BASE_URL}/actions`;

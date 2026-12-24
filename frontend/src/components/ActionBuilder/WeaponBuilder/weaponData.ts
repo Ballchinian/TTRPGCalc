@@ -1,6 +1,6 @@
 import dmgDieToString from "../../../utils/dmgDieToString";
 import parseDmgDie from "../../../utils/parseDmgDie";
-import { weaponAction, type WeaponSheet } from "../../../utils/weaponAction";
+import { weaponAction, type WeaponSheet } from "../../../../../backend/modules/actions/weaponAction.ts";
 import type { SavedAction } from "../../../store/gameDataStore";
 import type { FormErrors } from "../shared/useActionBuilder";
 import type { ActionPayload } from "../shared/useSavedActions";
