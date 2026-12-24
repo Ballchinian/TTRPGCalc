@@ -297,7 +297,7 @@ Resolve a single action against one or more targets.
 
 * Active actor
 * Target characters (up to 20)
-* Action (a global action key, or a weapon/spell referenced by id)
+* Action (a global action key, or a weapon/spell referenced by id, such as `library:Fireball` for a ready-made one)
 * Dice mode (`avg`, `luck`, or `choose`)
 * Offensive and defensive bonuses
 * Optional critical-specialization group, strike rider, and versatile damage type
@@ -316,7 +316,7 @@ Resolve a single action against one or more targets.
 
 ### Notes
 
-* The action is refetched from the database by id and owner, so client-supplied action payloads cannot reach the resolver.
+* The action is refetched from the ready-made library, or from the database by id and owner, so client-supplied action payloads cannot reach the resolver.
 * Bonus values are clamped, and feature/style actions are gated by the actor's class.
 
 ---

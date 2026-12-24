@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { apiFetch } from "../auth";
 import { BACKEND_BASE_URL } from "../config";
+import { withLibrary } from "../../../backend/modules/library/library.ts";
 import type { TraitModule } from "../../../backend/modules/actions/traitModules/traitModules.ts";
 import type { StoredCharacter } from "../../../backend/modules/encounter/combatant.ts";
 import type { ActionModule, FeatureAction, Trait } from "../../../backend/types/action.ts";
@@ -75,12 +76,14 @@ async function fetchJson(path: string) {
 
 async function fetchEverything(): Promise<GameData> {
     const loaded = await Promise.all(Object.entries(ENDPOINTS).map(async ([key, path]) => [key, await fetchJson(path)]));
-    const { characters, ...data } = Object.fromEntries(loaded) as ServerData;
+    const { characters, allItems: saved, ...data } = Object.fromEntries(loaded) as ServerData;
+    const allItems = withLibrary(saved);
     return {
         ...data,
+        allItems,
         characterList: Array.isArray(characters) ? characters : Object.values(characters),
         globalActionNames: Object.keys(data.globalActions),
-        spellData: toSpellData(data.allItems),
+        spellData: toSpellData(allItems),
     };
 }
 
@@ -124,7 +127,7 @@ export const useGameDataStore = create<GameDataStore>()((set, get) => ({
 
     refreshItems: async () => {
         try {
-            const allItems: SavedItems = await fetchJson(ENDPOINTS.allItems);
+            const allItems = withLibrary<SavedAction>(await fetchJson(ENDPOINTS.allItems));
             set({ allItems, spellData: toSpellData(allItems) });
         } catch { /* the items already loaded stay usable */ }
     },

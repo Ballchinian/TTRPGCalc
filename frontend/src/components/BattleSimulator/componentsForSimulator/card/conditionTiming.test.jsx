@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { exampleBoard } from "../../../Example/fightData";
+import { exampleBoard } from "../../../Example/exampleFight";
 import { useBattleStore } from "../../../../store/battleStore";
 import CharacterCard from "../CharacterCard";
 

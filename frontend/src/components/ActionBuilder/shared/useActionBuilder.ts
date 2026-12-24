@@ -55,6 +55,7 @@ export function useActionBuilder<Draft extends { name: string }>({ category, bla
         await deleteAction(saved._id);
         removeFromArsenals(category, saved.name);
         await refresh();
+        await useGameDataStore.getState().refreshItems();
     });
 
     return {

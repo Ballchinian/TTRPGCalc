@@ -1,6 +1,7 @@
 import TitledCard from "../utility/TitledCard";
 import AccountNotice from "./AccountNotice";
-import { EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS, EXAMPLE_ROUNDS, exampleBoard } from "./fightData";
+import { EXAMPLE_BATTLE_NAME, EXAMPLE_BATTLE_NOTES, EXAMPLE_BATTLE_TAGS, EXAMPLE_HIGHLIGHTS, EXAMPLE_ROUNDS } from "./fightData";
+import { exampleBoard } from "./exampleFight";
 import FightReadout from "./FightReadout";
 import LoadExampleCard from "./LoadExampleCard";
 
