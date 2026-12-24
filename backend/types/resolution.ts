@@ -39,6 +39,7 @@ interface EntryBase {
     activeActorName: string;
     actionName: string;
     castRank?: number;
+    fromSpell?: boolean;
 }
 
 export interface AutomaticEntry extends EntryBase {

@@ -19,7 +19,7 @@ const CLASS_NOTES: Partial<Record<string, string>> = {
     ranger: "Hunt Prey: extra dice on your first hit each turn against the creature you mark.",
     investigator: "Devise a Stratagem: rolls your next agile or finesse Strike early. It can use Intelligence and deals extra dice.",
     inventor: "Overdrive: extra damage on every Strike. It always works, with no Crafting check.",
-    magus: "Arcane Cascade: extra damage on melee Strikes.",
+    magus: "Arcane Cascade: extra damage on melee Strikes, and resistance to spells.",
     bard: "Courageous Anthem: +1 to attack rolls and Strike damage for the allies you pick.",
     alchemist: "Drink a Mutagen: extra melee damage, for 1 less AC.",
     champion: "Lay on Hands: heals, and gives +2 AC for a round.",

@@ -3,21 +3,25 @@ import { mapOutcomes } from "../../utility/mapOutcomes.ts";
 import { createDamageBudget } from "./damageModifiers.ts";
 import { multiplierTableFor } from "./outcomeMultipliers.ts";
 import { persistentConditions } from "./persistentDamage.ts";
+import { spellResistanceOf } from "./spellResistance.ts";
 import type { ActionEffect } from "../../types/action.ts";
-import type { Combatant, Defences } from "../../types/combatant.ts";
+import type { Combatant } from "../../types/combatant.ts";
 import type { ActionEntry, PendingOutcome, RollEntry } from "../../types/resolution.ts";
 
 //The whole and the exact amount are resisted apart, because each spends the target's resistance once
-const createBudgets = (char: Defences) => ({ whole: createDamageBudget(char), exact: createDamageBudget(char) });
+function createBudgets(char: Combatant | undefined, entry: ActionEntry) {
+    const budget = () => createDamageBudget(char ?? {}, spellResistanceOf(char, entry));
+    return { whole: budget(), exact: budget() };
+}
 
 //Every outcome's damage after the target's defences, for the log to list beside the one that happened
-export function withResistedOutcomes(entry: ActionEntry, char: Defences | undefined): ActionEntry {
+export function withResistedOutcomes(entry: ActionEntry, char: Combatant | undefined): ActionEntry {
     if (entry.actionType !== "roll" || !char) return entry;
     const multipliers = multiplierTableFor(entry.reverseOutcome);
     return {
         ...entry,
         outcomeEffects: mapOutcomes(entry.outcomeEffects, (outcome, key) => {
-            const { whole, exact } = createBudgets(char);
+            const { whole, exact } = createBudgets(char, entry);
             const resisted = (effect: ActionEffect): ActionEffect => {
                 if (effect.type !== "damage") return effect;
                 const multiplier = effect.multiplier ?? multipliers[key];
@@ -36,10 +40,9 @@ export function withResistedOutcomes(entry: ActionEntry, char: Defences | undefi
 }
 
 function pendingOutcome(entry: RollEntry, char: Combatant | undefined): PendingOutcome {
-    const defences = char ?? {};
     const multipliers = multiplierTableFor(entry.reverseOutcome);
     const resolvedOutcomes = mapOutcomes(entry.resolvedOutcomes, (effects, key) => {
-        const { whole, exact } = createBudgets(defences);
+        const { whole, exact } = createBudgets(char, entry);
         const resisted = (effect: ActionEffect): ActionEffect => {
             if (effect.type !== "damage" || effect.resolvedValue == null) return effect;
             return {
@@ -48,7 +51,7 @@ function pendingOutcome(entry: RollEntry, char: Combatant | undefined): PendingO
                 exactValue: exact(effect.exactValue ?? effect.resolvedValue, effect.damageType, effect.category).value,
             };
         };
-        return [...effects.map(resisted), ...persistentConditions(effects, multipliers[key], defences)];
+        return [...effects.map(resisted), ...persistentConditions(effects, multipliers[key], char ?? {})];
     });
     return { id: entry.id, side: char?.side, name: entry.name, resolvedOutcomes, chances: entry.chanceOfOutcome };
 }

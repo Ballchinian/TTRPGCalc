@@ -59,7 +59,7 @@ test("injectStrikeAugments: Arcane Cascade is melee-only and deals force, not th
 });
 
 test("injectStrikeAugments: Arcane Cascade takes the damage type named on the sheet", () => {
-    //PF2e takes the type from the magus's latest spell, and the sheet stands in for that history
+    //PF2e allows a type dealt by a spell cast in the turn the stance begins, and the sheet stands in for that spell
     const magus = actor({
         effects: [{ slug: "arcane-cascade", value: 1 }],
         classOption: { feature: "magus", config: { cascadeDamage: 1, cascadeDamageType: "Cold" } },

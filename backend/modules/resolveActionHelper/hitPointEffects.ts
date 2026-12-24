@@ -35,8 +35,8 @@ function createWholeShares() {
 }
 
 //One dealer covers one action against one target, because its damage effects share that target's resistances
-export function createDamageDealer(defences: Defences, { diceMode, rng }: DiceRolling) {
-    const budget = createDamageBudget(defences);
+export function createDamageDealer(defences: Defences, resistanceToAll: number, { diceMode, rng }: DiceRolling) {
+    const budget = createDamageBudget(defences, resistanceToAll);
     const wholeShare = createWholeShares();
     return (char: Combatant, effect: DamageEffect): Combatant => {
         const rolled = diceMode === "luck";

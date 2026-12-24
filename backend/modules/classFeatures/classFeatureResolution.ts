@@ -127,7 +127,7 @@ export function injectStrikeRider(
     }) };
 }
 
-//Arcane Cascade follows the magus's last spell, which nothing tracks, so the sheet names the damage type
+//Which spell led into Arcane Cascade is not tracked, so the sheet names the damage type
 const KNOWN_DAMAGE_TYPES = new Set(DAMAGE_TYPES.map(t => t.toLowerCase()));
 function configuredDamageType(activeActor: Combatant, sd: StrikeDamage): string | null {
     if (!sd.damageTypeFromConfig) return null;
