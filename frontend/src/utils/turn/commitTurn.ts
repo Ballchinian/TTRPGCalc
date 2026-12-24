@@ -62,9 +62,10 @@ export function commitTurn(battle: BattleStore, plan: TurnPlan, data: TurnResult
     const actorRef = useBattleStore.getState().target.activeActor ?? plan.actor;
     const updated = data.updatedActiveActor;
 
-    spendCosts(battle, actorRef, plan);
     battle.updateCharacterInList(updated.side, updated.id, live => mergeActor(live, updated, battle.settings, plan.spentTrait));
     battle.takeObviousAction(actorRef, obviousActionEnds(plan.actor));
     queueOutcomes(battle, plan, data);
+    //Spending the last action ends the turn, so everything the action did has to be in place first
+    spendCosts(battle, actorRef, plan);
     battle.setLog(data.log || {});
 }
