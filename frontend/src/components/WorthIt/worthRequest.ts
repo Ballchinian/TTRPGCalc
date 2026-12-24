@@ -1,6 +1,6 @@
 import { isOutOfFight } from "../../../../backend/modules/encounter/legality.ts";
 import { getFeatureActions } from "../../data/classFeatures";
-import { castableRanks, cantripRankFor, isCantrip } from "../../data/spellRanks";
+import { castableRanks, cantripRankFor, isCantrip, rankLabel } from "../../data/spellRanks";
 import type { CatalogAction } from "../../../../backend/modules/encounter/catalog.ts";
 import type { ChosenAction } from "../../../../backend/modules/worth/outcomes.ts";
 import type { SheetBonuses } from "../../../../backend/modules/worth/pathfinder/findOutcome.ts";
@@ -10,6 +10,8 @@ import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { GameData, SavedAction } from "../../store/gameDataStore";
 import type { PickedOption, PickedUsual, UsualPicks } from "../../store/worthStore";
 import type { BattleSession } from "../../utils/battleSession";
+import type { PickerDetails } from "./OptionPicker";
+import type { Named } from "./worthWords";
 
 export interface Game extends Pick<GameData, "allItems" | "globalActions" | "featureActions"> {
     session: BattleSession;
@@ -46,11 +48,22 @@ export function moduleOf(action: ChosenAction | null, { allItems, globalActions,
     return items?.find(item => item.name === action.name) ?? null;
 }
 
-export const ranksFor = (action: ChosenAction | null, module: MaybeModule) =>
+const ranksFor = (action: ChosenAction | null, module: MaybeModule) =>
     (action?.type === "spell" && module && !isCantrip(module.rank) ? castableRanks(module.rank) : []);
 
 //A spell written for one target can reach several at a higher rank, as Fear does from 3rd
 export const catchesMany = (action: ChosenAction | null, module: MaybeModule) => module?.targetType === "aoe" || action?.type === "spell";
+
+export function detailsFor(option: PickedOption | null, game: Game, creatures: Named[]): PickerDetails | null {
+    const module = moduleOf(option, game);
+    if (!module) return null;
+    const many = catchesMany(option, module);
+    return {
+        description: module.description,
+        castLevels: ranksFor(option, module).map(rank => ({ value: rank, label: `${rankLabel(rank)} rank` })),
+        targeting: module.targetType === "self" ? null : { legend: many ? "Who it hits" : "Target", most: many ? Infinity : 1, creatures },
+    };
+}
 
 function standing(creatures: Combatant[]) {
     const up = creatures.filter(c => !isOutOfFight(c));

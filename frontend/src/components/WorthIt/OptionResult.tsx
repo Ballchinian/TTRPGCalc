@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { GAMES } from "../../data/games";
+import { useGameStore } from "../../store/gameStore";
 import { amount, avoidedLine, costWarning, isWorthShowing, percent, resultLabel, type Judgement } from "./worthWords";
 
 type DegreesProps = Pick<Judgement, "degrees" | "rolls" | "targets">;
@@ -10,9 +12,9 @@ interface OptionResultProps {
     wins: boolean;
 }
 
-const PARTS: { key: "direct" | "leftover" | "setUp"; label: string; color: string }[] = [
+const PARTS: { key: "direct" | "leftover" | "setUp"; label?: string; color: string }[] = [
     { key: "direct", label: "Damage it deals itself", color: "#e0a030" },
-    { key: "leftover", label: "Attacks with the actions left this turn", color: "#7f93a8" },
+    { key: "leftover", color: "#7f93a8" },
     { key: "setUp", label: "Extra damage your party deals because of it", color: "#4fb3bf" },
 ];
 
@@ -55,6 +57,7 @@ function Degrees({ degrees, rolls, targets }: DegreesProps) {
 }
 
 function OptionResult({ name, result, scale, wins }: OptionResultProps) {
+    const { leftover } = GAMES[useGameStore(state => state.game)];
     const warning = costWarning(result);
     const avoided = avoidedLine(result.prevented);
     return (
@@ -68,7 +71,7 @@ function OptionResult({ name, result, scale, wins }: OptionResultProps) {
             <dl className="mb-3">
                 {PARTS.filter(p => isWorthShowing(result[p.key])).map(p => (
                     <div key={p.key} className="d-flex justify-content-between">
-                        <dt className="fw-normal"><span aria-hidden="true" style={swatch(p.color)} />{p.label}</dt>
+                        <dt className="fw-normal"><span aria-hidden="true" style={swatch(p.color)} />{p.label ?? leftover}</dt>
                         <dd className="mb-1">{amount(result[p.key])}</dd>
                     </div>
                 ))}
