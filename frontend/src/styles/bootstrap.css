@@ -54,8 +54,8 @@
 .form-select:focus {
   background-color: var(--app-field);
   color: #fff;
-  border-color: #8a8a8a;
-  box-shadow: none;
+  border-color: #6ea8fe;
+  box-shadow: 0 0 0 2px #6ea8fe;
 }
 .form-control::placeholder {
   color: #8a8a8a;
