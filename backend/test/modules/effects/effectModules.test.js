@@ -101,3 +101,8 @@ test("conditionResolution: a valued condition is clamped to the level its module
     const [blinded] = conditionResolution([char], { type: "addCondition", condition: "blinded", adjustBy: 3 });
     assert.equal(blinded.effects.find(e => e.slug === "blinded").value, 1);
 });
+
+test("effectModules: only frightened wears off by itself", () => {
+    const wearsOff = PF2E_CONDITIONS.filter(name => effectModules[name].defaultDuration.type === "decrement");
+    assert.deepEqual(wearsOff, ["frightened"]);
+});

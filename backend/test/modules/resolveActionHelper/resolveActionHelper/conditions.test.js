@@ -51,3 +51,16 @@ test("resolveActionHelper: a frightened actor lands less with the same attack", 
     const scared = actor({ effects: [{ slug: "frightened", value: 2, duration: { type: "decrement" } }] });
     assert.ok(hpOf(resolve("avg", scared, [target()], strike())) > hpOf(resolve("avg", actor(), [target()], strike())));
 });
+
+test("resolveActionHelper: conditions on attack rolls reach spell attacks as well as Strikes", () => {
+    const bolt = strike({ category: "spell", check: { actorStat: "spellAttack", targetStat: "ac" } });
+    const rolledWith = effects => resolve("avg", actor({ effects }), [target()], bolt).log.lines[0].roll.left;
+    const manual = { value: 1, duration: { type: "manual" } };
+    //A spell DC of 24 is a spell attack of +14
+    assert.match(rolledWith([]).label, /\+14$/);
+    assert.match(rolledWith([{ slug: "prone", ...manual }]).label, /\+12$/, "prone is -2 to attack rolls");
+    assert.match(rolledWith([{ slug: "inspired-courage", ...manual }]).label, /\+15$/, "Courageous Anthem is +1 to attack rolls");
+    const scared = rolledWith([{ slug: "frightened", ...manual }, { slug: "prone", ...manual }]);
+    assert.match(scared.label, /\+11$/, "a status and a circumstance penalty both count");
+    assert.deepEqual(scared.breakdown.map(b => b.source).sort(), ["frightened", "prone"]);
+});

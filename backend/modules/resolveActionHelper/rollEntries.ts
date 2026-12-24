@@ -57,16 +57,20 @@ function choices({ action, isSave }: RolledAction): Partial<RollEntry> {
     };
 }
 
-//Amounts are weighted across every outcome, while conditions cannot be partly applied and come from the likeliest one
+const isPersistent = (effect: ActionEffect) => effect.type === "damage" && effect.category === "persistent";
+
+//Amounts are weighted across every outcome, while anything that lasts cannot be partly applied and comes from the likeliest one
 function averages(chances: Chances, { action, isSave }: RolledAction): Partial<RollEntry> {
     const mostLikelyKey = mostLikelyOutcome(chances);
     const amounts = OUTCOME_KEYS.flatMap(key => {
         const chance = chances[key] ?? 0;
         if (chance <= 0) return [];
-        return effectsOf(action, key).filter(isAmount).map(e => (
+        return effectsOf(action, key).filter(isAmount).filter(e => !isPersistent(e)).map(e => (
             { ...e, _outcomeKey: key, _outcomeChance: chance, avgMultiplier: chance * outcomeMultiplier(e, key, isSave) }));
     });
-    return { mostLikelyKey, effects: [...amounts, ...effectsOf(action, mostLikelyKey).filter(e => !isAmount(e))] };
+    const landing = effectsOf(action, mostLikelyKey).filter(e => !isAmount(e) || isPersistent(e))
+        .map(e => (isAmount(e) ? { ...e, avgMultiplier: outcomeMultiplier(e, mostLikelyKey, isSave) } : e));
+    return { mostLikelyKey, effects: [...amounts, ...landing] };
 }
 
 export function rollEntry(roll: TargetRoll, rolled: RolledAction): RollEntry {

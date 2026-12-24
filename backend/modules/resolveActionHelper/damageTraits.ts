@@ -1,4 +1,4 @@
-import { GRIP_TWO_HANDS, type TraitProfile } from "../actions/traitModules/traitModules.ts";
+import { GRIP_ONE_HAND, GRIP_TWO_HANDS, type TraitProfile } from "../actions/traitModules/traitModules.ts";
 import { parseDiceString, type Dice } from "../../utility/diceUtils.ts";
 import { mapOutcomes } from "../../utility/mapOutcomes.ts";
 import { OUTCOME_KEYS, type Outcome } from "../../data/outcomeDefs.ts";
@@ -10,8 +10,6 @@ interface Attacker {
 }
 
 type Die = number | null;
-
-const HIT_KEYS: Outcome[] = ["success", "criticalSuccess"];
 
 //PF2e: propulsive adds half of a positive Strength modifier but all of a negative one
 function strToDamage(strMod: number, { ranged, thrown, propulsive }: TraitProfile): number {
@@ -51,8 +49,16 @@ const primaryDamage = (action: PreparedAction) => (action.outcomes?.success?.eff
 const patchWeaponDamage = (action: PreparedAction, patch: (number: Dice) => Partial<Dice>, keys?: Outcome[]) =>
     patchEffects(action, effects => effects.map(e => isWeaponDamage(e) ? { ...e, number: { ...e.number, ...patch(e.number) } } : e), keys);
 
-const withTwoHand = (action: PreparedAction, die: Die, twoHanded: boolean) =>
-    (die && twoHanded ? patchWeaponDamage(action, () => ({ diceRolled: die })) : action);
+const withDie = (action: PreparedAction, die: Die) => (die ? patchWeaponDamage(action, () => ({ diceRolled: die })) : action);
+
+const addPerDie = (action: PreparedAction, perDie: number) =>
+    patchWeaponDamage(action, number => ({ modifier: (number?.modifier ?? 0) + perDie * (number?.numRolled ?? 0) }));
+
+//PF2e: a jousting weapon rolls the trait's die when a rider holds it in one hand
+function gripDie({ twoHandDie, joustingDie, storedGrip }: TraitProfile, grip = storedGrip): Die {
+    if (grip === GRIP_TWO_HANDS) return twoHandDie;
+    return grip === GRIP_ONE_HAND ? joustingDie : null;
+}
 
 //PF2e: the extra die is added after the doubling, so its multiplier stays at 1
 function appendCritDie(action: PreparedAction, die: number, numRolled: number): PreparedAction {
@@ -78,20 +84,11 @@ const withDeadly = (action: PreparedAction, die: Die) => (die ? appendCritDie(ac
 //PF2e: dice from a striking rune count towards forceful, so this runs after them
 function withForceful(action: PreparedAction, forceful: boolean, mapIndex: number): PreparedAction {
     if (!forceful || mapIndex < 1) return action;
-    const perDie = mapIndex === 1 ? 1 : 2;
-    return patchWeaponDamage(action, number => ({ modifier: (number?.modifier ?? 0) + perDie * (number?.numRolled ?? 0) }));
+    return addPerDie(action, mapIndex === 1 ? 1 : 2);
 }
 
 //Nothing tracks position, so `movedBeforeStrike` is the player's own answer
-function withJousting(action: PreparedAction, die: Die): PreparedAction {
-    const primary = primaryDamage(action);
-    if (!die || !action.movedBeforeStrike || !primary) return action;
-    const joustEffect: DamageEffect = {
-        type: "damage", damageType: primary.damageType,
-        number: { numRolled: 1, diceRolled: die, modifier: 0 },
-    };
-    return patchEffects(action, effects => [...effects, joustEffect], HIT_KEYS);
-}
+const withJousting = (action: PreparedAction, die: Die) => (die && action.movedBeforeStrike ? addPerDie(action, 1) : action);
 
 function withElementalDamage(action: PreparedAction, elementalDamage: TraitData | undefined): PreparedAction {
     const number = elementalDamage ? parseDiceString(elementalDamage.diceRolled) : null;
@@ -104,7 +101,7 @@ function withWeaponTraits(action: PreparedAction, profile: TraitProfile, { str, 
     const twoHanded = (action.grip ?? profile.storedGrip) === GRIP_TWO_HANDS;
     //PF2e: fatal aim counts only in two hands
     const fatalDie = profile.fatalDie ?? (twoHanded ? profile.fatalAimDie : null);
-    const withDice = withTwoHand(withStriking(withStrMod(action, strToDamage(str, profile))), profile.twoHandDie, twoHanded);
+    const withDice = withDie(withStriking(withStrMod(action, strToDamage(str, profile))), gripDie(profile, action.grip));
     const withCritTraits = withDeadly(withFatal(withDice, fatalDie), profile.deadlyDie);
     return withJousting(withForceful(withCritTraits, profile.forceful, mapIndex), profile.joustingDie);
 }

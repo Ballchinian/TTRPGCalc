@@ -5,7 +5,7 @@ export default {
     maxLevel: 1,
     category: "effect",
     defaultDuration: { type: "manual" },
-    statModifier: { bonusType: "status", affectedStats: ["strHit", "dexHit"], operation: "add", fixedValue: 1 },
+    statModifier: { bonusType: "status", affectedStats: ["attacks"], operation: "add", fixedValue: 1 },
     strikeDamage: { kind: "flat", value: 1, category: "status", damageType: "same", filter: "allStrikes", label: "Inspire Courage" },
     description: `Courageous Anthem inspires you: you gain a +1 status bonus to attack rolls and deal +1 status damage on your Strikes.`,
 } satisfies EffectModule;

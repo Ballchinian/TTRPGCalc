@@ -27,7 +27,7 @@ export function applyPersistentDamage(
     return persistentDamageIn(effects, char).reduce((burning, { effect, type, slug, duration }) => {
         const amount = Math.max(1, diceMode === "luck"
             ? sumOfDice(effect.number, effect.multiplier ?? 1, rng)
-            : Math.round(avgOfDice(effect.number)));
+            : avgOfDice(effect.number, effect.avgMultiplier ?? effect.multiplier ?? 1));
         const standing = burning.effects ?? [];
         const existing = standing.find(e => e.slug === slug);
         //PF2e: persistent damage of one type does not stack, the higher amount stands

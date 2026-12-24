@@ -1,4 +1,4 @@
-import type { StatGroup } from "../../types/effect.ts";
+import type { AffectedStat, StatGroup } from "../../types/effect.ts";
 import type { StatName } from "../../types/stats.ts";
 
 const allSkills: StatName[] = [
@@ -10,8 +10,9 @@ const allSkills: StatName[] = [
 
 const saves: StatName[] = ["fortitude", "reflex", "will"];
 
-const STAT_EXPANSIONS: Record<StatGroup, StatName[]> & Partial<Record<StatName, StatName[]>> = {
+const STAT_EXPANSIONS: Record<StatGroup, AffectedStat[]> & Partial<Record<StatName, StatName[]>> = {
     checks: [...allSkills, ...saves, "strHit", "dexHit"],
+    attacks: ["strHit", "dexHit", "spellAttack"],
     skills: allSkills,
     saves: saves,
     dcs: ["ac", "dc"],

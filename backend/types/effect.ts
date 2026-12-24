@@ -4,15 +4,17 @@ import type { Duration } from "./condition.ts";
 import type { StatName } from "./stats.ts";
 
 export type StatGroup =
-    | "checks" | "skills" | "saves" | "dcs" | "strChecks" | "strDamage" | "conChecks" | "dexChecks" | "intChecks"
-    | "wisChecks" | "chaChecks";
+    | "checks" | "attacks" | "skills" | "saves" | "dcs" | "strChecks" | "strDamage" | "conChecks" | "dexChecks"
+    | "intChecks" | "wisChecks" | "chaChecks";
+
+export type AffectedStat = StatName | "spellAttack";
 
 export interface StatModifier {
     bonusType: "status" | "circumstance" | "item";
     affectedStats: (StatName | StatGroup)[];
     operation: "add" | "subtract";
     fixedValue?: number;
-    minValueForStat?: Partial<Record<StatName | StatGroup, number>>;
+    minValueForStat?: Partial<Record<AffectedStat | StatGroup, number>>;
 }
 
 export interface StrikeDamage {

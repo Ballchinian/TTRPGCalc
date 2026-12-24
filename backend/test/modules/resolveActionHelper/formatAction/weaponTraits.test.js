@@ -87,22 +87,22 @@ test("formatAction: forceful builds damage across the Strikes of a turn", () => 
     assert.equal(modifierAt(2), 6);
 });
 
-test("formatAction: jousting adds its die only when the Strike followed some movement", () => {
-    const lance = (movedBeforeStrike) => weapon({
-        name: "Lance", traits: [{ name: "attack" }, { name: "jousting", data: { die: "d6" } }], movedBeforeStrike,
-    });
-    assert.equal(weaponDmg(first("avg", actor(), [target()], lance(false))).length, 1);
-    const moved = weaponDmg(first("avg", actor(), [target()], lance(true)));
-    const joust = moved.find(e => e.number.diceRolled === 6);
-    assert.deepEqual(joust.number, { numRolled: 1, diceRolled: 6, modifier: 0 }, "one die, and no Strength on it");
-    assert.equal(joust.damageType, "slashing", "the weapon's own type, not a second one");
+test("formatAction: jousting adds 1 damage per weapon die once the mount has moved", () => {
+    const damageOf = (movedBeforeStrike, striking = 0) => weaponDmg(first("avg", actor(), [target()], weapon({
+        name: "Lance", striking, traits: [{ name: "attack" }, { name: "jousting", data: { die: "d6" } }], movedBeforeStrike,
+    }))).map(e => e.number);
+    assert.deepEqual(damageOf(false), [{ numRolled: 1, diceRolled: 8, modifier: 4 }]);
+    assert.deepEqual(damageOf(true), [{ numRolled: 1, diceRolled: 8, modifier: 5 }]);
+    assert.deepEqual(damageOf(true, 1), [{ numRolled: 2, diceRolled: 8, modifier: 6 }], "a striking rune's die counts");
 });
 
-test("formatAction: the jousting die doubles on a critical, like the rest of the damage", () => {
-    const lance = weapon({ name: "Lance", traits: [{ name: "attack" }, { name: "jousting", data: { die: "d6" } }], movedBeforeStrike: true });
-    const joust = critEffects("avg", actor(), [target()], lance).find(e => e.number.diceRolled === 6);
-    assert.equal(joust.multiplier, undefined);
-    assert.deepEqual(first("avg", actor(), [target()], lance).outcomeEffects.failure.effects, []);
+test("formatAction: a jousting weapon held in one hand rolls the trait's own die", () => {
+    const dieOf = grip => weaponDmg(first("avg", actor(), [target()], weapon({
+        name: "Lance", grip, traits: [{ name: "attack" }, { name: "jousting", data: { die: "d6" } }],
+    })))[0].number.diceRolled;
+    assert.equal(dieOf("one"), 6);
+    assert.equal(dieOf("two"), 8);
+    assert.equal(dieOf(undefined), 8, "a lance takes two hands unless somebody says otherwise");
 });
 
 test("formatAction: forceful counts the striking rune's dice in its bonus", () => {

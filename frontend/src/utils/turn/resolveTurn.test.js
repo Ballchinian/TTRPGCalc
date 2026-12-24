@@ -34,7 +34,7 @@ describe("stepping back over an action", () => {
     test("puts back the target and everything it cost the one who took it", async () => {
         answer({ ...trippedOver, updatedTargetCharacters: [{ ...foe, stats: { ...foe.stats, currentHealth: 30 } }] });
         await resolveTurn();
-        expect(battle().parties.heroes[0]).toMatchObject({ mapAttacks: 1, effects: [{ slug: "prone" }] });
+        expect(battle().parties.heroes[0]).toMatchObject({ mapAttacks: 1, effects: [{ slug: "prone" }, { slug: "off-guard" }] });
         expect(battle().parties.heroes[0].actionsRemaining.filter(Boolean)).toHaveLength(2);
         expect(battle().parties.foes[0].stats.currentHealth).toBe(30);
 

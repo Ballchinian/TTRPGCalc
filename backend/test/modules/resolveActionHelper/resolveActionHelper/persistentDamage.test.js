@@ -43,3 +43,29 @@ test("resolveActionHelper: persistent damage carries the provenance of the actio
     assert.equal(source.appliedBy.name, "Valeros");
     assert.equal(source.appliedRound, 2);
 });
+
+const OUTCOMES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+const burningOn = result => result.updatedTargetCharacters[0].effects.find(e => e.slug === "persistent fire");
+const burn = numRolled => ({ text: "", effects: [
+    { type: "damage", category: "persistent", damageType: "fire", number: { numRolled, diceRolled: 6, modifier: 0 } },
+]});
+
+test("resolveActionHelper: on average, only the likeliest outcome sets a target alight", () => {
+    const burnsOn = keys => ({
+        ...persistentStrike(),
+        outcomes: Object.fromEntries(OUTCOMES.map(key => [key, keys.includes(key) ? burn(1) : { text: "", effects: [] }])),
+    });
+    //A spell attack of +14 against AC 22 hits on 50% and criticals on 15%
+    assert.equal(burningOn(resolve("avg", actor(), [target()], burnsOn(["criticalSuccess"]))), undefined);
+    assert.equal(burningOn(resolve("avg", actor(), [target()], burnsOn(["criticalSuccess", "success"]))).value, 3);
+});
+
+test("resolveActionHelper: a basic save that likely succeeds halves the persistent damage", () => {
+    //Fortitude +15 against DC 24 succeeds on a 9 to 18, and 2d6 averages 7, halved to 3 rounded down
+    const spell = strike({
+        category: "spell", traits: [], check: { actorStat: "dc", targetStat: "fortitude" },
+        outcomes: Object.fromEntries(OUTCOMES.map(key => [key, burn(2)])),
+    });
+    const hardy = target({ stats: { ...target().stats, saves: { fortitude: 15, reflex: 9, will: 13 } } });
+    assert.equal(burningOn(resolve("avg", actor(), [hardy], spell)).value, 3);
+});

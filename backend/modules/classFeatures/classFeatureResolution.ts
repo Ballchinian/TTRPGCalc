@@ -1,5 +1,6 @@
 import { getGrantForAction, getStrikeRider, getAutoRiders, weaponMatchesFilter, weaponMatchesAugmentFilter, resolveRiderDamage } from "../../data/classFeatures.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
+import { withUnseenOffGuard } from "../resolveActionHelper/unseenOffGuard.ts";
 import { isRollable, parseDiceString, type Dice } from "../../utility/diceUtils.ts";
 import { mapOutcomes } from "../../utility/mapOutcomes.ts";
 import { DAMAGE_TYPES } from "../../data/damageTypes.ts";
@@ -157,6 +158,10 @@ function conditionStrikeAugments(activeActor: Combatant, dbAction: PreparedActio
     return out;
 }
 
+//A one-sided condition, such as a Feint's off-guard, counts only for the creature it is against
+const carriesAgainst = (target: Combatant, actor: Combatant, slug: string) =>
+    (withUnseenOffGuard(target, actor, null).effects ?? []).some(e => e.slug === slug && (!e.against || e.against.includes(actor.id)));
+
 function autoRiderAugments(activeActor: Combatant, targetCharacters: Combatant[], dbAction: PreparedAction) {
     const out: (Augment & { dmg: RiderDamage })[] = [];
     const firstAttack = (activeActor?.mapAttacks ?? 0) === 0;
@@ -167,7 +172,7 @@ function autoRiderAugments(activeActor: Combatant, targetCharacters: Combatant[]
         if (rider.requiresCondition && !(activeActor?.effects ?? []).some(e => e.slug === rider.requiresCondition)) continue;
         if (rider.requiresTargetCondition) {
             const soleTarget = targetCharacters?.length === 1 ? targetCharacters[0] : null;
-            if (!(soleTarget?.effects ?? []).some(e => e.slug === rider.requiresTargetCondition)) continue;
+            if (!soleTarget || !carriesAgainst(soleTarget, activeActor, rider.requiresTargetCondition)) continue;
         }
         const dmg = resolveRiderDamage(activeActor.classOption, rider);
         if (!dmg) continue;
