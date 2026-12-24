@@ -8,7 +8,7 @@ Playing Pathfinder, you often have to pick between hurting an enemy now and weak
 
 ## Features
 
-- **Compare.** Pick two actions and see which deals more damage, and why.
+- **Compare.** Pick two actions and see which deals more damage, and why. It can also use the 2024 Dungeons & Dragons rules, with ready-made fighters. The rest of the app is for Pathfinder.
 - **Battle.** Play a fight between two sides, with damage, conditions and turn order worked out for you.
 - **Characters.** Make a character, or import one from Pathbuilder 2e or Foundry.
 - **Weapons and spells.** Pick from a ready-made list, or make your own.
@@ -44,3 +44,5 @@ If I started again, I would write smaller functions, each built for one purpose.
 ## Credits
 
 The rules are those of Pathfinder Second Edition, published by Paizo.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
