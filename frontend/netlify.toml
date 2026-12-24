@@ -1,0 +1,3 @@
+[build]
+  #Netlify skips a build when only the backend folder changed, but the site bundles its rules from there
+  ignore = "exit 1"
