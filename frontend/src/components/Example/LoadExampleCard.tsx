@@ -29,8 +29,8 @@ function LoadExampleCard() {
     return (
         <TitledCard title="Open it properly" titleClass="mb-2">
             <p className="text-muted small mb-3">
-                Loading the battle puts everyone on the simulator's board as the fight left them, so
-                you can carry it on. It replaces whatever battle you have in progress.
+                Loading the battle puts the same fighters on the simulator's board at full health, with
+                weapons and spells ready, so you can play it yourself. It replaces whatever battle you have in progress.
             </p>
             <Button variant="success" onClick={loadOrAsk}>Load the example battle</Button>
             <DarkModal show={confirming} onHide={() => setConfirming(false)} title="Replace the battle in progress?" footer={footer}>

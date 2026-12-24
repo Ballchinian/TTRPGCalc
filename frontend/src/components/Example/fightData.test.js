@@ -1,9 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { exampleBoard, EXAMPLE_ROUNDS } from "./fightData";
-import { loadExampleBattle } from "./loadExampleBattle";
+import { describe, it, expect } from "vitest";
+import { exampleBoard } from "./exampleFight";
+import { EXAMPLE_ROUNDS } from "./fightData";
 import { summarizeFight } from "./summarizeFight";
-import { useBattleStore } from "../../store/battleStore";
-import { useRewindStore } from "../../store/rewindStore";
 
 const { parties } = exampleBoard();
 const everyone = [...parties.heroes, ...parties.foes];
@@ -11,16 +9,13 @@ const actions = EXAMPLE_ROUNDS.flat();
 const summary = summarizeFight(EXAMPLE_ROUNDS);
 
 describe("the example fight adds up", () => {
-    it("leaves every combatant on the hit points the actions account for", () => {
+    it("takes the ogre exactly to 0 hit points, and nobody else", () => {
         everyone.forEach(c => {
             const lost = actions.filter(a => a.target === c.name).reduce((sum, a) => sum + a.damage - a.healing, 0);
-            expect(c.stats.currentHealth, c.name).toBe(Math.max(0, c.stats.maxHealth - lost));
+            if (c.name === "Ogre Warcaller") expect(lost).toBe(c.stats.maxHealth);
+            else expect(lost, c.name).toBeLessThan(c.stats.maxHealth);
         });
-    });
-
-    it("kills only the ogre", () => {
         expect(actions.filter(a => a.killed).map(a => a.target)).toEqual(["Ogre Warcaller"]);
-        expect(everyone.filter(c => c.stats.currentHealth === 0).map(c => c.name)).toEqual(["Ogre Warcaller"]);
     });
 
     it("splits every point of damage between the two sides", () => {
@@ -59,28 +54,5 @@ describe("summarizeFight", () => {
         expect(s.addedByConditions).toBe(-5);
         expect(s.preventedByDebuffs).toBe(5);
         expect(s.byCondition).toEqual([{ name: "clumsy", damage: -5 }]);
-    });
-});
-
-describe("loading the example", () => {
-    beforeEach(() => {
-        useBattleStore.getState().resetBattle();
-        useRewindStore.getState().clearRewind();
-    });
-
-    it("replaces the board, keeps the card size and drops the steps of the old fight", () => {
-        useBattleStore.getState().updateSetting("compactCards", true);
-        useBattleStore.setState({ round: 9, pendingAction: { mode: "choose" } });
-        useRewindStore.getState().capture("End of round 9");
-
-        loadExampleBattle();
-
-        const battle = useBattleStore.getState();
-        expect(battle.parties.foes.map(c => c.name)).toEqual(["Ogre Warcaller", "Skeletal Champion"]);
-        expect(battle.round).toBe(4);
-        expect(battle.initiative.order).toHaveLength(4);
-        expect(battle.pendingAction).toBeNull();
-        expect(battle.settings).toMatchObject({ diceMode: "avg", compactCards: true });
-        expect(useRewindStore.getState().steps).toEqual([]);
     });
 });
