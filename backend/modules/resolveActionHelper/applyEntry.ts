@@ -2,6 +2,7 @@ import { grantTempHP } from "../../utility/hpPools.ts";
 import { conditionResolution } from "./actionResolution.ts";
 import { createDamageDealer, heal, type DiceRolling } from "./hitPointEffects.ts";
 import { applyPersistentDamage } from "./persistentDamage.ts";
+import { spellResistanceOf } from "./spellResistance.ts";
 import type { ActionEffect } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
 import type { Provenance } from "../../types/condition.ts";
@@ -17,7 +18,8 @@ const landsOnActor = (effect: ActionEffect) =>
     effect.type !== "damage" && effect.type !== "healing" && effect.target === "activeActor";
 
 export function applyEntry(entry: ActionEntry, board: Board, rolling: DiceRolling, provenance: Provenance): void {
-    const dealDamage = createDamageDealer(board.targets[entry.id] ?? {}, rolling);
+    const defender = board.targets[entry.id];
+    const dealDamage = createDamageDealer(defender ?? {}, spellResistanceOf(defender, entry), rolling);
 
     const applyTo = (char: Combatant, effect: ActionEffect, opponentId: string): Combatant => {
         switch (effect.type) {

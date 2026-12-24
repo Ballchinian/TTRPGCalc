@@ -13,13 +13,13 @@ const RANK_BONUSES = PROFICIENCY_RANKS.filter(rank => rank.bonus > 0)
 
 const CLASS_NOTES: Partial<Record<string, string>> = {
     swashbuckler: "Tumble Through and your style's actions give panache when they succeed. It adds Precise Strike damage to agile and finesse melee Strikes, or can be spent on a Finisher.",
-    barbarian: "Rage: temporary HP and extra melee damage, for 1 less AC.",
+    barbarian: "Rage: temporary HP and extra melee damage.",
     rogue: "Sneak Attack: extra dice against off-guard targets with agile, finesse or ranged weapons.",
     thaumaturge: "Exploit Vulnerability: extra damage to the creature you mark.",
     ranger: "Hunt Prey: extra dice on your first hit each turn against the creature you mark.",
     investigator: "Devise a Stratagem: rolls your next agile or finesse Strike early. It can use Intelligence and deals extra dice.",
     inventor: "Overdrive: extra damage on every Strike. It always works, with no Crafting check.",
-    magus: "Arcane Cascade: extra damage on melee Strikes.",
+    magus: "Arcane Cascade: extra damage on melee Strikes, and resistance to spells.",
     bard: "Courageous Anthem: +1 to attack rolls and Strike damage for the allies you pick.",
     alchemist: "Drink a Mutagen: extra melee damage, for 1 less AC.",
     champion: "Lay on Hands: heals, and gives +2 AC for a round.",

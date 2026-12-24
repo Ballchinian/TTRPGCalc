@@ -59,7 +59,7 @@ test("injectStrikeAugments: Arcane Cascade is melee-only and deals force, not th
 });
 
 test("injectStrikeAugments: Arcane Cascade takes the damage type named on the sheet", () => {
-    //PF2e takes the type from the magus's latest spell, and the sheet stands in for that history
+    //PF2e allows a type dealt by a spell cast in the turn the stance begins, and the sheet stands in for that spell
     const magus = actor({
         effects: [{ slug: "arcane-cascade", value: 1 }],
         classOption: { feature: "magus", config: { cascadeDamage: 1, cascadeDamageType: "Cold" } },
@@ -82,7 +82,7 @@ test("injectStrikeAugments: Courageous Anthem adds its flat point to any Strike"
     const rider = riderFrom(injectStrikeAugments(greatsword(), inspired, [targetChar()]), "success", "inspired-courage");
     assert.deepEqual(rider.number, { numRolled: 0, diceRolled: 1, modifier: 1 });
     assert.equal(rider.category, "status");
-    assert.equal(rider._augment.label, "Inspire Courage");
+    assert.equal(rider._augment.label, "Courageous Anthem");
 });
 
 test("injectStrikeAugments: a dice-valued condition adds that many dice, not that much damage", () => {

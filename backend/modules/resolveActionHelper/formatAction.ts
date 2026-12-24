@@ -6,6 +6,7 @@ import { rollAdjustment } from "../actions/fortune.ts";
 import { PURPOSES, rollD20, slotOf } from "../encounter/rng.ts";
 import { withDamageTraits } from "./damageTraits.ts";
 import { rollEntry } from "./rollEntries.ts";
+import { isSpell } from "./spellResistance.ts";
 import { targetRolls } from "./targetRolls.ts";
 import type { Check, PreparedAction } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
@@ -40,6 +41,7 @@ function automaticEntries({ action, actor, targets, diceMode, castRank, rng }: R
     return (targets.length > 0 ? targets : [actor]).map(({ id, name }) => ({
         id, name, actionType: "automatic", effects: effects.map(e => ({ ...e })), activeActorName: actor.name, actionName: action.name ?? "?",
         ...(castRank !== null && { castRank }),
+        ...(isSpell(action) && { fromSpell: true }),
     }));
 }
 

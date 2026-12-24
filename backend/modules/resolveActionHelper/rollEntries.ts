@@ -8,6 +8,7 @@ import { incapacitationShift } from "../actions/incapacitation.ts";
 import { PURPOSES, rollD20, slotOf, type Purpose, type RoundStreams } from "../encounter/rng.ts";
 import { multiplierTableFor, outcomeMultiplier } from "./outcomeMultipliers.ts";
 import { mostLikelyOutcome } from "./rollOutcomes.ts";
+import { isSpell } from "./spellResistance.ts";
 import type { TargetRoll } from "./targetRolls.ts";
 import type { ActionEffect, AmountEffect, PreparedAction } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
@@ -88,6 +89,7 @@ export function rollEntry(roll: TargetRoll, rolled: RolledAction): RollEntry {
         outcomeEffects: action.outcomes ?? {},
         outcomeFaces: outcomeFaces(targetDC.value, rollModifier.value, critThreshold, outcomeShift),
         ...(castRank !== null && { castRank }),
+        ...(isSpell(action) && { fromSpell: true }),
         ...(targetGain > 0 && { incapacitated: true }),
         ...(rollAdjust && { rollAdjust }),
         ...(diceMode === "luck" && luckRoll(roll, outcomeShift, rolled)),

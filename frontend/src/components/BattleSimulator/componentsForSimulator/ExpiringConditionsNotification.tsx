@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { OFF_GUARD } from "../../../data/effectNames";
+import { OFF_GUARD, effectLabel } from "../../../data/effectNames";
 import { useBattleStore } from "../../../store/battleStore";
 import SmallButton from "../../utility/SmallButton";
 import PromptPanel from "./PromptPanel";
@@ -35,7 +35,7 @@ function ExpiringRow({ entry }: { entry: ExpiryNotice }) {
             <div>
                 <span style={nameStyle}>{entry.charName}</span>
                 <span style={effectStyle}>
-                    {": "}{entry.effectName}{entry.effectNumber > 1 ? ` (${entry.effectNumber})` : ""}
+                    {": "}{effectLabel(entry.effectName)}{entry.effectNumber > 1 ? ` (${entry.effectNumber})` : ""}
                     {entry.expiresNow ? " (now)" : ""}
                 </span>
             </div>

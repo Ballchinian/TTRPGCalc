@@ -53,6 +53,7 @@ export interface EffectModule {
     statModifier?: StatModifier;
     statModifiers?: StatModifier[];
     strikeDamage?: StrikeDamage;
+    resistsSpells?: boolean;
     traitFlatCheck?: TraitFlatCheck;
     targetFlatCheck?: { dc: number };
 }

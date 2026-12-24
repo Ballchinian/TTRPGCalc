@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { Button, Col, Form, Row } from "react-bootstrap";
+import { effectLabel } from "../../../data/effectNames";
 import { OUTCOME_LABELS } from "../../../data/outcomeDefs";
 import { rankLabel } from "../../../data/spellRanks";
 import {
@@ -109,9 +110,9 @@ function CounteractModal({ actor, target, effect, diceMode, onConfirm, onCancel 
     const works = counteracts(outcome, counteractRank, targetRank);
 
     return (
-        <DarkModal show title={<>Counteract {effect.slug}</>} onHide={onCancel}>
+        <DarkModal show title={<>Counteract {effectLabel(effect.slug)}</>} onHide={onCancel}>
             <p className="small text-muted mb-2">
-                {actor?.name ?? "The actor"} attempts to counteract {effect.slug} on {target?.name ?? "the target"}.
+                {actor?.name ?? "The actor"} attempts to counteract {effectLabel(effect.slug)} on {target?.name ?? "the target"}.
                 {defence.recorded
                     ? " Rank and DC come from the spell that applied it."
                     : " Nothing recorded where this came from, so set its rank and DC before rolling."}

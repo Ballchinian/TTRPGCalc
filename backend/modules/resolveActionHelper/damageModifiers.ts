@@ -43,8 +43,9 @@ function spendBudget(rawDamage: number, budget: Budget) {
     return { value: Math.max(0, damage), mods };
 }
 
+//`resistanceToAll` covers every type. PF2e uses only the highest resistance that applies, and applies it to each type apart
 //PF2e resists a Strike's damage of one type once, however many dice it came from. `scale` is the chance of the outcome in `groupKey`
-export function createDamageBudget(char: Defences) {
+export function createDamageBudget(char: Defences, resistanceToAll = 0) {
     const budgets = new Map<string, Budget>();
     return function applyToInstance(
         rawDamage: number, damageType?: MaybeText, category?: MaybeCategory, groupKey = "", scale = 1,
@@ -53,14 +54,13 @@ export function createDamageBudget(char: Defences) {
         if (isImmuneTo(char, category) || isImmuneTo(char, damageType)) {
             return { value: 0, mods: [{ kind: "immunity", delta: -rawDamage }] };
         }
-        if (!damageType) return { value: rawDamage, mods: [] };
 
-        const type = damageType.toLowerCase();
+        const type = (damageType ?? "").toLowerCase();
         const key = `${groupKey}|${type}`;
         let budget = budgets.get(key);
         if (!budget) {
             const weaknessValue = valueAgainst(char.weaknesses, type);
-            const resistanceValue = valueAgainst(char.resistances, type);
+            const resistanceValue = Math.max(resistanceToAll, valueAgainst(char.resistances, type));
             budget = { weakness: weaknessValue * scale, resistance: resistanceValue * scale, weaknessValue, resistanceValue };
             budgets.set(key, budget);
         }

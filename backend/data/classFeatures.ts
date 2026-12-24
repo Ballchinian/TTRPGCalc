@@ -129,7 +129,7 @@ export const CLASS_FEATURES: Record<string, ClassFeature> = {
         focusPoints: 1,
         configFields: [
             { key: "cascadeDamage", label: "Arcane Cascade damage", type: "number", default: 1 },
-            //PF2e uses the type of the last spell cast, which is not recorded here, so the sheet names it
+            //PF2e: force, or a type dealt by a spell cast in the turn the stance begins
             { key: "cascadeDamageType", label: "Arcane Cascade damage type", type: "select", optionsFrom: "damageTypes", default: "Force" },
         ],
     },
