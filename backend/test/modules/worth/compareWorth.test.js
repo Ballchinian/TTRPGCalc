@@ -143,6 +143,12 @@ describe("what is left of the hero's turn", () => {
     });
 });
 
+test("each option says who rolls, so its results can be worded for them", () => {
+    const kinds = (first, second) => compare(first, second).options.map(o => o.rolls);
+    assert.deepEqual(kinds(cast("Fear"), demoralize), ["save", "skill"]);
+    assert.deepEqual(kinds({ ...strikes(1), targetIds: ["ogre"] }, cast("Burst 10")), ["attack", "save"]);
+});
+
 describe("level options", () => {
     test("two identical options have no winner and nothing to catch up", () => {
         const result = compare(cast("Burst 10"), cast("Burst 10"));

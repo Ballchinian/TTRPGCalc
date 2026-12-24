@@ -3,8 +3,8 @@ import CharacterSection from "./CharacterSection";
 import { BattleSection, ConditionsSection, WorthSection } from "./GuideSections";
 
 const SECTIONS = {
-    worth: "Is it worth it?",
-    battle: "Running a battle",
+    worth: "Which action is worth it?",
+    battle: "Playing a battle out",
     conditions: "Damage and conditions",
     character: "Your character",
 };

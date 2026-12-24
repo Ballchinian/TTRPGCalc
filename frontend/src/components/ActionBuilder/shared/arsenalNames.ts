@@ -6,15 +6,10 @@ const SESSION_KEYS = { weapon: "selectedWeapons", spell: "selectedSpells" } as c
 
 function changeArsenals(category: ItemCategory, name: string, change: (names: string[]) => string[]) {
     const key = SESSION_KEYS[category];
-    const session = readBattleSession();
-    let changed = false;
-    for (const arsenal of Object.values(session)) {
+    writeBattleSession(Object.fromEntries(Object.entries(readBattleSession()).map(([id, arsenal]) => {
         const names = arsenal?.[key];
-        if (!arsenal || !Array.isArray(names) || !names.includes(name)) continue;
-        arsenal[key] = change(names);
-        changed = true;
-    }
-    if (changed) writeBattleSession(session);
+        return [id, Array.isArray(names) && names.includes(name) ? { ...arsenal, [key]: change(names) } : arsenal];
+    })));
 }
 
 export function removeFromArsenals(category: ItemCategory, name: string) {

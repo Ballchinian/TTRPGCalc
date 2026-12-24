@@ -12,8 +12,17 @@
 }
 
 .site-navbar .nav-link {
-    margin: 0 10px;
+    margin-right: 20px;
+    padding: 4px 0;
     color: white;
+}
+
+.site-navbar .nav-link:last-child {
+    margin-right: 0;
+}
+
+.site-navbar .nav-link.active {
+    box-shadow: 0 2px 0 var(--bs-warning);
 }
 
 .site-navbar .nav-link.log-out {

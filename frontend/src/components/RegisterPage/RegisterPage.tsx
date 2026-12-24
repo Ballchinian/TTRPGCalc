@@ -19,7 +19,7 @@ function RegisterPage({ onLogin }: { onLogin?: () => void }) {
     const register = async ({ name, email, password }: typeof BLANK, { setErrors }: FormikHelpers<typeof BLANK>) => {
         try {
             const { data } = await postAuth("/register", { name, email, password });
-            if (data.success) { navigate("/"); return; }
+            if (data.success) { navigate("/sign-in"); return; }
             const field = data.message?.toLowerCase().includes("email") ? "email" : "name";
             setErrors({ [field]: data.message || "Registration failed" });
         } catch (err) {
@@ -29,7 +29,7 @@ function RegisterPage({ onLogin }: { onLogin?: () => void }) {
     };
 
     return (
-        <main className="d-flex justify-content-center align-items-center" style={{ minHeight: "100vh" }}>
+        <div className="d-flex justify-content-center">
             <Card>
                 <Card.Body>
                     <Card.Header as="h1" className="mb-3 fs-6">Create an Account</Card.Header>
@@ -51,7 +51,7 @@ function RegisterPage({ onLogin }: { onLogin?: () => void }) {
                     <SocialLogin onLogin={onLogin} />
                 </Card.Body>
             </Card>
-        </main>
+        </div>
     );
 }
 

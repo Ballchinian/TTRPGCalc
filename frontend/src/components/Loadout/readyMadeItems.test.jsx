@@ -3,18 +3,15 @@ import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-libr
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useActionBuilder } from "../ActionBuilder/shared/useActionBuilder";
-import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
-import { readBattleSession, writeBattleSession } from "../../utils/battleSession";
 import ItemPickerModal from "./ItemPickerModal";
-import { useCalculatorData } from "./useCalculatorData";
+import { pickerItems } from "./pickerItems";
 
 const OWN_FEAR = { _id: "own-fear", name: "Fear", category: "spell", targetType: "single", tradition: ["occult"] };
 let saved;
-let characters;
 
 const answers = {
-    "/characters": () => characters,
+    "/characters": () => [],
     "/actions": () => saved,
 };
 const answer = (url, { method } = {}) => {
@@ -25,9 +22,7 @@ const answer = (url, { method } = {}) => {
 
 beforeEach(() => {
     saved = { weapons: [], spells: [] };
-    characters = [];
     localStorage.clear();
-    useBattleStore.getState().resetBattle();
     vi.stubGlobal("fetch", vi.fn(async (url, options) => answer(String(url), options)));
 });
 afterEach(() => {
@@ -57,25 +52,13 @@ describe("ready-made items in the game data", () => {
     });
 });
 
-describe("picking a ready-made item", () => {
-    it("explains each one in the list", async () => {
-        const { result } = renderHook(() => useCalculatorData());
-        await waitFor(() => expect(result.current.spells.length).toBeGreaterThan(0));
-        const onToggle = vi.fn();
-        render(<ItemPickerModal show onHide={() => {}} title="Add Spell" items={result.current.spells} selectedItems={[]} onToggle={onToggle} />);
+it("explains each ready-made item in the list to pick from", async () => {
+    const { spells } = useGameDataStore.getState().allItems;
+    const onToggle = vi.fn();
+    render(<ItemPickerModal show onHide={() => {}} title="Add spells" items={pickerItems(spells)} selectedItems={[]} onToggle={onToggle} />);
 
-        const fireball = screen.getByRole("button", { name: /^Fireball/ });
-        expect(fireball.textContent).toContain(result.current.spells.find(s => s.name === "Fireball").description);
-        await userEvent.click(fireball);
-        expect(onToggle).toHaveBeenCalledWith("Fireball");
-    });
-
-    it("keeps the choices of everyone on the board, and forgets those of deleted characters", async () => {
-        characters = [{ _id: "sheet-1", characterName: "Valeros" }];
-        useBattleStore.setState(({ parties }) => ({ parties: { ...parties, heroes: [{ id: "h1", sourceID: "on-the-board", effects: [], stats: {} }] } }));
-        writeBattleSession({ "sheet-1": {}, "on-the-board": { selectedSpells: ["Fear"] }, deleted: {} });
-        const { result } = renderHook(() => useCalculatorData());
-        await waitFor(() => expect(result.current.characters).toHaveLength(1));
-        expect(Object.keys(readBattleSession()).sort()).toEqual(["on-the-board", "sheet-1"]);
-    });
+    const fireball = screen.getByRole("button", { name: /^Fireball/ });
+    expect(fireball.textContent).toContain(spells.find(s => s.name === "Fireball").description);
+    await userEvent.click(fireball);
+    expect(onToggle).toHaveBeenCalledWith("Fireball");
 });

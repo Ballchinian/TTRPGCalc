@@ -34,11 +34,11 @@ function ResetPassword() {
     const submit = async ({ password }: { password: string }) => {
         const outcome = await resetPassword(token, password);
         setResult(outcome);
-        if (outcome === DONE) setTimeout(() => navigate("/"), REDIRECT_MS);
+        if (outcome === DONE) setTimeout(() => navigate("/sign-in"), REDIRECT_MS);
     };
 
     return (
-        <main className="d-flex flex-column align-items-center justify-content-center mx-auto" style={{ minHeight: "80vh", maxWidth: "400px" }}>
+        <div className="mx-auto" style={{ maxWidth: "400px" }}>
             <Card className="w-100" style={{ padding: "20px" }}>
                 <h2>Reset Your Password</h2>
                 {result && <p role="status" className={result.className}>{result.text}</p>}
@@ -52,7 +52,7 @@ function ResetPassword() {
                     )}
                 </Formik>
             </Card>
-        </main>
+        </div>
     );
 }
 

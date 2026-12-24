@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { CONDITION_COVERS } from "../../data/conditionHierarchy";
 import { DICE_MODES } from "../../data/diceModes";
 import { DURATION_DEFS } from "../../data/durationDefs";
@@ -5,22 +6,26 @@ import { capitalise } from "../../utils/capitalise";
 import { FoldedTable, GuideSection, ReferenceTable } from "./GuideSection";
 
 export const WorthSection = () => (
-    <GuideSection id="worth" title="Is it worth it?">
-        <p>Compares two actions and says which deals more damage on average, over three turns. Each total adds up:</p>
+    <GuideSection id="worth" title="Which action is worth it?">
+        <p>
+            The <Link to="/">comparison</Link> says which of two actions deals more damage on average, over three turns.
+            Each total adds up:
+        </p>
         <ul>
             <li>the damage the action deals itself</li>
             <li>attacks with the actions left over</li>
             <li>the extra damage your party deals because of it</li>
         </ul>
         <p className="mb-0">
-            Everyone is assumed to repeat their usual turn, which you can change at the bottom of that page.
-            Damage your party avoids is shown, but not added.
+            Everyone is assumed to repeat their usual turn. You can change that at the bottom of the page, along with
+            who is in the fight and the weapons and spells they carry. Damage your party avoids is shown, but not added.
         </p>
     </GuideSection>
 );
 
 export const BattleSection = () => (
-    <GuideSection id="battle" title="Running a battle">
+    <GuideSection id="battle" title="Playing a battle out">
+        <p>The Battle page plays the same fight one action at a time. It needs an account.</p>
         <ul>
             <li><strong>Turn order</strong> goes by Perception, plus a d20 when dice are rolled. A foe tied with a hero goes first. Drag a name to move it.</li>
             <li><strong>Actions are free</strong> until you turn off "Ignore action cost" in Settings. Then each creature has three a turn.</li>

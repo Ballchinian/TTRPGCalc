@@ -41,7 +41,7 @@ function SocialLogin({ onLogin, remember = false }: SocialLoginProps) {
             if (!ok || !data.success) return data.message || "Sign-in failed.";
             setToken(data.accessToken ?? null);
             onLogin?.();
-            navigate("/home");
+            navigate("/");
         } catch (err) {
             console.error("OAuth exchange error:", err);
             return "Server error, try again later";

@@ -84,6 +84,7 @@ function OptionPicker({ label, name, option, actions, game, heroes, foes, level,
                 id={`${name}-action`} actions={actions} value={option} emptyLabel="Choose an action"
                 onChange={action => onChange(action && newOption(action, game, foes, level))}
             />
+            {module?.description && <p className="small mt-2 mb-0">{module.description}</p>}
             {option && ranks.length > 1 && (
                 <SelectField
                     arrow label="Cast at" className="mt-2" options={ranks.map(rank => ({ value: rank, label: `${rankLabel(rank)} rank` }))}

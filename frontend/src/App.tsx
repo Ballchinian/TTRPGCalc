@@ -1,42 +1,46 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { getUserID, refreshAccessToken } from "./auth";
-import ActionBuilder from "./components/ActionBuilder/actionBuilder";
 import SpellBuilder from "./components/ActionBuilder/SpellBuilder/SpellBuilder";
 import WeaponBuilder from "./components/ActionBuilder/WeaponBuilder/WeaponBuilder";
-import BattleCalculator from "./components/BattleCalculator/BattleCalculator";
 import BattleManager from "./components/BattleSimulator/BattleManager";
 import CharacterDesign from "./components/CharacterDesign/CharacterDesign";
 import CharacterSelection from "./components/CharacterSelection/CharacterSelection";
-import ExampleBattle from "./components/Example/ExampleBattle";
+import { loadExampleOnFirstVisit } from "./components/Example/loadExampleBattle";
 import Guide from "./components/Guide/Guide";
-import Homepage from "./components/Homepage/Homepage";
 import LoginPage from "./components/LoginPage/LoginPage";
 import Layout from "./components/Navbar/Layout";
 import RegisterPage from "./components/RegisterPage/RegisterPage";
 import ResetPassword from "./components/ResetPassword/ResetPassword";
 import ErrorBoundary from "./components/utility/ErrorBoundary";
 import WorthItPage from "./components/WorthIt/WorthItPage";
+import { SignedInContext } from "./signedIn";
 import { useBattleStore } from "./store/battleStore";
+import { useGameDataStore } from "./store/gameDataStore";
 import { useRewindStore } from "./store/rewindStore";
 
 interface PagesProps {
-    authed: boolean;
+    authed: boolean | null;
     onLogin: () => void;
     onLogout: () => void;
 }
 
 const SIGNED_IN_PAGES = {
-    "/home": Homepage,
-    "/action-builder": ActionBuilder,
     "/action-builder/weapon": WeaponBuilder,
     "/action-builder/spell": SpellBuilder,
     "/character-selection": CharacterSelection,
     "/character-selection/character-design/:characterID": CharacterDesign,
-    "/battle-calculator": BattleCalculator,
     "/battle-calculator/battle-simulator": BattleManager,
-    "/battle-calculator/battle-simulator/worth-it": WorthItPage,
 };
+const MOVED = {
+    "/home": "/",
+    "/example-battle": "/",
+    "/battle-calculator": "/",
+    "/battle-calculator/battle-simulator/worth-it": "/",
+    "/action-builder": "/character-selection",
+};
+
+loadExampleOnFirstVisit();
 
 const NotFound = () => (
     <div className="d-flex flex-column align-items-center justify-content-center" style={{ minHeight: "60vh" }}>
@@ -45,31 +49,34 @@ const NotFound = () => (
 );
 
 function Pages({ authed, onLogin, onLogout }: PagesProps) {
-    const signedOut = (page: ReactElement) => (authed ? <Navigate to="/home" replace /> : page);
-    const signedIn = (page: ReactElement) => (authed ? <Layout onLogout={onLogout}>{page}</Layout> : <Navigate to="/" replace />);
-    const open = (page: ReactElement) => (authed ? signedIn(page) : page);
+    const open = (page: ReactElement) => <Layout onLogout={onLogout}>{page}</Layout>;
+    const gated = (allowed: boolean, page: ReactElement, elsewhere: string) => {
+        if (authed === null) return null;
+        return authed === allowed ? open(page) : <Navigate to={elsewhere} replace />;
+    };
+    const signedOut = (page: ReactElement) => gated(false, page, "/");
+    const signedIn = (page: ReactElement) => gated(true, page, "/sign-in");
     return (
         <Routes>
-            <Route path="/" element={signedOut(<LoginPage onLogin={onLogin} />)} />
+            <Route path="/" element={open(<WorthItPage />)} />
+            <Route path="/sign-in" element={signedOut(<LoginPage onLogin={onLogin} />)} />
             <Route path="/register" element={signedOut(<RegisterPage onLogin={onLogin} />)} />
             <Route path="/reset-password/:token" element={signedOut(<ResetPassword />)} />
-            <Route path="/example-battle" element={open(<ExampleBattle authed={authed} />)} />
             <Route path="/guide" element={open(<Guide />)} />
             {Object.entries(SIGNED_IN_PAGES).map(([path, Page]) => <Route key={path} path={path} element={signedIn(<Page />)} />)}
-            <Route path="*" element={<NotFound />} />
+            {Object.entries(MOVED).map(([path, to]) => <Route key={path} path={path} element={<Navigate to={to} replace />} />)}
+            <Route path="*" element={open(<NotFound />)} />
         </Routes>
     );
 }
 
 function App() {
-    const [ready, setReady] = useState(false);
-    const [authed, setAuthed] = useState(false);
+    const [authed, setAuthed] = useState<boolean | null>(null);
 
     useEffect(() => {
         refreshAccessToken()
             .then(token => setAuthed(!!token))
-            .catch(() => {})
-            .finally(() => setReady(true));
+            .catch(() => setAuthed(false));
     }, []);
 
     const handleLogin = () => {
@@ -78,10 +85,16 @@ function App() {
         setAuthed(true);
     };
 
-    if (!ready) return null;
+    const handleLogout = () => {
+        useGameDataStore.getState().forgetAccount();
+        setAuthed(false);
+    };
+
     return (
         <BrowserRouter>
-            <ErrorBoundary><Pages authed={authed} onLogin={handleLogin} onLogout={() => setAuthed(false)} /></ErrorBoundary>
+            <ErrorBoundary>
+                <SignedInContext value={authed}><Pages authed={authed} onLogin={handleLogin} onLogout={handleLogout} /></SignedInContext>
+            </ErrorBoundary>
         </BrowserRouter>
     );
 }

@@ -1,10 +1,7 @@
-import type { ElementType } from "react";
-import { Button, type ButtonProps } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, type LinkProps } from "react-router-dom";
 
-//react-bootstrap's types only accept the name of an html element here, though it renders any component
-const AS_LINK = Link as ElementType as "a";
-
-const LinkButton = ({ to, ...props }: ButtonProps & { to: string }) => <Button as={AS_LINK} {...{ to }} {...props} />;
+//react-bootstrap's Button announces a router link as a button, so this only borrows its look
+const LinkButton = ({ variant, ...props }: Omit<LinkProps, "className"> & { variant: string }) =>
+    <Link className={`btn btn-sm btn-${variant}`} {...props} />;
 
 export default LinkButton;

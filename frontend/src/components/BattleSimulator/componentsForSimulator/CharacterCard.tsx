@@ -3,6 +3,7 @@ import { Button, Card } from "react-bootstrap";
 import { OFF_GUARD } from "../../../data/effectNames";
 import blankPicture from "../../../images/characterImages/blank character.png";
 import { useBattleStore } from "../../../store/battleStore";
+import LoadoutButton from "../../Loadout/LoadoutButton";
 import PlainButton from "../../utility/PlainButton";
 import ActionPips from "./card/ActionPips";
 import AddEffectPanel from "./card/AddEffectPanel";
@@ -65,12 +66,13 @@ function CardContents({ character, edits, targeting, compact, detailed }: CardCo
     const stackEdit = useStackEdit(character);
     const counteract = useCounteract(character);
     const diceMode = useBattleStore(state => state.settings.diceMode);
+    const hasPortrait = !!character.image && character.image !== blankPicture;
     const editEffect = (effect: AppliedCondition) => (effect.slug === OFF_GUARD ? edits.clearOffGuard() : stackEdit.open(effect));
 
     return (
         <Card.Body style={compact ? { padding: "8px" } : undefined}>
             <CharacterName character={character} compact={compact} targeting={targeting} />
-            {detailed && <img src={character.image || blankPicture} alt="" className="w-100 mb-2" />}
+            {detailed && hasPortrait && <img src={character.image ?? ""} alt="" className="w-100 mb-2" />}
             <HealthBar stats={character.stats} onChange={edits.setHealth} />
             <ActionPips actions={character.actionsRemaining} compact={compact} onToggle={edits.toggleAction} />
             <ResourcePills pool={character.resources} onRefill={edits.refill} />
@@ -78,6 +80,7 @@ function CardContents({ character, edits, targeting, compact, detailed }: CardCo
             {stackEdit.form && <StackEditor stackEdit={stackEdit} form={stackEdit.form} counteract={counteract} />}
             {detailed && <OffGuardBox isOffGuard={(character.effects || []).some(e => e.slug === OFF_GUARD)} onToggle={edits.toggleOffGuard} />}
             {detailed && <AddEffectPanel character={character} />}
+            {detailed && <LoadoutButton owner={character} className="w-100 mt-2" />}
             {counteract.effect && (
                 <CounteractModal
                     actor={counteract.actor} target={character} effect={counteract.effect} diceMode={diceMode}

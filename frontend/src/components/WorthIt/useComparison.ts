@@ -4,8 +4,8 @@ import { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import { useWorthStore, type UsualPicks } from "../../store/worthStore";
-import { readBattleSession } from "../../utils/battleSession";
-import { attacksFrom, bonusesFrom, readyOption, turnOrder, usualFor, type Game } from "./worthRequest";
+import { useBattleSession } from "../../utils/battleSession";
+import { actionsFor, attacksFrom, bonusesFrom, readyOption, turnOrder, usualFor, type Game } from "./worthRequest";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { Comparison } from "./worthWords";
 
@@ -17,12 +17,13 @@ export interface Sides {
 }
 
 function useGame(): Game {
+    const session = useBattleSession();
     const allItems = useGameDataStore(state => state.allItems);
     const globalActions = useGameDataStore(state => state.globalActions);
     const featureActions = useGameDataStore(state => state.featureActions);
     return useMemo(
-        () => ({ session: readBattleSession(), allItems, globalActions, featureActions }),
-        [allItems, globalActions, featureActions],
+        () => ({ session, allItems, globalActions, featureActions }),
+        [session, allItems, globalActions, featureActions],
     );
 }
 
@@ -31,9 +32,14 @@ export function useComparison({ heroes, foes }: Sides) {
     const initiative = useBattleStore(state => state.initiative);
     const round = useBattleStore(state => state.round) ?? 1;
     const activeActor = useBattleStore(state => state.target.activeActor);
-    const { heroId, options, usual: saved, foesOffGuard } = useWorthStore();
+    const { heroId, options: picked, usual: saved, foesOffGuard } = useWorthStore();
 
     const hero = heroes.find(h => h.id === heroId) ?? heroes.find(h => h.id === activeActor?.id) ?? heroes[0];
+    const actions = useMemo(() => actionsFor(hero, game), [hero, game]);
+    const options = useMemo(
+        () => picked.map(o => (actions.some(a => a.type === o?.type && a.name === o.name) ? o : null)),
+        [picked, actions],
+    );
     const { order, isRolled } = useMemo(() => turnOrder(heroes, foes, initiative), [heroes, foes, initiative]);
     const usualById = useMemo<UsualPicks>(() => Object.fromEntries([
         ...heroes.map(c => [c.id, usualFor(c, { ...game, saved, opponents: foes })]),
@@ -52,5 +58,5 @@ export function useComparison({ heroes, foes }: Sides) {
         return first && second ? { ...verdict, options: [first, second], choices: [a, b] } : null;
     }, [ready, combatants, order, round, hero.id, usualById, foesOffGuard, game]);
 
-    return { game, hero, order, isRolled, usualById, comparison };
+    return { game, hero, actions, options, order, isRolled, usualById, comparison };
 }
