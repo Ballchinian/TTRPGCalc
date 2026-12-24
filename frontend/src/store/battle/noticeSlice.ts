@@ -1,9 +1,10 @@
 import { OFF_GUARD } from "../../data/effectNames";
 import { buildConditionSource } from "../../utils/conditionSource";
 import { changeMember } from "./combatants";
+import { moveOnWhenSpent } from "./spendingSlice";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { AppliedCondition } from "../../../../backend/types/condition.ts";
-import type { BattleState, ExpiryAnswer, NoticeActions, SetBattle } from "./battleState";
+import type { BattleState, ExpiryAnswer, GetBattle, NoticeActions, SetBattle } from "./battleState";
 
 type AnswerExpiry = (char: Combatant, effectName: string, round: number) => Combatant;
 
@@ -44,13 +45,19 @@ function answerExpiring(
     return { expiringConditions, parties, ...(action === "remove" && { target }) };
 }
 
-export const createNoticeSlice = (set: SetBattle): NoticeActions => ({
+export const createNoticeSlice = (set: SetBattle, get: GetBattle): NoticeActions => ({
     setLog: (log) => set({ log }),
     setError: (error) => set({ error }),
     setPendingAction: (pendingAction) => set({ pendingAction }),
-    clearPendingAction: () => set({ pendingAction: null }),
+    clearPendingAction: () => {
+        set({ pendingAction: null });
+        moveOnWhenSpent(get);
+    },
     addNichePrompt: (prompt) => set(state => ({ pendingNichePrompts: [...state.pendingNichePrompts, prompt] })),
-    resolveNichePrompt: () => set(state => ({ pendingNichePrompts: state.pendingNichePrompts.slice(1) })),
+    resolveNichePrompt: () => {
+        set(state => ({ pendingNichePrompts: state.pendingNichePrompts.slice(1) }));
+        moveOnWhenSpent(get);
+    },
     dismissExpiringCondition: (charId, effectName, action) =>
         set(state => answerExpiring(state, { charId, effectName, action })),
 });

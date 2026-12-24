@@ -1,6 +1,6 @@
 import { canAfford, refillPool, spendResource } from "../../utils/resources";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
-import type { CharacterRef, GetBattle, SpendingActions } from "./battleState";
+import type { GetBattle, SpendingActions } from "./battleState";
 
 const actionsLeft = (char: Combatant) => char.actionsRemaining.filter(Boolean).length;
 
@@ -14,13 +14,13 @@ function spend(actions: boolean[], cost: number) {
 }
 
 //Stops at the last combatant: ending the round ticks durations, which must not happen while an action resolves
-function moveOnWhenSpent(get: GetBattle, { side, id }: CharacterRef) {
-    const { order, turnIndex } = get().initiative;
+export function moveOnWhenSpent(get: GetBattle) {
+    const { initiative: { order, turnIndex }, settings, pendingAction, pendingNichePrompts } = get();
+    if (settings.autoActions || pendingAction || pendingNichePrompts.length > 0 || turnIndex + 1 >= order.length) return;
     const current = order[turnIndex];
-    if (current?.side !== side || current.id !== id || turnIndex + 1 >= order.length) return;
-    const char = get().getCharByRef({ side, id });
-    if (!char || actionsLeft(char) > 0) return;
-    get().endTurn(id);
+    const char = get().getCharByRef(current);
+    if (!current || !char || actionsLeft(char) > 0) return;
+    get().endTurn(current.id);
     get().setCurrentTurn(turnIndex + 1);
 }
 
@@ -32,7 +32,8 @@ export const createSpendingSlice = (get: GetBattle): SpendingActions => ({
 
     spendActions: (ref, cost) => {
         get().updateCharacterInList(ref.side, ref.id, c => ({ ...c, actionsRemaining: spend(c.actionsRemaining, cost) }));
-        moveOnWhenSpent(get, ref);
+        const { order, turnIndex } = get().initiative;
+        if (order[turnIndex]?.id === ref.id) moveOnWhenSpent(get);
     },
 
     canAffordCast: (ref, cost) => {

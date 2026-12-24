@@ -175,6 +175,46 @@ describe("running out of actions", () => {
     });
 });
 
+describe("spending the last action while its outcome is still to be chosen", () => {
+    const store = () => useBattleStore.getState();
+    const turnIndex = () => store().initiative.turnIndex;
+    const spendLast = () => {
+        battleOf([hero({ actionsRemaining: [true, false, false] })], [foe()], { autoActions: false });
+        useBattleStore.setState({ pendingAction: { mode: "choose" }, pendingNichePrompts: [] });
+        store().spendActions({ side: "hero", id: "h1" }, 1);
+    };
+
+    test("the turn waits for the outcome, then moves on", () => {
+        spendLast();
+        expect(turnIndex()).toBe(0);
+        store().clearPendingAction();
+        expect(turnIndex()).toBe(1);
+    });
+
+    test("a save still to be answered holds it too", () => {
+        spendLast();
+        store().addNichePrompt({ id: "p1" });
+        store().clearPendingAction();
+        expect(turnIndex()).toBe(0);
+        store().resolveNichePrompt();
+        expect(turnIndex()).toBe(1);
+    });
+
+    test("settling an outcome with actions left does not move the turn", () => {
+        battleOf([hero()], [foe()], { autoActions: false });
+        useBattleStore.setState({ pendingAction: { mode: "choose" }, pendingNichePrompts: [] });
+        store().clearPendingAction();
+        expect(turnIndex()).toBe(0);
+    });
+
+    test("nor does it when actions are not being counted", () => {
+        battleOf([hero({ actionsRemaining: [false, false, false] })], [foe()]);
+        useBattleStore.setState({ pendingAction: { mode: "choose" }, pendingNichePrompts: [] });
+        store().clearPendingAction();
+        expect(turnIndex()).toBe(0);
+    });
+});
+
 describe("hand tracking", () => {
     test("nothing ticks on a turn end when automatic tracking is off", () => {
         battleOf(
