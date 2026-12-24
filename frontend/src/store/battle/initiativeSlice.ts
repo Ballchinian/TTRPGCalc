@@ -1,7 +1,8 @@
 import { combatantsOf } from "./combatants";
+import { withTurn } from "./turnStart";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { DiceMode } from "../../data/diceModes";
-import type { BattleState, GetBattle, Initiative, InitiativeActions, InitiativeEntry, SetBattle } from "./battleState";
+import type { GetBattle, Initiative, InitiativeActions, InitiativeEntry, SetBattle } from "./battleState";
 
 //PF2e: a foe tied with a PC acts first, and players settle ties on the same side themselves
 const sideOrder = (entry: InitiativeEntry) => (entry.side === "foe" ? 0 : 1);
@@ -10,14 +11,6 @@ const rollD20 = () => Math.floor(Math.random() * 20) + 1;
 export function initiativeEntry({ side, id, sourceID, name, stats }: Combatant, roll: number | null = null): InitiativeEntry {
     const perception = stats?.perception ?? 0;
     return { side, id, sourceID, name, perception, roll, total: perception + (roll ?? 0) };
-}
-
-function withTurn(state: BattleState, { order, turnIndex }: Initiative): Pick<BattleState, "initiative" | "target"> {
-    const current = order[turnIndex];
-    const activeActor = current
-        ? { side: current.side, id: current.id, sourceID: current.sourceID }
-        : state.target.activeActor;
-    return { initiative: { order, turnIndex }, target: { ...state.target, activeActor } };
 }
 
 function rolledOrder(combatants: Combatant[], mode: DiceMode) {

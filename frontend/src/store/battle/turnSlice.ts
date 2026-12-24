@@ -2,6 +2,7 @@ import {
     endRound as engineEndRound, endTurn as engineEndTurn, takeObviousAction as engineTakeObviousAction,
 } from "../../../../backend/modules/encounter/turn.ts";
 import { combatantsOf, partiesFrom } from "./combatants";
+import { withTurn } from "./turnStart";
 import type { BattleState, GetBattle, SetBattle, TurnActions } from "./battleState";
 
 function endTurn({ parties, round, settings }: BattleState, actorId: string): Partial<BattleState> {
@@ -9,15 +10,18 @@ function endTurn({ parties, round, settings }: BattleState, actorId: string): Pa
     return { parties: partiesFrom(combatants, parties.heroes.length), persistCheckResults: flatChecks };
 }
 
-function endRound({ parties, round: current, settings }: BattleState): Partial<BattleState> {
+function endRound({ parties, round: current, settings, initiative, target }: BattleState): Partial<BattleState> {
     const { combatants, round, flatChecks } = engineEndRound({ combatants: combatantsOf(parties), round: current, settings });
     return {
         round,
         log: {},
         error: "",
         pendingAction: null,
-        parties: partiesFrom(combatants, parties.heroes.length),
         persistCheckResults: flatChecks,
+        ...withTurn(
+            { parties: partiesFrom(combatants, parties.heroes.length), round, settings, target },
+            { order: initiative.order, turnIndex: 0 },
+        ),
     };
 }
 

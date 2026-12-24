@@ -117,8 +117,10 @@ const outlivesRound = (e: AppliedCondition) => {
     return e.duration?.type === "rounds" ? (e.duration.remaining ?? 0) > 0 : OUTLIVES_ROUND.has(e.duration?.type);
 };
 
-export const tickRoundDurations = (effects: AppliedCondition[] | undefined) => (effects ?? [])
-    .map((e): AppliedCondition => (e.duration?.type === "rounds"
+type IsDue = (e: AppliedCondition) => boolean;
+
+export const tickRoundDurations = (effects: AppliedCondition[] | undefined, isDue: IsDue = () => true) => (effects ?? [])
+    .map((e): AppliedCondition => (e.duration?.type === "rounds" && isDue(e)
         ? { ...e, duration: { ...e.duration, remaining: (e.duration.remaining ?? 1) - 1 } }
         : e))
     .filter(outlivesRound);
@@ -142,19 +144,47 @@ export function regainActions(char: Combatant): Combatant {
     };
 }
 
+//PF2e: a duration in rounds counts down as the turn of whoever applied it begins
+export const countedBy = (e: AppliedCondition) => e.source?.appliedBy?.id ?? e.duration?.actorId;
+
+export const tickCounted = (char: Combatant, isDue: IsDue): Combatant => syncOffGuard({
+    ...char,
+    effects: (char.effects ?? []).flatMap(e => (e.duration?.type === "rounds" && isDue(e) ? tickRoundDurations([e]) : [e])),
+});
+
+//A turn returned to in the same round has already begun, so nothing is regained or counted again
+export function beginTurn({ combatants, round, actorId, settings = {} }: {
+    combatants: Combatant[]; round: number; actorId: string; settings?: Settings;
+}): Combatant[] {
+    const actor = byId(combatants, actorId);
+    if (!actor || actor.turnStartedRound === round) return combatants;
+    const isDue: IsDue = e => countedBy(e) === actorId && e.source?.appliedRound !== round;
+    const auto = settings.autoDecrementConditions ?? true;
+    const counted = auto ? combatants.map(c => tickCounted(c, isDue)) : combatants;
+    return mapOne(counted, actorId, c => ({ ...regainActions(c), turnStartedRound: round }));
+}
+
 export function endRound({ combatants, round, settings = {}, rng = null }: {
     combatants: Combatant[]; round: number; settings?: Settings; rng?: RecoveryRng | null;
 }): { combatants: Combatant[]; round: number; flatChecks: RecoveryCheck[] } {
     const auto = settings.autoDecrementConditions ?? true;
     const flatChecks: RecoveryCheck[] = [];
 
+    const isDue: IsDue = e => {
+        const counter = combatants.find(c => c.id === countedBy(e));
+        return !counter || (counter.turnStartedRound !== round && e.source?.appliedRound !== round);
+    };
+
     const processChar = (char: Combatant): Combatant => {
         //Only a creature the initiative order never reached is still owed its end of turn
         const owedTurnEnd = auto && char.turnEndedRound !== round;
         const workChar = owedTurnEnd ? runTurnEnd(char, round, flatChecks, rng) : char;
-        const effects = auto ? tickRoundDurations(workChar.effects) : workChar.effects ?? [];
+        const effects = auto ? tickRoundDurations(workChar.effects, isDue) : workChar.effects ?? [];
+        const ended = syncOffGuard({ ...workChar, effects });
         return {
-            ...regainActions(syncOffGuard({ ...workChar, effects })),
+            ...ended,
+            //What the card shows until the creature's own turn begins, which is when stunned is paid off
+            actionsRemaining: regainActions(ended).actionsRemaining,
             mapAttacks: 0,
             spentRiders: [],
             turnEndedRound: null,
