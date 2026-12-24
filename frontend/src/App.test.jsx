@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { exampleBoard } from "./components/Example/exampleFight";
 import { useBattleStore } from "./store/battleStore";
+//Loading every page can take longer than one test is allowed, so it happens before the first test starts
+import "./App";
 
 vi.mock("@react-oauth/google", () => ({ useGoogleLogin: () => () => {} }));
 
