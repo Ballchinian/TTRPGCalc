@@ -3,7 +3,6 @@ import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
-import { forgetCharacterSession } from "../../utils/battleSession";
 import { buildCharacterPayload, findFormErrors, type FieldErrors, type SavedSheet } from "./characterForm";
 import type { SheetValues } from "./useCharacterForm";
 
@@ -24,10 +23,9 @@ const send = (method: string, path: string, payload: object) => apiFetch(`${BACK
 const createCharacter = (payload: object) => send("POST", "", payload);
 const updateCharacter = (characterID: string, payload: object) => send("PUT", `/${characterID}`, payload);
 
-function publishUpdate(updated: SavedSheet, characterID: string) {
+function publishUpdate(updated: SavedSheet) {
     useGameDataStore.getState().upsertCharacter(updated);
     useBattleStore.getState().syncPartyStats([updated]);
-    forgetCharacterSession(characterID);
 }
 
 async function autoSave({ form, roster, loadedPayload }: LatestValues, characterID: string) {
@@ -36,7 +34,7 @@ async function autoSave({ form, roster, loadedPayload }: LatestValues, character
     if (JSON.stringify(payload) === loadedPayload) return;
     try {
         const res = await updateCharacter(characterID, payload);
-        if (res?.ok) publishUpdate(await res.json(), characterID);
+        if (res?.ok) publishUpdate(await res.json());
     } catch { /* the page is gone, so there is nowhere to show a failure */ }
 }
 
@@ -64,7 +62,7 @@ export function useCharacterSave({ characterID, isNew, sheet, onSaved }: SaveSet
             const saved: SavedSheet = await res.json();
             setRoster(characters => [...characters.filter(c => c._id !== saved._id), saved]);
             if (isNew) useGameDataStore.getState().upsertCharacter(saved);
-            else publishUpdate(saved, characterID);
+            else publishUpdate(saved);
             markSaved();
             onSaved();
         } catch (err) {
