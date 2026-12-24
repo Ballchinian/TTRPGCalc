@@ -36,7 +36,7 @@ function Comparison({ heroes, foes }: Sides) {
 
     return (
         <>
-            {comparison ? <Answer comparison={comparison} /> : <p role="status" className="fs-5">Choose two actions and who they hit.</p>}
+            {comparison ? <Answer comparison={comparison} heroes={heroes} /> : <p role="status" className="fs-5">Choose two actions and who they hit.</p>}
             <TurnFields heroes={heroes} hero={hero} />
             <div className="row g-3 mb-3">
                 {["This action", "Or this one"].map((label, i) => (

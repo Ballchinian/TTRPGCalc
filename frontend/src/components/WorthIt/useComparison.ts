@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { makeCatalog } from "../../../../backend/modules/encounter/catalog.ts";
+import { whatFlips } from "../../../../backend/modules/worth/flips.ts";
 import { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
@@ -51,11 +52,12 @@ export function useComparison({ heroes, foes }: Sides) {
     const comparison = useMemo((): Comparison | null => {
         const [a, b] = ready;
         if (!a || !b) return null;
-        const { options: [first, second], ...verdict } = compareWorth({
+        const fight = {
             combatants, order, round, heroId: hero.id, options: [a, b], usual: attacksFrom(usualById), foesOffGuard,
             bonuses: bonusesFrom(game.session, combatants), catalog: makeCatalog(game.allItems),
-        });
-        return first && second ? { ...verdict, options: [first, second], choices: [a, b] } : null;
+        };
+        const { options: [first, second], ...verdict } = compareWorth(fight);
+        return first && second ? { ...verdict, options: [first, second], choices: [a, b], flips: whatFlips(fight) } : null;
     }, [ready, combatants, order, round, hero.id, usualById, foesOffGuard, game]);
 
     return { game, hero, actions, options, order, isRolled, usualById, comparison };

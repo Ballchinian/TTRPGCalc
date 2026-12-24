@@ -59,8 +59,6 @@ interface Bench {
     heroIds: Set<string | null>;
 }
 
-const NEGLIGIBLE = 1e-9;
-
 const byId = (combatants: Combatant[], id: string) => {
     const found = combatants.find(c => c.id === id);
     if (!found) throw new Error(`No creature ${id} in this comparison`);
@@ -146,22 +144,6 @@ function degreeSummary(branches: PlayedBranch[], targetCount: number) {
         ({ degree, chance: chance / targetCount, worth: weighted / chance }));
 }
 
-function helpedAttacks(branches: PlayedBranch[], blankLedger: LedgerEntry[]) {
-    const plain = new Map(blankLedger.filter(e => e.kind === "attack").map(e => [e.key, e.amount]));
-    const gains = new Map<string, number>();
-    for (const { ledger, chance } of branches) {
-        for (const entry of ledger) {
-            if (entry.kind !== "attack" || entry.by !== "hero") continue;
-            const before = plain.get(entry.key);
-            if (before === undefined) continue;
-            const gain = chance * (entry.amount - before);
-            if (gain > NEGLIGIBLE) gains.set(entry.key, (gains.get(entry.key) ?? 0) + gain);
-        }
-    }
-    const total = [...gains.values()].reduce((sum, gain) => sum + gain, 0);
-    return { attacksHelped: gains.size, gainPerAttack: gains.size ? total / gains.size : 0 };
-}
-
 const healthOf = (char: Combatant) => (char.stats.currentHealth ?? 0) + (char.stats.tempHP ?? 0);
 
 function withinHealth({ foes, idleLedger, blankLedger, branches }: {
@@ -216,7 +198,6 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
         total: direct + leftover + setUp,
         prevented: average(b => b.prevented) + dealtTo(idleLedger, heroIds) - blankTaken,
         degrees: outcome.applied ? [] : degreeSummary(branches, targets.length),
-        ...helpedAttacks(branches, blankLedger),
         ...withinHealth({ foes, idleLedger, blankLedger, branches }),
         heldThroughout: [...new Set(branches.flatMap(b => b.held))],
     };

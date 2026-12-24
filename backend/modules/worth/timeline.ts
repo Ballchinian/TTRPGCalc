@@ -6,7 +6,7 @@ import { applyDamageModifiers } from "../resolveActionHelper/damageModifiers.ts"
 import { effectModules } from "../effects/effectModules/effectModules.ts";
 import { chanceToPass, type ActionOutcome, type ChosenAction, type FindOutcome } from "./outcomes.ts";
 import type { Combatant } from "../../types/combatant.ts";
-import type { AppliedCondition, Side } from "../../types/condition.ts";
+import type { AppliedCondition } from "../../types/condition.ts";
 
 export interface UsualAttack extends ChosenAction {
     times: number;
@@ -15,9 +15,10 @@ export interface UsualAttack extends ChosenAction {
 
 export type Usual = Record<string, UsualAttack | undefined>;
 
-export type LedgerEntry =
-    | { kind: "attack"; key: string; by: Side; on: string; amount: number }
-    | { kind: "persistent"; on: string; amount: number };
+export interface LedgerEntry {
+    on: string;
+    amount: number;
+}
 
 interface Turn {
     combatants: Combatant[];
@@ -102,8 +103,8 @@ function splitBySpent(ways: Way[], outcomeFor: (spent: string[]) => ActionOutcom
     return { damage, ways: [...next.values()].filter(w => w.chance > 0) };
 }
 
-export function usualAttacks({ combatants, actorId, turn, usual, outcomes, ledger }: Turn & {
-    turn: number; usual: Usual; outcomes: FindOutcome; ledger: LedgerEntry[];
+export function usualAttacks({ combatants, actorId, usual, outcomes, ledger }: Turn & {
+    usual: Usual; outcomes: FindOutcome; ledger: LedgerEntry[];
 }): Combatant[] {
     const action = usual[actorId];
     let state = combatants;
@@ -120,7 +121,7 @@ export function usualAttacks({ combatants, actorId, turn, usual, outcomes, ledge
 
         const split = splitBySpent(ways, outcomeFor);
         ways = split.ways;
-        ledger.push({ kind: "attack", key: `${turn}:${actorId}:${i}`, by: actor.side, on: target.id, amount: split.damage });
+        ledger.push({ on: target.id, amount: split.damage });
         const spent = spendActions({ combatants: state, actorId, cost: outcome.cost }).combatants;
         state = consume(spent, actorId, outcome, obviousInstances(actor));
     }
@@ -132,7 +133,7 @@ function burn(char: Combatant, ledger: LedgerEntry[]): Combatant {
         if (!e.slug.startsWith("persistent ") || !(e.value > 0)) return e;
         const type = e.damageType ?? e.slug.replace("persistent ", "");
         const stillBurning = e.stillBurning ?? 1;
-        ledger.push({ kind: "persistent", on: char.id, amount: stillBurning * applyDamageModifiers(e.value, type, char) });
+        ledger.push({ on: char.id, amount: stillBurning * applyDamageModifiers(e.value, type, char) });
         const recovery = e.duration?.type === "flatCheck" ? chanceToPass(e.duration.dc ?? RECOVERY_DC) : 0;
         return { ...e, stillBurning: stillBurning * (1 - recovery) };
     });
@@ -156,7 +157,7 @@ export function play({ combatants, order, lastOfRound, round, usual, outcomes, h
             const heroFirst = turn === 1 && actorId === order[0];
             if (!down.has(actorId)) {
                 if (!heroFirst) state = beginTurn({ combatants: state, actorId, round: currentRound, turn, order });
-                if (!heroFirst || heroActs) state = usualAttacks({ combatants: state, actorId, turn, usual, outcomes, ledger });
+                if (!heroFirst || heroActs) state = usualAttacks({ combatants: state, actorId, usual, outcomes, ledger });
                 state = finishTurn({ combatants: state, actorId, round: currentRound, ledger });
             }
             if (actorId === lastOfRound) {
