@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { compareWorth } from "../../../modules/worth/worth.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
+import { pathfinderFight } from "./pathfinderFight.js";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
 //Longsword on the ogre at AC 18, 17, 16, 15: 8.5, 9.35, 10.2, 11.05; at -5: 4.675, 5.1, 5.95, 6.8; at -10: 2.55, 2.975, 3.4
@@ -32,7 +33,7 @@ const demoralize = { type: "global_action", name: "Demoralize", targetIds: ["ogr
 const party = { combatants: [mage(), fighter(), ogre()], order: ["mage", "fighter", "ogre"], heroId: "mage", catalog };
 
 const compare = (first, second, overrides = {}) =>
-    compareWorth({ ...party, usual: { fighter: strikes(1) }, options: [first, second], ...overrides });
+    compareWorth(pathfinderFight({ ...party, usual: { fighter: strikes(1) }, options: [first, second], ...overrides }));
 
 const degreesAre = (option, expected) => {
     assert.equal(option.degrees.length, 4);

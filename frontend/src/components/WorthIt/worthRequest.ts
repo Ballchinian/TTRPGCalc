@@ -2,7 +2,8 @@ import { isOutOfFight } from "../../../../backend/modules/encounter/legality.ts"
 import { getFeatureActions } from "../../data/classFeatures";
 import { castableRanks, cantripRankFor, isCantrip } from "../../data/spellRanks";
 import type { CatalogAction } from "../../../../backend/modules/encounter/catalog.ts";
-import type { ChosenAction, SheetBonuses } from "../../../../backend/modules/worth/outcomes.ts";
+import type { ChosenAction } from "../../../../backend/modules/worth/outcomes.ts";
+import type { SheetBonuses } from "../../../../backend/modules/worth/pathfinder/findOutcome.ts";
 import type { Usual } from "../../../../backend/modules/worth/timeline.ts";
 import type { ActionTemplate } from "../../../../backend/types/action.ts";
 import type { Combatant } from "../../../../backend/types/combatant.ts";

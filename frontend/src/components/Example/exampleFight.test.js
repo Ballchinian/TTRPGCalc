@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeCatalog } from "../../../../backend/modules/encounter/catalog.ts";
 import { withLibrary } from "../../../../backend/modules/library/library.ts";
+import { pathfinder } from "../../../../backend/modules/worth/pathfinder/pathfinder.ts";
 import { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useRewindStore } from "../../store/rewindStore";
@@ -47,7 +48,7 @@ describe("the example fight", () => {
         }]));
         const { options: [fear, fireball] } = compareWorth({
             combatants: everyone, order: initiative.order.map(e => e.id), heroId: lirian.id,
-            catalog: makeCatalog(items), usual,
+            rules: pathfinder({ catalog: makeCatalog(items) }), usual,
             options: [{ type: "spell", name: "Fear", targetIds: [foes[0]] }, { type: "spell", name: "Fireball", targetIds: foes }],
         });
         expect(fear.setUp).toBeGreaterThan(0);

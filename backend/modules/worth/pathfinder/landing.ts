@@ -2,9 +2,12 @@ import { applyEffectsToChar, commitResolved, type ActionContext } from "../../en
 import { byId, swap } from "../creatures.ts";
 import type { ConditionEffect } from "../../../types/action.ts";
 import type { Combatant } from "../../../types/combatant.ts";
-import type { ActionOutcome, Degree } from "../outcomes.ts";
+import type { Degree } from "../outcomes.ts";
+import type { PathfinderOutcome } from "./findOutcome.ts";
 
-export function landDegree(blank: Combatant[], hero: Combatant, targetId: string, degree: Degree, context: ActionContext): Combatant[] {
+export function landDegree(
+    blank: Combatant[], hero: Combatant, targetId: string, degree: Degree<ConditionEffect>, context: ActionContext,
+): Combatant[] {
     const onHero = degree.conditions.filter(e => e.target === "activeActor");
     const onTarget = degree.conditions.filter(e => e.target !== "activeActor");
     const target = applyEffectsToChar(byId(blank, targetId), onTarget, context, { opponentId: hero.id });
@@ -14,7 +17,7 @@ export function landDegree(blank: Combatant[], hero: Combatant, targetId: string
 }
 
 export function landAutomatic(
-    blank: Combatant[], hero: Combatant, applied: NonNullable<ActionOutcome["applied"]>, context: ActionContext,
+    blank: Combatant[], hero: Combatant, applied: NonNullable<PathfinderOutcome["applied"]>, context: ActionContext,
 ): Combatant[] {
     const spentHero = byId(blank, hero.id);
     const actor = { ...commitResolved(hero, applied.actor, context), actionsRemaining: spentHero.actionsRemaining };

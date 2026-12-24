@@ -1,6 +1,5 @@
-import { pathfinder as rules } from "./pathfinder/pathfinder.ts";
-import type { Combatant } from "../../types/combatant.ts";
-import type { ActionOutcome, ChosenAction, FindOutcome } from "./outcomes.ts";
+import type { ActionOutcome, ChosenAction, Creature } from "./outcomes.ts";
+import type { LedgerEntry, Rules } from "./rules.ts";
 
 export interface UsualAttack extends ChosenAction {
     times: number;
@@ -9,31 +8,26 @@ export interface UsualAttack extends ChosenAction {
 
 export type Usual = Record<string, UsualAttack | undefined>;
 
-export interface LedgerEntry {
-    on: string;
-    amount: number;
-}
-
 interface Way {
     chance: number;
     spent: string[];
 }
 
 interface UsualTurn {
-    combatants: Combatant[];
+    rules: Rules;
+    combatants: Creature[];
     actorId: string;
     usual: Usual;
-    outcomes: FindOutcome;
     ledger: LedgerEntry[];
 }
 
 export interface Timeline {
-    combatants: Combatant[];
+    rules: Rules;
+    combatants: Creature[];
     order: string[];
     lastOfRound: string | undefined;
     round: number;
     usual: Usual;
-    outcomes: FindOutcome;
     heroActs?: boolean;
 }
 
@@ -53,7 +47,7 @@ function splitBySpent(ways: Way[], outcomeFor: (spent: string[]) => ActionOutcom
     return { damage, ways: [...next.values()].filter(w => w.chance > 0) };
 }
 
-function usualAttacks({ combatants, actorId, usual, outcomes, ledger }: UsualTurn): Combatant[] {
+function usualAttacks({ rules, combatants, actorId, usual, ledger }: UsualTurn): Creature[] {
     const action = usual[actorId];
     const find = (id: string) => state.find(c => c.id === id);
     let state = combatants;
@@ -64,7 +58,7 @@ function usualAttacks({ combatants, actorId, usual, outcomes, ledger }: UsualTur
         const target = find(action.targetId);
         if (!actor || !target || rules.isOutOfFight(target) || rules.cannotAttack(actor)) break;
 
-        const outcomeFor = (spent: string[]) => outcomes({ actor: { ...actor, spentRiders: spent }, targets: [target], action });
+        const outcomeFor = (spent: string[]) => rules.outcomeOf({ actor: { ...actor, spentRiders: spent }, targets: [target], action });
         const outcome = outcomeFor(ways[0]?.spent ?? []);
         if (!outcome || outcome.cost > rules.actionsLeft(actor)) break;
 
@@ -76,9 +70,9 @@ function usualAttacks({ combatants, actorId, usual, outcomes, ledger }: UsualTur
     return state;
 }
 
-export function play({ combatants, order, lastOfRound, round, usual, outcomes, heroActs = true }: Timeline): LedgerEntry[] {
+export function play({ rules, combatants, order, lastOfRound, round, usual, heroActs = true }: Timeline): LedgerEntry[] {
     const ledger: LedgerEntry[] = [];
-    const down = new Set(combatants.filter(rules.isOutOfFight).map(c => c.id));
+    const down = new Set(combatants.filter(c => rules.isOutOfFight(c)).map(c => c.id));
     let state = combatants;
     let currentRound = round;
 
@@ -87,7 +81,7 @@ export function play({ combatants, order, lastOfRound, round, usual, outcomes, h
             const heroFirst = turn === 1 && actorId === order[0];
             if (!down.has(actorId)) {
                 if (!heroFirst) state = rules.beginTurn({ combatants: state, actorId, round: currentRound, turn, order });
-                if (!heroFirst || heroActs) state = usualAttacks({ combatants: state, actorId, usual, outcomes, ledger });
+                if (!heroFirst || heroActs) state = usualAttacks({ rules, combatants: state, actorId, usual, ledger });
                 state = rules.finishTurn({ combatants: state, actorId, round: currentRound, ledger });
             }
             if (actorId === lastOfRound) {

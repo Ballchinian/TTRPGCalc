@@ -5,17 +5,10 @@ import { manageOffGuard } from "../../encounter/commit.ts";
 import { actionsLeft } from "../../encounter/legality.ts";
 import { applyDamageModifiers } from "../../resolveActionHelper/damageModifiers.ts";
 import { effectModules } from "../../effects/effectModules/effectModules.ts";
-import { chanceToPass } from "./findOutcome.ts";
+import { chanceToPass, type PathfinderOutcome } from "./findOutcome.ts";
 import type { Combatant } from "../../../types/combatant.ts";
 import type { AppliedCondition } from "../../../types/condition.ts";
-import type { ActionOutcome } from "../outcomes.ts";
-import type { LedgerEntry } from "../timeline.ts";
-
-interface Turn {
-    combatants: Combatant[];
-    actorId: string;
-    round: number;
-}
+import type { LedgerEntry, TurnEnd, TurnStart } from "../rules.ts";
 
 const RECOVERY_DC = 15;
 
@@ -38,9 +31,7 @@ function standUp(char: Combatant): Combatant {
     return spendActions({ combatants: [standing], actorId: char.id, cost: 1 }).combatants[0] ?? standing;
 }
 
-export function beginTurn(
-    { combatants, actorId, round, turn, order }: Turn & { turn: number; order: string[] },
-): Combatant[] {
+export function beginTurn({ combatants, actorId, round, turn, order }: TurnStart<Combatant>): Combatant[] {
     const isOwner = (id: string | undefined) => id === actorId || (actorId === order[0] && !(id && order.includes(id)));
     const running = combatants.map(c => {
         const kept = keepEffects(c, e => expiryOf(e, { charId: c.id, actorId, round }) !== "start");
@@ -57,7 +48,7 @@ const obviousInstances = (char: Combatant): string[] =>
     (char.effects ?? []).flatMap(e => (e.endsOnObviousAction && e.source?.instanceId ? [e.source.instanceId] : []));
 
 //`actor` is the creature as it was before the action, whose conditions the action can end
-export function takeAction(combatants: Combatant[], actor: Combatant, outcome: ActionOutcome): Combatant[] {
+export function takeAction(combatants: Combatant[], actor: Combatant, outcome: PathfinderOutcome): Combatant[] {
     const spent = spendActions({ combatants, actorId: actor.id, cost: outcome.cost }).combatants;
     const { combatants: seen } = takeObviousAction({ combatants: spent, actorId: actor.id, instanceIds: obviousInstances(actor) });
     const actorDone = change(seen, actor.id, c => ({
@@ -82,7 +73,7 @@ function burn(char: Combatant, ledger: LedgerEntry[]): Combatant {
     return { ...char, effects };
 }
 
-export function finishTurn({ combatants, actorId, round, ledger }: Turn & { ledger: LedgerEntry[] }): Combatant[] {
+export function finishTurn({ combatants, actorId, round, ledger }: TurnEnd<Combatant>): Combatant[] {
     const burned = change(combatants, actorId, c => burn(c, ledger));
     const expired = burned.map(c => keepEffects(c, e => expiryOf(e, { charId: c.id, actorId, round }) !== "end"));
     return endTurn({ combatants: expired, round, actorId, rng: NEVER_RECOVERS }).combatants;

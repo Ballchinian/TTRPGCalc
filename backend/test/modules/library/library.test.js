@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import Action from "../../../models/actionModel.ts";
 import { library, withLibrary, libraryAction } from "../../../modules/library/library.ts";
+import { pathfinder } from "../../../modules/worth/pathfinder/pathfinder.ts";
 import { compareWorth } from "../../../modules/worth/worth.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
 import { mage, fighter, ogre } from "../encounter/branches/fixtures.js";
@@ -110,7 +111,7 @@ test("promise 5: Fear and Breathe Fire can be compared with nothing built by han
     const cast = name => ({ type: "spell", name, targetIds: ["ogre"] });
     const { options: [scare, blast] } = compareWorth({
         combatants: [mage(), fighter(), ogre()], order: ["mage", "fighter", "ogre"], heroId: "mage",
-        catalog: makeCatalog(withLibrary({})),
+        rules: pathfinder({ catalog: makeCatalog(withLibrary({})) }),
         usual: { fighter: { type: "weapon", name: "Longsword", times: 1, targetId: "ogre" } },
         options: [cast("Fear"), cast("Breathe Fire")],
     });

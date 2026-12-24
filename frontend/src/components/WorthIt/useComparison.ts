@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { makeCatalog } from "../../../../backend/modules/encounter/catalog.ts";
 import { whatFlips } from "../../../../backend/modules/worth/flips.ts";
+import { pathfinder } from "../../../../backend/modules/worth/pathfinder/pathfinder.ts";
 import { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
@@ -53,8 +54,8 @@ export function useComparison({ heroes, foes }: Sides) {
         const [a, b] = ready;
         if (!a || !b) return null;
         const fight = {
-            combatants, order, round, heroId: hero.id, options: [a, b], usual: attacksFrom(usualById), foesOffGuard,
-            bonuses: bonusesFrom(game.session, combatants), catalog: makeCatalog(game.allItems),
+            rules: pathfinder({ catalog: makeCatalog(game.allItems), bonuses: bonusesFrom(game.session, combatants), foesOffGuard }),
+            combatants, order, round, heroId: hero.id, options: [a, b], usual: attacksFrom(usualById),
         };
         const { options: [first, second], ...verdict } = compareWorth(fight);
         return first && second ? { ...verdict, options: [first, second], choices: [a, b], flips: whatFlips(fight) } : null;
