@@ -76,18 +76,6 @@ describe("Fear against an area spell", () => {
         near(difference, 7.465);
     });
 
-    test("promise 15: the gain is shared over every attack some degree helped", () => {
-        const [scare] = fearOrBurst().options;
-        //Only a critical failure reaches the third turn
-        assert.equal(scare.attacksHelped, 3);
-        near(scare.gainPerAttack, 0.595);
-    });
-
-    test("promise 15: a losing debuff needs enough helped attacks to draw level", () => {
-        //9.25 / 0.595 = 15.5
-        assert.deepEqual(fearOrBurst().catchUp, { by: "attacks", needed: 16, has: 3 });
-    });
-
     test("promise 6: damage the ogre no longer deals is reported apart from the total", () => {
         const [scare] = fearOrBurst({ usual: { fighter: strikes(1), ogre: strikes(1, "fighter") } }).options;
         //0.45 x 0.95 + 0.45 x (1.9 + 0.95) + 0.05 x (7.6 fleeing + 1.9 + 0.95)
@@ -99,7 +87,6 @@ describe("Fear against an area spell", () => {
         const [scare] = fearOrBurst({ order: ["fighter", "mage", "ogre"] }).options;
         //0.45 x 0.85 + 0.05 x (1.7 + 0.85)
         near(scare.setUp, 0.51);
-        assert.equal(scare.attacksHelped, 2);
     });
 });
 
@@ -114,7 +101,6 @@ describe("what is left of the hero's turn", () => {
         //Success 50% x 1.275, critical success 10% x (2.975 + 1.275 on the next turn)
         near(shout.setUp, 1.0625);
         near(shout.total, 14.2375);
-        assert.equal(shout.attacksHelped, 4);
         //The fighter's DC 18 makes the save 5 / 40 / 45 / 10
         near(blast.direct, 17);
         near(blast.leftover, 8.5);
@@ -150,11 +136,10 @@ test("each option says who rolls, so its results can be worded for them", () => 
 });
 
 describe("level options", () => {
-    test("two identical options have no winner and nothing to catch up", () => {
+    test("two identical options have no winner", () => {
         const result = compare(cast("Burst 10"), cast("Burst 10"));
         assert.equal(result.winner, null);
         assert.equal(result.winnerWithinHealth, null);
-        assert.equal(result.catchUp, null);
         near(result.difference, 0);
     });
 
@@ -178,11 +163,9 @@ describe("several enemies", () => {
     const second = { ...ogre(), id: "ogre2", name: "Ogre 2" };
     const crowd = { combatants: [mage(), fighter(), ogre(), second], order: ["mage", "fighter", "ogre", "ogre2"], usual: {} };
 
-    test("promise 15: a losing area spell needs more enemies in it", () => {
-        //5.55 an enemy against Bolt's 18.5 is 3.3 enemies
-        const { options: [blast], catchUp } = compare(cast("Burst 6", ["ogre", "ogre2"]), cast("Bolt"), crowd);
+    test("an area spell adds up what each enemy takes", () => {
+        const { options: [blast] } = compare(cast("Burst 6", ["ogre", "ogre2"]), cast("Bolt"), crowd);
         near(blast.direct, 11.1);
-        assert.deepEqual(catchUp, { by: "targets", needed: 4, has: 2 });
     });
 
     test("promise 7: the odds of an area spell are the average of its targets'", () => {

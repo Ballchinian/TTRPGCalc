@@ -1,3 +1,4 @@
+import type { Flip, Flips } from "../../../../backend/modules/worth/flips.ts";
 import type { Degree, RollKind } from "../../../../backend/modules/worth/outcomes.ts";
 import type { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
@@ -10,6 +11,7 @@ export type Judgement = NonNullable<Judged["options"][number]>;
 export interface Comparison extends Omit<Judged, "options"> {
     options: Pair<Judgement>;
     choices: Pair<PickedOption>;
+    flips: Flips | null;
 }
 
 type Pair<Item> = [Item, Item];
@@ -47,8 +49,6 @@ export function joinNames(list: string[]) {
     return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
-const attacks = (count: number) => `${count} ${count === 1 ? "attack" : "attacks"}`;
-
 export function optionNames([first, second]: Pair<Pick<Judgement, "name">>, [a, b]: Pair<Pick<PickedOption, "castRank">>): OptionNames {
     if (first.name !== second.name) return [first.name, second.name];
     if (a.castRank === b.castRank) return [`${first.name} (A)`, `${second.name} (B)`];
@@ -62,17 +62,27 @@ export function headline({ winner, difference }: Pick<Comparison, "winner" | "di
     return `${names[winner]} deals ${amount(difference ?? 0)} more damage than ${names[otherThan(winner)]}.`;
 }
 
-export function catchUpLine(
-    { catchUp, winner, options }: Pick<Comparison, "catchUp" | "winner"> & { options: Pair<Pick<Judgement, "gainPerAttack">> },
-    names: OptionNames,
-) {
-    if (!catchUp || winner === null) return null;
-    const loser = otherThan(winner);
-    if (catchUp.by === "targets") {
-        return `${names[loser]} would draw level if it caught ${catchUp.needed} enemies instead of ${catchUp.has}.`;
+const TIMES_A_TURN: Record<number, string> = { 1: "once", 2: "twice" };
+
+const HOLDS: Record<Flip["by"], string> = {
+    enemies: "if it hit only one enemy",
+    attacks: "if your party attacked more or less often",
+};
+
+function flipCondition(flip: Flip, winnerName: string, heroes: Named[]) {
+    if (flip.by === "attacks") {
+        const who = heroes.filter(h => flip.who.includes(h.id)).map(h => h.name);
+        return `${joinNames(who)} ${who.length > 1 ? "each " : ""}attacked ${TIMES_A_TURN[flip.times] ?? `${flip.times} times`} a turn`;
     }
-    return `${names[loser]} improves ${attacks(catchUp.has)} by about ${amount(options[loser].gainPerAttack)} damage each. `
-        + `It would need to improve ${catchUp.needed} to draw level.`;
+    if (flip.needed > flip.has) return `it hit ${flip.needed} enemies instead of ${flip.has}`;
+    return `${winnerName} hit only ${flip.needed === 1 ? "one enemy" : `${flip.needed} enemies`} instead of ${flip.has}`;
+}
+
+export function flipLine({ flips, winner }: Pick<Comparison, "flips" | "winner">, names: OptionNames, heroes: Named[]) {
+    if (!flips || winner === null) return null;
+    if (flips.flip) return `${names[otherThan(winner)]} would come out ahead if ${flipCondition(flips.flip, names[winner], heroes)}.`;
+    if (flips.holds.length === 0) return null;
+    return `${names[winner]} would still come out ahead ${flips.holds.map(by => HOLDS[by]).join(", or ")}.`;
 }
 
 export function healthLine(

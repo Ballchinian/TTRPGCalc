@@ -79,11 +79,10 @@ describe("what lasts only part of the three turns", () => {
 
 describe("nothing to work with", () => {
     test("promise 5: with no usual turns an option is worth only its own damage", () => {
-        const { options: [scare, blast], catchUp } = compare(cast("Fear"), cast("Burst"), { usual: {} });
+        const { options: [scare, blast] } = compare(cast("Fear"), cast("Burst"), { usual: {} });
         near(scare.total, 0);
         near(scare.prevented, 0);
         near(blast.total, 18.5);
-        assert.equal(catchUp, null);
     });
 
     test("promise 8: a fighter already at 0 HP makes no use of Fear", () => {
@@ -171,7 +170,6 @@ describe("Trip", () => {
         near(trip.leftover, 7.225);
         //95% of 1.275 at -5 and 0.85 at -10
         near(trip.setUp, 2.01875);
-        assert.equal(trip.attacksHelped, 2);
     });
 
     test("promise 8: standing costs a third attack but not an only one", () => {
@@ -193,8 +191,6 @@ describe("a condition good for one Strike", () => {
         //DC 18 against Will +8 fails on 40%, and only the Strike at no penalty gains 1.7
         const [trick] = compare(cast("Distract"), cast("Burst"), duel(fighter(), { fighter: strikes(2) })).options;
         near(trick.setUp, 0.68);
-        assert.equal(trick.attacksHelped, 1);
-        near(trick.gainPerAttack, 0.68);
     });
 });
 

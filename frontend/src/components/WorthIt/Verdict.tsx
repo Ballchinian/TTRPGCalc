@@ -1,6 +1,6 @@
 import OptionResult from "./OptionResult";
 import {
-    attackerLines, catchUpLine, headline, healthLine, joinNames, optionNames, unattackedLines, type Comparison,
+    attackerLines, flipLine, headline, healthLine, joinNames, optionNames, unattackedLines, type Comparison,
 } from "./worthWords";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { UsualPicks } from "../../store/worthStore";
@@ -31,16 +31,22 @@ function assumptions({ comparison, isRolled, heroName, heroes, foes, usualById, 
     ].filter(line => line !== false);
 }
 
-export const Answer = ({ comparison }: Pick<VerdictProps, "comparison">) => (
-    <p role="status" className="fs-3 text-white">{headline(comparison, optionNames(comparison.options, comparison.choices))}</p>
-);
+export function Answer({ comparison, heroes }: Pick<VerdictProps, "comparison" | "heroes">) {
+    const names = optionNames(comparison.options, comparison.choices);
+    const flip = flipLine(comparison, names, heroes);
+    return (
+        <div role="status" className="mb-3">
+            <p className="fs-3 text-white mb-1">{headline(comparison, names)}</p>
+            {flip && <p className="fs-5 mb-0">{flip}</p>}
+        </div>
+    );
+}
 
 export function Breakdown(props: VerdictProps) {
     const { comparison, heroes, foes, usualById } = props;
     const names = optionNames(comparison.options, comparison.choices);
     const scale = Math.max(...comparison.options.map(o => o.total), 1);
     const reasons = [
-        catchUpLine(comparison, names),
         ...unattackedLines(weakenedBy(comparison, foes), heroes, usualById),
         healthLine(comparison, names),
     ].filter(line => line !== null);

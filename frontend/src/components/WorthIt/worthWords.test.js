@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
-    amount, attackerLines, avoidedLine, catchUpLine, costWarning, headline, healthLine, optionNames, resultLabel, unattackedLines,
+    amount, attackerLines, avoidedLine, costWarning, flipLine, headline, healthLine, optionNames, resultLabel, unattackedLines,
 } from "./worthWords";
 
 const NAMES = ["Fear", "Fireball"];
 const comparison = (overrides = {}) => ({
-    winner: 1, difference: 12.34, winnerWithinHealth: 1, catchUp: null,
-    options: [{ name: "Fear", gainPerAttack: 0.6, pastHealth: [] }, { name: "Fireball", gainPerAttack: 0, pastHealth: [] }],
+    winner: 1, difference: 12.34, winnerWithinHealth: 1, flips: null,
+    options: [{ name: "Fear", pastHealth: [] }, { name: "Fireball", pastHealth: [] }],
     ...overrides,
 });
 
@@ -23,15 +23,34 @@ test("a rounding error never shows as minus zero", () => {
     expect(amount(-0.0001)).toBe("0.0");
 });
 
-describe("what the loser would need", () => {
-    test("a debuff counts the attacks it improves", () => {
-        const line = catchUpLine(comparison({ catchUp: { by: "attacks", has: 1, needed: 9 } }), NAMES);
-        expect(line).toBe("Fear improves 1 attack by about 0.6 damage each. It would need to improve 9 to draw level.");
+describe("what would change the answer", () => {
+    const heroes = [{ id: "h1", name: "Brandt" }, { id: "h2", name: "Kesh" }];
+    const line = (winner, flip, holds = []) => flipLine(comparison({ winner, flips: { flip, holds } }), NAMES, heroes);
+
+    test("a losing area needs more enemies", () => {
+        expect(line(0, { by: "enemies", has: 1, needed: 3 })).toBe("Fireball would come out ahead if it hit 3 enemies instead of 1.");
     });
 
-    test("an area counts the enemies it catches", () => {
-        const line = catchUpLine(comparison({ winner: 0, catchUp: { by: "targets", has: 1, needed: 3 } }), NAMES);
-        expect(line).toBe("Fireball would draw level if it caught 3 enemies instead of 1.");
+    test("a winning area needs its enemies", () => {
+        expect(line(1, { by: "enemies", has: 4, needed: 2 })).toBe("Fear would come out ahead if Fireball hit only 2 enemies instead of 4.");
+        expect(line(1, { by: "enemies", has: 2, needed: 1 })).toBe("Fear would come out ahead if Fireball hit only one enemy instead of 2.");
+    });
+
+    test("whoever would attack more or less often is named", () => {
+        expect(line(1, { by: "attacks", who: ["h1"], times: 3 })).toBe("Fear would come out ahead if Brandt attacked 3 times a turn.");
+        expect(line(0, { by: "attacks", who: ["h1", "h2"], times: 1 }))
+            .toBe("Fireball would come out ahead if Brandt and Kesh each attacked once a turn.");
+    });
+
+    test("an answer that holds says what was tried", () => {
+        expect(line(1, null, ["enemies", "attacks"]))
+            .toBe("Fireball would still come out ahead if it hit only one enemy, or if your party attacked more or less often.");
+        expect(line(1, null, ["attacks"])).toBe("Fireball would still come out ahead if your party attacked more or less often.");
+    });
+
+    test("nothing is said when nothing was tried, or when the two are level", () => {
+        expect(line(1, null)).toBeNull();
+        expect(flipLine(comparison({ winner: null }), NAMES, heroes)).toBeNull();
     });
 });
 
