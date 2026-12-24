@@ -30,7 +30,7 @@ const listStyle: CSSProperties = {
     border: "1px solid rgba(255,255,255,0.15)",
     borderRadius: "4px",
     marginTop: "2px",
-    maxHeight: "120px",
+    maxHeight: "240px",
     overflowY: "auto",
 };
 const optionStyle = (active: boolean): CSSProperties => ({
@@ -57,7 +57,7 @@ function SearchOption({ id, active, label, image, onHover, onPick }: SearchOptio
 function useSearch<Item>({ list, getLabel, onSelect, onBlur }: SearchProps<Item>) {
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(-1);
-    const matches = query ? list.filter(item => getLabel(item)?.toLowerCase().includes(query.toLowerCase())) : [];
+    const matches = list.filter(item => getLabel(item)?.toLowerCase().includes(query.toLowerCase()));
 
     const search = (text: string) => { setQuery(text); setActive(-1); };
     const pick = (item: Item) => { onSelect(item); search(""); };
