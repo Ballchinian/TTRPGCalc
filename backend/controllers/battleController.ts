@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import Action from "../models/actionModel.ts";
 import { globalAction, type CatalogAction } from "../modules/encounter/catalog.ts";
+import { isLibraryId, libraryAction } from "../modules/library/library.ts";
 import { prepareAction, type Answers } from "../modules/encounter/prepare.ts";
 import { resolveActionHelper } from "../modules/resolveActionHelper/resolveActionHelper.ts";
 import { sanitizeBonuses, sanitizeBonusesByCharacter } from "../utility/sanitizeBonuses.ts";
@@ -31,7 +32,7 @@ type FoundAction =
     | { module: CatalogAction; type: string; name: string }
     | { status: number; message: string };
 
-//The action is read back from the registry or database, so a client cannot submit one of its own making
+//The action is read back from the registry, library or database, so a client cannot submit one of its own making
 async function findAction({ actionType, actionData }: RequestedAction, playerID: string): Promise<FoundAction> {
     if (actionType === "global_action") {
         const module = typeof actionData === "string" ? globalAction(actionData) : null;
@@ -41,8 +42,8 @@ async function findAction({ actionType, actionData }: RequestedAction, playerID:
 
     const id = actionData && typeof actionData === "object" && "_id" in actionData ? actionData._id : null;
     if (typeof id !== "string") return { status: 400, message: "Invalid action data" };
-    const module = await Action.findOne({ _id: id, playerID }).lean();
-    return module ? { module, type: actionType, name: module.name } : { status: 404, message: "Action not found" };
+    const module = isLibraryId(id) ? libraryAction(id) : await Action.findOne({ _id: id, playerID }).lean();
+    return module?.category === actionType ? { module, type: actionType, name: module.name } : { status: 404, message: "Action not found" };
 }
 
 function withBaseStats({ _breakdown, ...resolved }: Combatant, base: CombatStats): Combatant {
