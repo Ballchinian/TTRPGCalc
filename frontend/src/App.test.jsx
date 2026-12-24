@@ -72,7 +72,7 @@ describe("a return visit", () => {
     });
 });
 
-describe.each(["/battle-calculator/battle-simulator/worth-it"])("the old address %s", (path) => {
+describe.each(["/home", "/battle-calculator/battle-simulator/worth-it"])("the old address %s", (path) => {
     it("leads to the comparison", async () => {
         await visit(path);
         await screen.findByRole("heading", { level: 1 });

@@ -11,7 +11,6 @@ import CharacterSelection from "./components/CharacterSelection/CharacterSelecti
 import ExampleBattle from "./components/Example/ExampleBattle";
 import { loadExampleOnFirstVisit } from "./components/Example/loadExampleBattle";
 import Guide from "./components/Guide/Guide";
-import Homepage from "./components/Homepage/Homepage";
 import LoginPage from "./components/LoginPage/LoginPage";
 import Layout from "./components/Navbar/Layout";
 import RegisterPage from "./components/RegisterPage/RegisterPage";
@@ -29,7 +28,6 @@ interface PagesProps {
 }
 
 const SIGNED_IN_PAGES = {
-    "/home": Homepage,
     "/action-builder": ActionBuilder,
     "/action-builder/weapon": WeaponBuilder,
     "/action-builder/spell": SpellBuilder,
@@ -38,7 +36,7 @@ const SIGNED_IN_PAGES = {
     "/battle-calculator": BattleCalculator,
     "/battle-calculator/battle-simulator": BattleManager,
 };
-const MOVED = ["/battle-calculator/battle-simulator/worth-it"];
+const MOVED = ["/home", "/battle-calculator/battle-simulator/worth-it"];
 
 loadExampleOnFirstVisit();
 

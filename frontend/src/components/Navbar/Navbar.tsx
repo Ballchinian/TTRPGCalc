@@ -12,7 +12,6 @@ const COMPARE = { "/": "Compare" };
 const GUIDE = { "/guide": "Guide" };
 const SIGNED_IN_LINKS = {
     ...COMPARE,
-    "/home": "Home",
     "/action-builder": "Weapon/Spell Builder",
     "/battle-calculator": "Calculator",
     "/character-selection": "Character Select",
