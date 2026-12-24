@@ -10,15 +10,12 @@ function EmptyBoard() {
     return (
         <div className="inset-panel" style={panelStyle}>
             <h5 className="text-white">Nothing on the board yet</h5>
-            <p style={leadStyle}>
-                Put both sides on the board, then ask which of two actions deals more damage on average, or play the
-                fight out one action at a time.
-            </p>
+            <p style={leadStyle}>Play a fight out one action at a time, with your own characters or the example ones.</p>
             <ol style={listStyle}>
-                <li><strong>Add Hero</strong> and <strong>Add Foe</strong> below put your saved characters on the board.</li>
-                <li><strong>Roll Initiative</strong> sets the turn order, or pick who acts with <strong>Select Active Character</strong>.</li>
-                <li><strong>Is it worth it?</strong> compares two actions, such as Fear against Fireball, before you commit to one.</li>
-                <li>To play it out, choose an action, click a target's card, then <strong>Resolve Action</strong>. <strong>End Round</strong> ticks every duration.</li>
+                <li><strong>Add hero</strong> and <strong>Add enemy</strong> below bring in your saved characters.</li>
+                <li><strong>Roll Initiative</strong> sets the turn order.</li>
+                <li>Choose an action, click the card of whoever it targets, then <strong>Resolve Action</strong>.</li>
+                <li><strong>Next turn</strong> moves on to whoever acts next.</li>
             </ol>
             <Button variant="success" size="sm" className="mt-3" onClick={loadExampleBattle}>Use the example fight</Button>
         </div>

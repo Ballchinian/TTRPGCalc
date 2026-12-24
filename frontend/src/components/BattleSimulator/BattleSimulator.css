@@ -28,13 +28,6 @@
 .sim-board {
     flex: 1 1 0;
     min-width: 0;
-    padding-top: 40px;
-}
-
-.sim-board-toolbar {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
 }
 
 @media (max-width: 991.98px) {
@@ -55,7 +48,6 @@
 
     .sim-board {
         width: 100%;
-        padding-top: 10px;
     }
 }
 

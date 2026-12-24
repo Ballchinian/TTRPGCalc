@@ -66,12 +66,13 @@ function CardContents({ character, edits, targeting, compact, detailed }: CardCo
     const stackEdit = useStackEdit(character);
     const counteract = useCounteract(character);
     const diceMode = useBattleStore(state => state.settings.diceMode);
+    const hasPortrait = !!character.image && character.image !== blankPicture;
     const editEffect = (effect: AppliedCondition) => (effect.slug === OFF_GUARD ? edits.clearOffGuard() : stackEdit.open(effect));
 
     return (
         <Card.Body style={compact ? { padding: "8px" } : undefined}>
             <CharacterName character={character} compact={compact} targeting={targeting} />
-            {detailed && <img src={character.image || blankPicture} alt="" className="w-100 mb-2" />}
+            {detailed && hasPortrait && <img src={character.image ?? ""} alt="" className="w-100 mb-2" />}
             <HealthBar stats={character.stats} onChange={edits.setHealth} />
             <ActionPips actions={character.actionsRemaining} compact={compact} onToggle={edits.toggleAction} />
             <ResourcePills pool={character.resources} onRefill={edits.refill} />
