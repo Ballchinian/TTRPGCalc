@@ -54,6 +54,14 @@ describe("with an initiative order", () => {
         expect(actionsOf("h1")).toBe(2);
     });
 
+    test("a condition ending on this turn is brought up when the order reaches it", () => {
+        give("foe", "f1", { ...slowed, duration: { type: "endOfNextTurn", actorId: "h1", actorName: "Valeros", appliedRound: 1 } });
+        store().nextTurn();
+        expect(store().expiringConditions).toEqual([]);
+        store().nextTurn();
+        expect(store().expiringConditions).toMatchObject([{ charId: "f1", effectName: "slowed" }]);
+    });
+
     test("a creature acting outside its turn does not use that turn up", () => {
         give("foe", "f1", stunned(1));
         pick("foe", "f1");

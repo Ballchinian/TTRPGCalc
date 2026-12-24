@@ -1,6 +1,5 @@
-import { startTurn } from "../../../../backend/modules/encounter/turn.ts";
-import { combatantsOf, memberOf, partyOf } from "./combatants";
-import { begunTurn } from "./turnStart";
+import { memberOf, partyOf } from "./combatants";
+import { begunTurn, expiringOn } from "./turnStart";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type {
     BattleState, CharacterRef, Parties, SetBattle, TargetingActions, TargetMode, TargetType,
@@ -29,16 +28,10 @@ function pickActor(state: BattleState, ref: CharacterRef): Partial<BattleState> 
     const previous = state.target.activeActor;
     const left = previous?.id === ref.id ? state.parties : leaveTurn(state.parties, previous);
     const parties = isItsTurn(state, ref) ? begunTurn({ ...state, parties: left }, ref.id) : left;
-    const { expiring } = startTurn({
-        combatants: combatantsOf(parties),
-        round: state.round,
-        actorId: ref.id,
-        settings: state.settings,
-    });
     return {
         parties,
         target: { ...state.target, activeActor: memberOf(parties, ref) || ref, mode: null },
-        expiringConditions: expiring,
+        expiringConditions: expiringOn({ ...state, parties }, ref.id),
     };
 }
 
