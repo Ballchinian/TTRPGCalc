@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Button } from "react-bootstrap";
+import { useSignedIn } from "../../signedIn";
 import { useGameDataStore } from "../../store/gameDataStore";
 import DarkModal from "../utility/DarkModal";
+import LinkButton from "../utility/LinkButton";
 import SmallButton from "../utility/SmallButton";
 import ItemPickerModal from "./ItemPickerModal";
 import { pickerItems } from "./pickerItems";
@@ -21,8 +23,8 @@ interface CarriedProps {
 }
 
 const KINDS = {
-    weapons: { title: "Weapons", key: "selectedWeapons" },
-    spells: { title: "Spells", key: "selectedSpells" },
+    weapons: { title: "Weapons", key: "selectedWeapons", make: "Make a weapon", builder: "/action-builder/weapon" },
+    spells: { title: "Spells", key: "selectedSpells", make: "Make a spell", builder: "/action-builder/spell" },
 } as const;
 
 const Carried = ({ kind, names, onAdd, onRemove }: CarriedProps) => (
@@ -42,16 +44,19 @@ const Carried = ({ kind, names, onAdd, onRemove }: CarriedProps) => (
 
 function LoadoutDialog({ owner, onClose }: { owner: LoadoutOwner; onClose: () => void }) {
     const [picking, setPicking] = useState<Kind | null>(null);
+    const signedIn = useSignedIn();
     const allItems = useGameDataStore(state => state.allItems);
     const { arsenal, save, toggle } = useArsenal(owner.sourceID);
 
     if (picking) {
-        const { key } = KINDS[picking];
+        const { key, make, builder } = KINDS[picking];
         return (
             <ItemPickerModal
                 show onHide={() => setPicking(null)} title={`Add ${picking}`} items={pickerItems(allItems[picking])}
                 selectedItems={arsenal[key]} onToggle={name => toggle(key, name)}
-            />
+            >
+                {signedIn && <p className="mt-3 mb-0">Not in the list? <LinkButton variant="outline-light" to={builder}>{make}</LinkButton></p>}
+            </ItemPickerModal>
         );
     }
     return (

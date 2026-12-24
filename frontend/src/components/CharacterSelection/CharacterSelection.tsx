@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
+import LinkButton from "../utility/LinkButton";
 import CharacterCarousel from "./CharacterCarousel";
 import ImportCharacterModal from "./ImportCharacterModal";
 import { useRoster, type RosterEntry } from "./useRoster";
@@ -30,6 +31,11 @@ function CharacterSelection() {
             <div className="d-flex gap-3">
                 <Button variant="secondary" onClick={() => open("newCharacterIdentifier")}>↪ Create a new character</Button>
                 <Button variant="outline-secondary" onClick={() => setImporting(true)}>Import character</Button>
+            </div>
+            <div className="d-flex flex-wrap justify-content-center align-items-center gap-2">
+                <span>Need a weapon or spell that is not in the ready-made list?</span>
+                <LinkButton variant="outline-light" to="/action-builder/weapon">Make a weapon</LinkButton>
+                <LinkButton variant="outline-light" to="/action-builder/spell">Make a spell</LinkButton>
             </div>
             <ImportCharacterModal
                 show={importing} onHide={() => setImporting(false)}

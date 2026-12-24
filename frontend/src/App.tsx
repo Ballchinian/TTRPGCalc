@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { getUserID, refreshAccessToken } from "./auth";
-import ActionBuilder from "./components/ActionBuilder/actionBuilder";
 import SpellBuilder from "./components/ActionBuilder/SpellBuilder/SpellBuilder";
 import WeaponBuilder from "./components/ActionBuilder/WeaponBuilder/WeaponBuilder";
 import BattleManager from "./components/BattleSimulator/BattleManager";
@@ -27,14 +26,19 @@ interface PagesProps {
 }
 
 const SIGNED_IN_PAGES = {
-    "/action-builder": ActionBuilder,
     "/action-builder/weapon": WeaponBuilder,
     "/action-builder/spell": SpellBuilder,
     "/character-selection": CharacterSelection,
     "/character-selection/character-design/:characterID": CharacterDesign,
     "/battle-calculator/battle-simulator": BattleManager,
 };
-const MOVED = ["/home", "/example-battle", "/battle-calculator", "/battle-calculator/battle-simulator/worth-it"];
+const MOVED = {
+    "/home": "/",
+    "/example-battle": "/",
+    "/battle-calculator": "/",
+    "/battle-calculator/battle-simulator/worth-it": "/",
+    "/action-builder": "/character-selection",
+};
 
 loadExampleOnFirstVisit();
 
@@ -60,7 +64,7 @@ function Pages({ authed, onLogin, onLogout }: PagesProps) {
             <Route path="/reset-password/:token" element={signedOut(<ResetPassword />)} />
             <Route path="/guide" element={open(<Guide />)} />
             {Object.entries(SIGNED_IN_PAGES).map(([path, Page]) => <Route key={path} path={path} element={signedIn(<Page />)} />)}
-            {MOVED.map(path => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
+            {Object.entries(MOVED).map(([path, to]) => <Route key={path} path={path} element={<Navigate to={to} replace />} />)}
             <Route path="*" element={open(<NotFound />)} />
         </Routes>
     );

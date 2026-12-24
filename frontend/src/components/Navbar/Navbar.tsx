@@ -1,5 +1,5 @@
 import { Container, Nav, Navbar as BsNavbar } from "react-bootstrap";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { logout } from "../../auth";
 import { useSignedIn } from "../../signedIn";
 import "./Navbar.css";
@@ -8,9 +8,8 @@ const COMPARE = { "/": "Compare" };
 const GUIDE = { "/guide": "Guide" };
 const SIGNED_IN_LINKS = {
     ...COMPARE,
-    "/action-builder": "Weapon/Spell Builder",
     "/battle-calculator/battle-simulator": "Battle",
-    "/character-selection": "Character Select",
+    "/character-selection": "Characters",
     ...GUIDE,
 };
 const SIGNED_OUT_LINKS = { ...COMPARE, ...GUIDE, "/sign-in": "Sign in", "/register": "Create account" };
@@ -30,11 +29,11 @@ function Navbar({ onLogout }: { onLogout: () => void }) {
     };
 
     return (
-        <BsNavbar bg="dark" variant="dark" expand="md" className="site-navbar">
-            <Container className="d-flex justify-content-between align-items-center">
+        <BsNavbar bg="dark" variant="dark" expand className="site-navbar">
+            <Container className="flex-wrap">
                 <Link to="/" className="site-name h4">TTRPG Calculator</Link>
-                <Nav className="ms-auto">
-                    {Object.entries(linksFor(signedIn)).map(([path, label]) => <Nav.Link key={path} as={Link} to={path}>{label}</Nav.Link>)}
+                <Nav className="flex-wrap">
+                    {Object.entries(linksFor(signedIn)).map(([path, label]) => <Nav.Link key={path} as={NavLink} to={path} end={path === "/"}>{label}</Nav.Link>)}
                     {signedIn && <Nav.Link as="button" type="button" className="log-out" onClick={logOut}>Log out</Nav.Link>}
                 </Nav>
             </Container>

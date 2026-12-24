@@ -80,3 +80,10 @@ describe.each(["/home", "/example-battle", "/battle-calculator", "/battle-calcul
         expect(window.location.pathname).toBe("/");
     });
 });
+
+it("leads from the old builder page to the characters, where the builders are now", async () => {
+    vi.stubGlobal("fetch", vi.fn(async url => Response.json(String(url).endsWith("/auth/refresh") ? { accessToken: "token" } : [])));
+    await visit("/action-builder");
+    expect((await screen.findByRole("link", { name: "Make a weapon" })).getAttribute("href")).toBe("/action-builder/weapon");
+    expect(screen.getByRole("link", { name: "Make a spell" }).getAttribute("href")).toBe("/action-builder/spell");
+});
