@@ -28,7 +28,7 @@ Playing Pathfinder, you often have to pick between hurting an enemy now and weak
 
 - **TypeScript** for all of the app's code
 - **React**, **Bootstrap** and **Zustand** for the pages, their look, and keeping track of the battle
-- **Node.js** and **Express** for the server, which works out every action. Its addresses are listed in [ENDPOINTS.md](./ENDPOINTS.md)
+- **Node.js** and **Express** for the server, which works out every action in a battle
 - **MongoDB** for saved accounts, characters, weapons and spells
 - **Cloudinary** for character portraits
 - **Vitest** and Node's own test runner for the tests
