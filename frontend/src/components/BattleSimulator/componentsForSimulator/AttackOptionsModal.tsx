@@ -76,12 +76,12 @@ const RangeChoice = ({ range, value, onPick }: Question<number> & { range: NonNu
     </Choice>
 );
 
-const MovementChoice = ({ jousting, value, onPick }: Question<boolean> & { jousting: NonNullable<AttackChoices["jousting"]> }) => (
+const MovementChoice = ({ value, onPick }: Question<boolean>) => (
     <Choice label="Movement (jousting)">
         <Form.Check
             type="checkbox" id="jousting-moved"
             checked={!!value} onChange={e => onPick(e.target.checked)}
-            label={`Moved at least 10 feet first (+1${jousting.die} damage)`}
+            label="Mounted, and moved at least 10 feet first (+1 damage per weapon die)"
         />
     </Choice>
 );
@@ -117,7 +117,7 @@ function AttackOptionsModal({ choices: { versatile, rider, jousting, grip, range
             {versatile && <DamageTypeChoice versatile={versatile} value={damageType} onPick={setDamageType} />}
             {grip && <GripChoice grip={grip} value={hands} onPick={setHands} />}
             {range && <RangeChoice range={range} value={increment} onPick={setIncrement} />}
-            {jousting && <MovementChoice jousting={jousting} value={moved} onPick={setMoved} />}
+            {jousting && <MovementChoice value={moved} onPick={setMoved} />}
             {rider && <RiderChoice rider={rider} value={riderId} onPick={setRiderId} />}
         </DarkModal>
     );

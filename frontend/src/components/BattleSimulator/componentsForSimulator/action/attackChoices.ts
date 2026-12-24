@@ -7,7 +7,7 @@ import type { Combatant } from "../../../../../../backend/types/combatant.ts";
 export interface AttackChoices {
     versatile: { damageTypes: string[]; default: string } | null;
     rider: { options: RiderOption[] } | null;
-    jousting: { die: string } | null;
+    jousting: boolean;
     grip: { default: Grip; options: { id: Grip; label: string; note?: string | null }[] } | null;
     range: { increments: number[] } | null;
 }
@@ -31,23 +31,19 @@ function versatileChoice(weapon: ActionModule): AttackChoices["versatile"] {
     return { damageTypes: [primary, alternate], default: primary };
 }
 
-function joustingChoice(weapon: ActionModule): AttackChoices["jousting"] {
-    const die = traitOf(weapon, "jousting")?.data?.die;
-    return die ? { die } : null;
-}
-
 function gripChoice(weapon: ActionModule): AttackChoices["grip"] {
     const twoHand = traitOf(weapon, "two-hand");
     const fatalAim = traitOf(weapon, "fatal-aim");
-    if (!twoHand && !fatalAim) return null;
+    const joustingDie = traitOf(weapon, "jousting")?.data?.die;
+    if (!twoHand && !fatalAim && !joustingDie) return null;
     const note = [
         twoHand?.data?.die && `${twoHand.data.die} damage die`,
         fatalAim?.data?.die && `fatal ${fatalAim.data.die}`,
     ].filter(Boolean).join(", ");
     return {
-        default: twoHand?.data?.wielded === SAVED_TWO_HANDED ? "two" : "one",
+        default: joustingDie || twoHand?.data?.wielded === SAVED_TWO_HANDED ? "two" : "one",
         options: [
-            { id: "one", label: "One hand" },
+            { id: "one", label: "One hand", note: joustingDie ? `${joustingDie} damage die, only while mounted` : null },
             { id: "two", label: "Two hands", note: note || null },
         ],
     };
@@ -63,7 +59,7 @@ export function attackChoices(weapon: ActionModule | null, actor: Combatant | nu
     const choices: AttackChoices = {
         versatile: versatileChoice(weapon),
         rider: getEligibleStrikeRider(actor, weapon),
-        jousting: joustingChoice(weapon),
+        jousting: !!traitOf(weapon, "jousting")?.data?.die,
         grip: gripChoice(weapon),
         range: rangeChoice(weapon),
     };
