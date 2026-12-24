@@ -5,6 +5,9 @@ import { resolveTurn } from "./resolveTurn";
 
 vi.mock("../../auth", () => ({ apiFetch: vi.fn() }));
 
+const lasting = slug => ({ slug, value: 1, duration: { type: "manual" }, source: { instanceId: slug } });
+const PRONE = lasting("prone");
+const OFF_GUARD = lasting("off-guard");
 const hero = {
     id: "h1", sourceID: "h1", name: "Brandt", side: "hero", effects: [], offGuardSources: [], mapAttacks: 0,
     turnEndedRound: null, actionsRemaining: [true, false, false], stats: { currentHealth: 90, maxHealth: 92 },
@@ -13,6 +16,7 @@ const foe = { ...hero, id: "f1", sourceID: "f1", name: "Champion", side: "foe" }
 
 const battle = () => useBattleStore.getState();
 const actor = () => battle().parties.heroes[0];
+const slugs = () => actor().effects.map(e => e.slug);
 
 async function act(before, after, settings = {}) {
     const acting = { ...hero, ...before };
@@ -48,5 +52,25 @@ describe("spending the last action", () => {
         await act({ effects: [frightened(2)], actionsRemaining: [true, true, false] }, {});
         expect(battle().initiative.turnIndex).toBe(0);
         expect(actor().effects[0].value).toBe(2);
+    });
+});
+
+describe("off-guard on the one who acts", () => {
+    const freely = { autoActions: true };
+
+    test("comes with falling prone on a badly failed Trip", async () => {
+        await act({}, { effects: [PRONE] }, freely);
+        expect(slugs().sort()).toEqual(["off-guard", "prone"]);
+    });
+
+    test("goes when it stands up", async () => {
+        await act({ effects: [PRONE, OFF_GUARD], offGuardSources: ["prone"] }, { effects: [OFF_GUARD] }, freely);
+        expect(slugs()).toEqual([]);
+    });
+
+    test("stays when it stands up while something still holds it", async () => {
+        const held = lasting("grabbed");
+        await act({ effects: [PRONE, held, OFF_GUARD], offGuardSources: ["prone", "grabbed"] }, { effects: [held, OFF_GUARD] }, freely);
+        expect(slugs().sort()).toEqual(["grabbed", "off-guard"]);
     });
 });

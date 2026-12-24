@@ -1,3 +1,4 @@
+import { commitResolved } from "../../../../backend/modules/encounter/commit.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useRewindStore } from "../../store/rewindStore";
 import { applyPendingAction } from "./applyPendingAction";
@@ -12,12 +13,16 @@ function spendCosts({ settings, spendActions, spendCast }: BattleStore, actorRef
     if (spellCost) spendCast(actorRef, spellCost);
 }
 
+const contextOf = ({ actor, actionName, round }: TurnPlan): TurnContext =>
+    ({ actorName: actor.name, actorId: actor.id, actorSide: actor.side, actionName, round });
+
 //The server answers with the actor as it was sent, so what was spent since is kept from the live one
-function mergeActor(live: Combatant, updated: Combatant, settings: BattleSettings, spentTrait: string | null): Combatant {
+function mergeActor(live: Combatant, updated: Combatant, settings: BattleSettings, plan: TurnPlan): Combatant {
+    const { spentTrait } = plan;
+    const committed = commitResolved(live, updated, contextOf(plan));
     return {
-        ...live,
-        ...updated,
-        stats: settings.ignoreHP ? { ...updated.stats, currentHealth: live.stats.currentHealth } : updated.stats,
+        ...committed,
+        stats: settings.ignoreHP ? { ...committed.stats, currentHealth: live.stats.currentHealth } : committed.stats,
         actionsRemaining: live.actionsRemaining,
         mapAttacks: settings.autoMAP ? updated.mapAttacks : live.mapAttacks,
         ...(spentTrait && {
@@ -36,9 +41,7 @@ const wasCrit = (stats: TargetRoll | undefined) =>
 
 function queueOutcomes({ settings, setPendingAction }: BattleStore, plan: TurnPlan, data: TurnResult) {
     const { actor, targets, critSpec, choices } = plan;
-    const actionContext: TurnContext = {
-        actorName: actor.name, actorId: actor.id, actorSide: actor.side, actionName: plan.actionName, round: plan.round,
-    };
+    const actionContext = contextOf(plan);
     const consume = choices.consume?.slug ? { side: actor.side, id: actor.id, slug: choices.consume.slug } : null;
     const pending = { actionContext, consume, ignoreHP: settings.ignoreHP };
 
@@ -62,7 +65,7 @@ export function commitTurn(battle: BattleStore, plan: TurnPlan, data: TurnResult
     const actorRef = useBattleStore.getState().target.activeActor ?? plan.actor;
     const updated = data.updatedActiveActor;
 
-    battle.updateCharacterInList(updated.side, updated.id, live => mergeActor(live, updated, battle.settings, plan.spentTrait));
+    battle.updateCharacterInList(updated.side, updated.id, live => mergeActor(live, updated, battle.settings, plan));
     battle.takeObviousAction(actorRef, obviousActionEnds(plan.actor));
     queueOutcomes(battle, plan, data);
     //Spending the last action ends the turn, so everything the action did has to be in place first
