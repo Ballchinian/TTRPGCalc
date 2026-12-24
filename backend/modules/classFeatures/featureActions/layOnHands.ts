@@ -10,5 +10,5 @@ export default {
         { type: "healing", number: "$layOnHandsHeal" },
         { type: "addCondition", condition: "blessed-shield", duration: { type: "rounds", remaining: 1 } },
     ],
-    description: "Your hands become suffused with positive energy. A willing living target regains Hit Points and gains a +2 status bonus to AC for 1 round. Costs a focus point.",
+    description: "Your hands fill with vitality. A willing living target regains Hit Points and gains a +2 status bonus to AC for 1 round. Costs a focus point.",
 } satisfies ActionTemplate;
