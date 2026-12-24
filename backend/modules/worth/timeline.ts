@@ -1,5 +1,5 @@
 import {
-    endTurn, expiryOf, regainActions, spendActions, syncOffGuard, takeObviousAction, tickRoundDurations,
+    countedBy, endTurn, expiryOf, regainActions, spendActions, syncOffGuard, takeObviousAction, tickCounted,
 } from "../encounter/turn.ts";
 import { actionsLeft, isOutOfFight } from "../encounter/legality.ts";
 import { applyDamageModifiers } from "../resolveActionHelper/damageModifiers.ts";
@@ -52,14 +52,6 @@ const keepEffects = (char: Combatant, keep: (e: AppliedCondition) => boolean) =>
 
 export const cannotAttack = (char: Combatant) => (char.effects ?? []).some(e => effectModules[e.slug]?.cannotAttack);
 
-function tickOwnRounds(char: Combatant, isOwner: (id: string | undefined) => boolean) {
-    const mine = (e: AppliedCondition) => e.duration?.type === "rounds" && isOwner(e.source?.appliedBy?.id);
-    return syncOffGuard({
-        ...char,
-        effects: (char.effects ?? []).flatMap(e => (mine(e) ? tickRoundDurations([e]) : [e])),
-    });
-}
-
 function standUp(char: Combatant): Combatant {
     if (!(char.effects ?? []).some(e => e.slug === "prone") || cannotAttack(char) || actionsLeft(char) === 0) return char;
     const standing = keepEffects(char, e => e.slug !== "prone");
@@ -72,7 +64,7 @@ export function beginTurn(
     const isOwner = (id: string | undefined) => id === actorId || (actorId === order[0] && !(id && order.includes(id)));
     const running = combatants.map(c => {
         const kept = keepEffects(c, e => expiryOf(e, { charId: c.id, actorId, round }) !== "start");
-        return turn > 1 ? tickOwnRounds(kept, isOwner) : kept;
+        return turn > 1 ? tickCounted(kept, e => isOwner(countedBy(e))) : kept;
     });
     return change(running, actorId, c => {
         const ready = { ...regainActions(c), mapAttacks: 0, spentRiders: [] };

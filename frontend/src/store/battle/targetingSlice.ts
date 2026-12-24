@@ -1,5 +1,5 @@
-import { startTurn } from "../../../../backend/modules/encounter/turn.ts";
-import { combatantsOf, memberOf, partyOf } from "./combatants";
+import { memberOf, partyOf } from "./combatants";
+import { begunTurn, expiringOn } from "./turnStart";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type {
     BattleState, CharacterRef, Parties, SetBattle, TargetingActions, TargetMode, TargetType,
@@ -19,19 +19,19 @@ function leaveTurn(parties: Parties, previous: CharacterRef | null): Parties {
     return { heroes: left.heroes.map(withoutThisTurnsEffects), foes: left.foes.map(withoutThisTurnsEffects) };
 }
 
+//In an initiative order, a creature picked early is reacting, and its turn is still to come
+function isItsTurn({ initiative: { order, turnIndex } }: BattleState, { id }: CharacterRef) {
+    return order[turnIndex]?.id === id || !order.some(entry => entry.id === id);
+}
+
 function pickActor(state: BattleState, ref: CharacterRef): Partial<BattleState> {
     const previous = state.target.activeActor;
-    const parties = previous?.id === ref.id ? state.parties : leaveTurn(state.parties, previous);
-    const { expiring } = startTurn({
-        combatants: combatantsOf(parties),
-        round: state.round,
-        actorId: ref.id,
-        settings: state.settings,
-    });
+    const left = previous?.id === ref.id ? state.parties : leaveTurn(state.parties, previous);
+    const parties = isItsTurn(state, ref) ? begunTurn({ ...state, parties: left }, ref.id) : left;
     return {
         parties,
-        target: { ...state.target, activeActor: memberOf(state.parties, ref) || ref, mode: null },
-        expiringConditions: expiring,
+        target: { ...state.target, activeActor: memberOf(parties, ref) || ref, mode: null },
+        expiringConditions: expiringOn({ ...state, parties }, ref.id),
     };
 }
 

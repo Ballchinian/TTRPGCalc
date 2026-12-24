@@ -19,7 +19,7 @@ export const useBattleStore = create<BattleStore>()(persist(
         ...createSpendingSlice(get),
         ...createInitiativeSlice(set, get),
         ...createTargetingSlice(set),
-        ...createNoticeSlice(set),
+        ...createNoticeSlice(set, get),
         ...createSessionSlice(set, get),
     }),
     persistence,

@@ -1,9 +1,14 @@
 import { describe, expect, test } from "vitest";
+import { useBattleStore } from "./battleStore";
 import { useGameDataStore } from "./gameDataStore";
 import { character, effectNames, endRoundWith } from "./roundFixtures";
 
 describe("actions lost to slowed and stunned", () => {
-    const withCondition = effects => endRoundWith(character({ effects })).char;
+    const withCondition = effects => {
+        const { char } = endRoundWith(character({ effects }));
+        useBattleStore.getState().setInitiativeOrder([char]);
+        return useBattleStore.getState().parties.foes[0];
+    };
 
     test("slowed costs its value in actions and does not wear off", () => {
         const char = withCondition([{ slug: "slowed", value: 1, duration: { type: "manual" } }]);

@@ -108,8 +108,8 @@ function applyChosenOutcome(pendingAction: OutcomeChoice, outcome: Outcome | nul
         useBattleStore.getState().setPendingAction({ ...pendingAction, perTarget, chosenOutcomes });
         return;
     }
-    finishPendingAction(pendingAction);
     promptForChosenCrits(pendingAction, chosenOutcomes);
+    finishPendingAction(pendingAction);
 }
 
 export function applyPendingAction(outcome: Outcome | null = null, targetId: string | null = null) {
