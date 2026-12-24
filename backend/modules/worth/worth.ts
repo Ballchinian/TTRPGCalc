@@ -1,14 +1,11 @@
-import { applyEffectsToChar, commitResolved, manageOffGuard, type ActionContext } from "../encounter/commit.ts";
-import { actionsLeft } from "../encounter/legality.ts";
-import { spendActions } from "../encounter/turn.ts";
-import {
-    makeOutcomes, rollKindOf, type ActionOutcome, type ChosenAction, type Degree, type FindOutcome, type SheetBonuses,
-} from "./outcomes.ts";
-import { beginTurn, consume, obviousInstances, play, type LedgerEntry, type Usual } from "./timeline.ts";
+import { byId } from "./creatures.ts";
+import { pathfinder as rules } from "./pathfinder/pathfinder.ts";
+import { play, type LedgerEntry, type Usual } from "./timeline.ts";
 import { compareOptions } from "./verdict.ts";
+import type { ActionContext } from "../encounter/commit.ts";
 import type { Catalog } from "../encounter/catalog.ts";
-import type { ConditionEffect } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
+import type { ActionOutcome, ChosenAction, Degree, FindOutcome, SheetBonuses } from "./outcomes.ts";
 
 export interface WorthOption extends ChosenAction {
     targetIds?: string[];
@@ -59,59 +56,20 @@ interface Bench {
     heroIds: Set<string | null>;
 }
 
-const byId = (combatants: Combatant[], id: string) => {
-    const found = combatants.find(c => c.id === id);
-    if (!found) throw new Error(`No creature ${id} in this comparison`);
-    return found;
-};
-const swap = (combatants: Combatant[], changed: Combatant) => combatants.map(c => (c.id === changed.id ? changed : c));
-
 const dealtTo = (ledger: LedgerEntry[], ids: Set<string | null>) => ledger
     .filter(entry => ids.has(entry.on))
     .reduce((total, entry) => total + entry.amount, 0);
-
-const heldThroughout = (conditions: ConditionEffect[]) => conditions
-    .filter(c => c.type === "addCondition" && c.duration?.type === "manual" && c.condition.toLowerCase() !== "prone")
-    .map(c => c.condition.toLowerCase());
 
 function setUpBoard({ combatants, order, heroId, round, foesOffGuard }: Setup) {
     const present = order.filter(id => combatants.some(c => c.id === id));
     const start = present.indexOf(heroId);
     const fromHero = [...present.slice(start), ...present.slice(0, start)];
-    const board = combatants.map(c => {
-        const fresh = { ...c, turnEndedRound: null };
-        return foesOffGuard && c.side === "foe" ? manageOffGuard(fresh, "manual", "add") : fresh;
-    });
+    const board = rules.startFight(combatants, foesOffGuard);
     return {
         order: fromHero,
         lastOfRound: present[present.length - 1],
-        begun: beginTurn({ combatants: board, actorId: heroId, round, turn: 1, order: fromHero }),
+        begun: rules.beginTurn({ combatants: board, actorId: heroId, round, turn: 1, order: fromHero }),
     };
-}
-
-function spendOption(begun: Combatant[], hero: Combatant, outcome: ActionOutcome): Combatant[] {
-    const spent = spendActions({ combatants: begun, actorId: hero.id, cost: outcome.cost }).combatants;
-    return consume(spent, hero.id, outcome, obviousInstances(hero));
-}
-
-function landDegree(blank: Combatant[], hero: Combatant, targetId: string, degree: Degree, context: ActionContext): Combatant[] {
-    const onHero = degree.conditions.filter(e => e.target === "activeActor");
-    const onTarget = degree.conditions.filter(e => e.target !== "activeActor");
-    const target = applyEffectsToChar(byId(blank, targetId), onTarget, context, { opponentId: hero.id });
-    const withTarget = swap(blank, target);
-    const actor = applyEffectsToChar(byId(withTarget, hero.id), onHero, context, { opponentId: targetId });
-    return swap(withTarget, { ...actor, spentRiders: [...new Set([...(actor.spentRiders ?? []), ...degree.spends])] });
-}
-
-function landAutomatic(
-    blank: Combatant[], hero: Combatant, applied: NonNullable<ActionOutcome["applied"]>, context: ActionContext,
-): Combatant[] {
-    const spentHero = byId(blank, hero.id);
-    const actor = { ...commitResolved(hero, applied.actor, context), actionsRemaining: spentHero.actionsRemaining };
-    return applied.targets.reduce((all, target) => {
-        const before = byId(all, target.id);
-        return swap(all, { ...commitResolved(before, target, context), actionsRemaining: before.actionsRemaining });
-    }, swap(blank, actor));
 }
 
 //Targets are played one at a time: nobody dies and attacks only read their own target, so the sum loses nothing
@@ -121,12 +79,12 @@ function branchesOf({ blank, hero, outcome, context }: {
     const rolled = outcome.perTarget.flatMap(({ id, degrees }) => degrees
         .filter(d => d.chance > 0)
         .map(d => ({
-            targetId: id, degree: d.degree, chance: d.chance, damage: d.damage, held: heldThroughout(d.conditions),
-            world: d.conditions.length || d.spends.length ? landDegree(blank, hero, id, d, context) : blank,
+            targetId: id, degree: d.degree, chance: d.chance, damage: d.damage, held: rules.heldThroughout(d.conditions),
+            world: d.conditions.length || d.spends.length ? rules.landDegree(blank, hero, id, d, context) : blank,
         })));
     if (!outcome.applied) return rolled;
     const chance = outcome.perTarget[0]?.degrees[0]?.chance ?? 1;
-    const world = landAutomatic(blank, hero, outcome.applied, context);
+    const world = rules.landAutomatic(blank, hero, outcome.applied, context);
     const held = world.flatMap(c => {
         const had = new Set((byId(blank, c.id).effects ?? []).map(e => e.slug));
         return c.effects.filter(e => !had.has(e.slug) && e.duration?.type === "manual").map(e => e.slug);
@@ -169,7 +127,7 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     if (!outcome) return null;
 
     const context = { actorId: hero.id, actorName: hero.name, actorSide: hero.side, round, actionName: option.name };
-    const blank = spendOption(begun, hero, outcome);
+    const blank = rules.takeAction(begun, hero, outcome);
     const blankLedger = playOn(blank);
     const blankDealt = dealtTo(blankLedger, foeIds);
     const blankTaken = dealtTo(blankLedger, heroIds);
@@ -190,10 +148,10 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     return {
         name: option.name,
         cost: outcome.cost,
-        actionsAvailable: actionsLeft(hero),
+        actionsAvailable: rules.actionsLeft(hero),
         targets: targets.length,
-        area: outcome.module.targetType === "aoe",
-        rolls: rollKindOf(outcome.module),
+        area: outcome.area,
+        rolls: outcome.rolls,
         direct, leftover, setUp,
         total: direct + leftover + setUp,
         prevented: average(b => b.prevented) + dealtTo(idleLedger, heroIds) - blankTaken,
@@ -207,7 +165,7 @@ export function compareWorth({
     combatants, order, heroId, round = 1, options, usual = {}, bonuses = {}, catalog, foesOffGuard = false,
 }: Comparison) {
     const { order: fromHero, lastOfRound, begun } = setUpBoard({ combatants, order, heroId, round, foesOffGuard });
-    const outcomes = makeOutcomes({ catalog, bonuses });
+    const outcomes = rules.makeOutcomes({ catalog, bonuses });
     const playOn = (from: Combatant[], heroActs = true) =>
         play({ combatants: from, order: fromHero, lastOfRound, round, usual, outcomes, heroActs });
 

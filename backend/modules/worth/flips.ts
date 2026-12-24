@@ -1,3 +1,4 @@
+import { pathfinder as rules } from "./pathfinder/pathfinder.ts";
 import { compareWorth, type Comparison } from "./worth.ts";
 import { LEVEL_WITHIN } from "./verdict.ts";
 import type { Usual, UsualAttack } from "./timeline.ts";
@@ -21,14 +22,12 @@ interface Answered {
 
 const NOTHING: Flips = { flip: null, holds: [] };
 
-//GM Core: a moderate encounter's budget buys at most eight of the weakest creatures
-const MOST_ENEMIES = 8;
+const oneOf = (length: number) => Array.from({ length }, (_, i) => i + 1);
 
+//More attacks a turn are tried before fewer, each starting from the smallest change to a usual turn
 const ATTACK_CHANGES = [
-    { times: 2, changes: (now: number) => now < 2 },
-    { times: 3, changes: (now: number) => now < 3 },
-    { times: 2, changes: (now: number) => now > 2 },
-    { times: 1, changes: (now: number) => now > 1 },
+    ...oneOf(rules.mostAttacksPerTurn).slice(1).map(times => ({ times, changes: (now: number) => now < times })),
+    ...oneOf(rules.mostAttacksPerTurn).slice(0, -1).reverse().map(times => ({ times, changes: (now: number) => now > times })),
 ];
 
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
@@ -57,7 +56,7 @@ function moreEnemies({ winner, result }: Answered, has: number): Flips {
     const each = loser && has > 0 ? (loser.direct + loser.setUp) / has : 0;
     if (each <= 0) return NOTHING;
     const needed = has + Math.floor(((result.difference ?? 0) + LEVEL_WITHIN) / each) + 1;
-    return needed <= MOST_ENEMIES ? { flip: { by: "enemies", has, needed }, holds: [] } : NOTHING;
+    return needed <= rules.mostEnemies ? { flip: { by: "enemies", has, needed }, holds: [] } : NOTHING;
 }
 
 function byEnemies(answered: Answered): Flips {
