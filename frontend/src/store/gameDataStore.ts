@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { apiFetch } from "../auth";
 import { BACKEND_BASE_URL } from "../config";
+import { actionModules } from "../../../backend/modules/actions/actionModules/actionModules.ts";
+import { featureActions } from "../../../backend/modules/classFeatures/featureActions/featureActions.ts";
 import { withLibrary } from "../../../backend/modules/library/library.ts";
 import type { TraitModule } from "../../../backend/modules/actions/traitModules/traitModules.ts";
 import type { StoredCharacter } from "../../../backend/modules/encounter/combatant.ts";
-import type { ActionModule, FeatureAction, Trait } from "../../../backend/types/action.ts";
+import type { ActionModule, ActionTemplate, Trait } from "../../../backend/types/action.ts";
 import type { EffectModule } from "../../../backend/types/effect.ts";
 
 export interface SavedAction extends ActionModule {
@@ -25,7 +27,7 @@ export type AttackTraits = { mapPenalty: number; countsAsAttack: boolean } & Rec
 
 interface LoadedData {
     globalActions: Record<string, ActionModule>;
-    featureActions: Record<string, FeatureAction>;
+    featureActions: Record<string, ActionTemplate>;
     globalEffects: EffectModule[];
     offGuardActions: string[];
     allItems: SavedItems;
@@ -44,6 +46,7 @@ interface GameDataStore extends GameData {
     fetchError: string;
     loading: boolean;
     fetchGameData: () => Promise<void>;
+    forgetAccount: () => void;
     upsertCharacter: (char: StoredCharacter) => void;
     refreshItems: () => Promise<void>;
     getActionTraits: (name: string | null | undefined) => AttackTraits;
@@ -97,18 +100,22 @@ const upsert = (list: StoredCharacter[], char: StoredCharacter) => (list.some(c 
     ? list.map(c => (c._id === char._id ? char : c))
     : [...list, char]);
 
-export const useGameDataStore = create<GameDataStore>()((set, get) => ({
+const WITHOUT_ACCOUNT: GameData = {
     characterList: [],
     globalActionNames: [],
-    globalActions: {},
-    featureActions: {},
+    globalActions: actionModules,
+    featureActions,
     globalEffects: [],
     offGuardActions: [],
     spellData: [],
-    allItems: {},
+    allItems: withLibrary<SavedAction>({}),
     traitDefs: {},
     damageTypes: [],
     damageCategories: [],
+};
+
+export const useGameDataStore = create<GameDataStore>()((set, get) => ({
+    ...WITHOUT_ACCOUNT,
     fetchError: "",
     loading: false,
 
@@ -122,6 +129,8 @@ export const useGameDataStore = create<GameDataStore>()((set, get) => ({
             set({ loading: false, fetchError: "Failed to load game data. Please refresh." });
         }
     },
+
+    forgetAccount: () => set({ ...WITHOUT_ACCOUNT, fetchError: "" }),
 
     upsertCharacter: (char) => set(state => ({ characterList: upsert(state.characterList, char) })),
 

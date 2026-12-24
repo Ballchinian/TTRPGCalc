@@ -31,7 +31,11 @@ function assumptions({ comparison, isRolled, heroName, heroes, foes, usualById, 
     ].filter(line => line !== false);
 }
 
-function Verdict(props: VerdictProps) {
+export const Answer = ({ comparison }: Pick<VerdictProps, "comparison">) => (
+    <p role="status" className="fs-3 text-white">{headline(comparison, optionNames(comparison.options, comparison.choices))}</p>
+);
+
+export function Breakdown(props: VerdictProps) {
     const { comparison, heroes, foes, usualById } = props;
     const names = optionNames(comparison.options, comparison.choices);
     const scale = Math.max(...comparison.options.map(o => o.total), 1);
@@ -43,10 +47,6 @@ function Verdict(props: VerdictProps) {
 
     return (
         <>
-            <div role="status" className="mb-3">
-                <p className="fs-3 text-white mb-1">{headline(comparison, names)}</p>
-                {reasons.map(line => <p key={line} className="mb-1">{line}</p>)}
-            </div>
             <div className="row g-3 mb-3">
                 {comparison.options.map((result, i) => (
                     <div key={names[i]} className="col-12 col-lg-6">
@@ -54,6 +54,7 @@ function Verdict(props: VerdictProps) {
                     </div>
                 ))}
             </div>
+            {reasons.map(line => <p key={line}>{line}</p>)}
             <details className="border border-secondary rounded p-3 mb-3">
                 <summary className="fw-semibold">What this counts</summary>
                 <ul className="ps-3 mt-2 mb-0">{assumptions(props).map(line => <li key={line}>{line}</li>)}</ul>
@@ -61,5 +62,3 @@ function Verdict(props: VerdictProps) {
         </>
     );
 }
-
-export default Verdict;

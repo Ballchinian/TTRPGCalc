@@ -4,6 +4,7 @@ import { castableRanks, cantripRankFor, isCantrip } from "../../data/spellRanks"
 import type { CatalogAction } from "../../../../backend/modules/encounter/catalog.ts";
 import type { ChosenAction, SheetBonuses } from "../../../../backend/modules/worth/outcomes.ts";
 import type { Usual } from "../../../../backend/modules/worth/timeline.ts";
+import type { ActionTemplate } from "../../../../backend/types/action.ts";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { GameData, SavedAction } from "../../store/gameDataStore";
 import type { PickedOption, PickedUsual, UsualPicks } from "../../store/worthStore";
@@ -18,7 +19,7 @@ interface UsualContext extends Pick<Game, "session" | "allItems"> {
     opponents: Combatant[];
 }
 
-type MaybeModule = CatalogAction | null;
+type MaybeModule = CatalogAction | ActionTemplate | null;
 
 const USUAL_STRIKES = 2;
 

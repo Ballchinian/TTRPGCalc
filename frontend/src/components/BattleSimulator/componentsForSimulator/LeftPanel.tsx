@@ -12,7 +12,7 @@ import RewindPanel from "./RewindPanel";
 import SelectionButtons from "./SelectionButtons";
 import SettingsModal from "./SettingsModal";
 
-const WORTH_PATH = "/battle-calculator/battle-simulator/worth-it";
+const WORTH_PATH = "/";
 
 function EndRoundButton() {
     const round = useBattleStore(state => state.round) ?? 1;

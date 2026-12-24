@@ -5,6 +5,7 @@ import type { Combatant, DamageAdjustment } from "../../../../backend/types/comb
 import type { Side } from "../../../../backend/types/condition.ts";
 import type { Save } from "../../../../backend/types/stats.ts";
 import type { BattleState } from "../../store/battle/battleState";
+import type { PickedOption } from "../../store/worthStore";
 import type { BattleSession } from "../../utils/battleSession";
 
 export interface Fighter {
@@ -109,6 +110,11 @@ const board: Pick<BattleState, "parties" | "round" | "initiative"> = {
 };
 
 export const exampleBoard = () => structuredClone(board);
+
+export const EXAMPLE_OPTIONS: PickedOption[] = [
+    { type: "spell", name: "Fear", castRank: 1, targetIds: [WARCALLER.id] },
+    { type: "spell", name: "Fireball", castRank: 3, targetIds: [WARCALLER.id, SKELETON.id] },
+];
 
 export const EXAMPLE_ARSENALS: BattleSession = {
     [sheetOf(LIRIAN)]: { selectedWeapons: [], selectedSpells: ["Fear", "Fireball", "Electric Arc"] },

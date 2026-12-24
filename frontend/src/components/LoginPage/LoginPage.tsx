@@ -27,7 +27,6 @@ const loginSchema = Yup.object().shape({
     password: Yup.string().required("Password is required"),
 });
 
-const APP_TAGLINE = "Build characters, simulate tabletop RPG encounters turn by turn, and see exactly where every point of damage comes from.";
 const titleStyle: CSSProperties = { fontSize: "28px", fontWeight: 700, color: "#fff" };
 const linkStyle: CSSProperties = { color: "#f0ad4e" };
 
@@ -58,7 +57,7 @@ function LoginPage({ onLogin }: { onLogin?: () => void }) {
             if (!data.success) { setErrors({ email: "Incorrect email or password" }); return; }
             setToken(data.accessToken ?? null);
             onLogin?.();
-            navigate("/home");
+            navigate("/");
         } catch (err) {
             console.error("Request failed:", err);
             setErrors({ email: "Server error, try again later" });
@@ -66,22 +65,19 @@ function LoginPage({ onLogin }: { onLogin?: () => void }) {
     };
 
     return (
-        <main className="d-flex align-items-center justify-content-center p-3" style={{ minHeight: "100vh" }}>
+        <div className="d-flex justify-content-center">
             <Card className="w-100" style={{ maxWidth: "380px" }}>
                 <Card.Body className="p-4">
-                    <h1 className="text-center mb-1" style={titleStyle}>TTRPG Calculator</h1>
-                    <p className="text-center small mb-4">{APP_TAGLINE}</p>
+                    <h1 className="text-center mb-1" style={titleStyle}>Sign in</h1>
+                    <p className="text-center small mb-4">Use your own characters, and play whole fights out turn by turn.</p>
                     <LoginForm onSubmit={signIn} remember={remember} setRemember={setRemember} />
                     <SocialLogin onLogin={onLogin} remember={remember} />
                     <div className="text-center small mt-3">
                         <Link to="/register" className="text-reset">New here? <span style={linkStyle}>Create an account</span></Link>
                     </div>
-                    <div className="text-center small mt-2">
-                        <Link to="/example-battle" className="text-reset">Or <span style={linkStyle}>read an example battle</span> first, no account needed</Link>
-                    </div>
                 </Card.Body>
             </Card>
-        </main>
+        </div>
     );
 }
 

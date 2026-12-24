@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { exampleBoard } from "./components/Example/exampleFight";
+import { useBattleStore } from "./store/battleStore";
+
+vi.mock("@react-oauth/google", () => ({ useGoogleLogin: () => () => {} }));
+
+async function visit(path) {
+    window.history.replaceState(null, "", path);
+    vi.resetModules();
+    const { default: App } = await import("./App");
+    render(<App />);
+}
+
+const signedOutServer = async () => new Response(null, { status: 401 });
+
+beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(signedOutServer));
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+describe("a first visit without an account", () => {
+    it("opens on an answer about Fear and Fireball", async () => {
+        await visit("/");
+        expect((await screen.findByRole("status")).textContent).toMatch(/^(Fear|Fireball) deals [\d.]+ more damage than (Fear|Fireball)\./);
+        expect(screen.getByLabelText("Who is acting?").selectedOptions[0].textContent).toBe("Lirian Vess");
+    });
+
+    it("answers before the server has said who is visiting", async () => {
+        vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+        await visit("/");
+        expect((await screen.findByRole("status")).textContent).toContain("Fireball");
+    });
+
+    it("offers a way to sign in", async () => {
+        await visit("/");
+        expect((await screen.findByRole("link", { name: "Sign in" })).getAttribute("href")).toBe("/sign-in");
+    });
+
+    it("asks for an account only on the pages that need one", async () => {
+        await visit("/character-selection");
+        expect(await screen.findByLabelText("Password")).toBeTruthy();
+        expect(window.location.pathname).toBe("/sign-in");
+    });
+});
+
+describe("a return visit", () => {
+    const savedFight = (parties) => {
+        useBattleStore.setState({ ...exampleBoard(), parties });
+        return localStorage.getItem("battleData_v2");
+    };
+
+    it("keeps the fight that was left", async () => {
+        const { heroes, foes: [ogre] } = exampleBoard().parties;
+        const saved = savedFight({ heroes, foes: [ogre] });
+        localStorage.setItem("battleData_v2", saved);
+        await visit("/");
+        await screen.findByRole("heading", { level: 1 });
+        const { state } = JSON.parse(localStorage.getItem("battleData_v2"));
+        expect(state.parties.foes.map(f => f.name)).toEqual([ogre.name]);
+    });
+
+    it("leaves a cleared board empty, and offers the example", async () => {
+        localStorage.setItem("battleData_v2", savedFight({ heroes: [], foes: [] }));
+        await visit("/");
+        expect(await screen.findByRole("button", { name: "Use the example fight" })).toBeTruthy();
+    });
+});
+
+describe.each(["/battle-calculator/battle-simulator/worth-it"])("the old address %s", (path) => {
+    it("leads to the comparison", async () => {
+        await visit(path);
+        await screen.findByRole("heading", { level: 1 });
+        expect(window.location.pathname).toBe("/");
+    });
+});

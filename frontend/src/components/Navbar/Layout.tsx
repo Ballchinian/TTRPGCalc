@@ -10,13 +10,19 @@ async function loadGameData() {
     useBattleStore.getState().syncPartyStats(useGameDataStore.getState().characterList);
 }
 
-function Layout({ children, onLogout }: { children: ReactNode; onLogout?: () => void }) {
+interface LayoutProps {
+    authed: boolean | null;
+    onLogout: () => void;
+    children: ReactNode;
+}
+
+function Layout({ authed, onLogout, children }: LayoutProps) {
     const fetchError = useGameDataStore(state => state.fetchError);
-    useEffect(() => { loadGameData(); }, []);
+    useEffect(() => { if (authed) loadGameData(); }, [authed]);
 
     return (
         <>
-            <Navbar onLogout={onLogout} />
+            <Navbar authed={authed} onLogout={onLogout} />
             {fetchError && <div role="alert" className="alert alert-danger m-2">{fetchError}</div>}
             <main style={{ padding: "20px" }}>{children}</main>
         </>

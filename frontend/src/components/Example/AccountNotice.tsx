@@ -20,7 +20,7 @@ const AccountNotice = () => (
         </div>
         <div className="d-flex flex-wrap gap-2 mt-3">
             <LinkButton to="/register" variant="success">Create a free account</LinkButton>
-            <LinkButton to="/" variant="outline-light">Sign in</LinkButton>
+            <LinkButton to="/sign-in" variant="outline-light">Sign in</LinkButton>
         </div>
     </TitledCard>
 );

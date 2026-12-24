@@ -3,30 +3,43 @@ import { Link, useNavigate } from "react-router-dom";
 import { logout } from "../../auth";
 import "./Navbar.css";
 
-const LINKS = {
+interface NavbarProps {
+    authed: boolean | null;
+    onLogout: () => void;
+}
+
+const COMPARE = { "/": "Compare" };
+const GUIDE = { "/guide": "Guide" };
+const SIGNED_IN_LINKS = {
+    ...COMPARE,
     "/home": "Home",
     "/action-builder": "Weapon/Spell Builder",
     "/battle-calculator": "Calculator",
-    "/battle-calculator/battle-simulator/worth-it": "Is It Worth It?",
     "/character-selection": "Character Select",
-    "/guide": "How It Works",
+    ...GUIDE,
 };
+const SIGNED_OUT_LINKS = { ...COMPARE, ...GUIDE, "/sign-in": "Sign in", "/register": "Create account" };
 
-function Navbar({ onLogout }: { onLogout?: () => void }) {
+function linksFor(authed: boolean | null) {
+    if (authed === null) return { ...COMPARE, ...GUIDE };
+    return authed ? SIGNED_IN_LINKS : SIGNED_OUT_LINKS;
+}
+
+function Navbar({ authed, onLogout }: NavbarProps) {
     const navigate = useNavigate();
     const logOut = async () => {
         await logout();
-        onLogout?.();
+        onLogout();
         navigate("/");
     };
 
     return (
         <BsNavbar bg="dark" variant="dark" expand="md" className="site-navbar">
             <Container className="d-flex justify-content-between align-items-center">
-                <Link to="/home" className="site-name h4">TTRPG Calculator</Link>
+                <Link to="/" className="site-name h4">TTRPG Calculator</Link>
                 <Nav className="ms-auto">
-                    {Object.entries(LINKS).map(([path, label]) => <Nav.Link key={path} as={Link} to={path}>{label}</Nav.Link>)}
-                    <Nav.Link as="button" type="button" className="log-out" onClick={logOut}>Log Out</Nav.Link>
+                    {Object.entries(linksFor(authed)).map(([path, label]) => <Nav.Link key={path} as={Link} to={path}>{label}</Nav.Link>)}
+                    {authed && <Nav.Link as="button" type="button" className="log-out" onClick={logOut}>Log out</Nav.Link>}
                 </Nav>
             </Container>
         </BsNavbar>

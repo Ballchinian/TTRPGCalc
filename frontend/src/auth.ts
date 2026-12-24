@@ -45,7 +45,7 @@ export async function apiFetch(url: string, options: RequestInit = {}): Promise<
     const token = await refreshAccessToken();
     const retried = token ? await request(token) : res;
     if (retried.status !== 401) return retried;
-    window.location.href = "/";
+    window.location.href = "/sign-in";
 }
 
 export async function logout() {
