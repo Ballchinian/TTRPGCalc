@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { effectModules, offGuardEffects } from "../../../modules/effects/effectModules/effectModules.ts";
 import STAT_EXPANSIONS from "../../../modules/effects/statExpansions.ts";
+import applyStatChanges from "../../../modules/resolveActionHelper/statResolution.ts";
 import { conditionResolution } from "../../../modules/resolveActionHelper/actionResolution.ts";
 
 const PF2E_CONDITIONS = [
@@ -69,11 +70,10 @@ test("effectModules: cover is a circumstance bonus whose value is the bonus itse
     assert.equal(effectModules.cover.statModifier.fixedValue, undefined, "the value is the bonus, so nothing may override it");
 });
 
-test("effectModules: rage costs the barbarian a point of AC", () => {
-    //The stored value is the rage damage, so fixedValue is what holds the penalty at 1
-    assert.deepEqual(effectModules.rage.statModifier, {
-        bonusType: "status", affectedStats: ["ac"], operation: "subtract", fixedValue: 1,
-    });
+test("effectModules: rage leaves the barbarian's AC alone", () => {
+    //Player Core 2 lists extra melee damage, temporary HP and a limit on concentrate actions, and no penalty
+    const raging = { stats: { attributes: { ac: 18 } }, effects: [{ slug: "rage", value: 2 }] };
+    assert.equal(applyStatChanges({}, raging).stats.attributes.ac, 18);
 });
 
 test("offGuardEffects: lists the conditions that carry off-guard with them", () => {

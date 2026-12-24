@@ -13,7 +13,7 @@ const RANK_BONUSES = PROFICIENCY_RANKS.filter(rank => rank.bonus > 0)
 
 const CLASS_NOTES: Partial<Record<string, string>> = {
     swashbuckler: "Tumble Through and your style's actions give panache when they succeed. It adds Precise Strike damage to agile and finesse melee Strikes, or can be spent on a Finisher.",
-    barbarian: "Rage: temporary HP and extra melee damage, for 1 less AC.",
+    barbarian: "Rage: temporary HP and extra melee damage.",
     rogue: "Sneak Attack: extra dice against off-guard targets with agile, finesse or ranged weapons.",
     thaumaturge: "Exploit Vulnerability: extra damage to the creature you mark.",
     ranger: "Hunt Prey: extra dice on your first hit each turn against the creature you mark.",
