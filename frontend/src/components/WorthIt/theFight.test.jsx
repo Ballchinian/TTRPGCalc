@@ -55,6 +55,44 @@ describe("changing who is in the fight", () => {
     });
 });
 
+describe("choosing what a fighter carries", () => {
+    const picks = () => [...screen.getByLabelText("This action").options].map(option => option.textContent);
+    const openLoadout = (name) => click(`Weapons and spells for ${name}`);
+
+    it("offers a new spell in the comparison at once", async () => {
+        open(false);
+        expect(picks()).not.toContain("Lightning Bolt");
+        await openLoadout("Lirian Vess");
+        await click("Add spells");
+        await click(/^Lightning Bolt/);
+        await click("Done");
+        await click("Done");
+        expect(picks()).toContain("Lightning Bolt");
+    });
+
+    it("drops a compared spell once it is taken away", async () => {
+        open(false);
+        await openLoadout("Lirian Vess");
+        await click("Remove Fear");
+        await click("Done");
+        expect(picks()).not.toContain("Fear");
+        expect(screen.getByRole("status").textContent).toBe("Choose two actions and who they hit.");
+    });
+
+    it("counts a standing bonus in the answer", async () => {
+        open(false);
+        const before = screen.getByRole("status").textContent;
+        await openLoadout("Lirian Vess");
+        await user.click(screen.getByText("Standing bonuses"));
+        await user.selectOptions(screen.getByLabelText("Bonus to"), "Spell and class DC");
+        const status = screen.getByLabelText("Status");
+        await user.clear(status);
+        await user.type(status, "4");
+        await click("Done");
+        expect(screen.getByRole("status").textContent).not.toBe(before);
+    });
+});
+
 describe("having nobody to add", () => {
     it("points someone without an account to signing in", () => {
         open(false);

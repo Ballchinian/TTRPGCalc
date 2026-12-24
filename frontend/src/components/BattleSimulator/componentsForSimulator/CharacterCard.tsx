@@ -3,6 +3,7 @@ import { Button, Card } from "react-bootstrap";
 import { OFF_GUARD } from "../../../data/effectNames";
 import blankPicture from "../../../images/characterImages/blank character.png";
 import { useBattleStore } from "../../../store/battleStore";
+import LoadoutButton from "../../Loadout/LoadoutButton";
 import PlainButton from "../../utility/PlainButton";
 import ActionPips from "./card/ActionPips";
 import AddEffectPanel from "./card/AddEffectPanel";
@@ -78,6 +79,7 @@ function CardContents({ character, edits, targeting, compact, detailed }: CardCo
             {stackEdit.form && <StackEditor stackEdit={stackEdit} form={stackEdit.form} counteract={counteract} />}
             {detailed && <OffGuardBox isOffGuard={(character.effects || []).some(e => e.slug === OFF_GUARD)} onToggle={edits.toggleOffGuard} />}
             {detailed && <AddEffectPanel character={character} />}
+            {detailed && <LoadoutButton owner={character} className="w-100 mt-2" />}
             {counteract.effect && (
                 <CounteractModal
                     actor={counteract.actor} target={character} effect={counteract.effect} diceMode={diceMode}

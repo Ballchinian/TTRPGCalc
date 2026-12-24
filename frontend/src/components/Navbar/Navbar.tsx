@@ -9,7 +9,7 @@ const GUIDE = { "/guide": "Guide" };
 const SIGNED_IN_LINKS = {
     ...COMPARE,
     "/action-builder": "Weapon/Spell Builder",
-    "/battle-calculator": "Calculator",
+    "/battle-calculator/battle-simulator": "Battle",
     "/character-selection": "Character Select",
     ...GUIDE,
 };

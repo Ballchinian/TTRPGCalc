@@ -4,7 +4,6 @@ import { getUserID, refreshAccessToken } from "./auth";
 import ActionBuilder from "./components/ActionBuilder/actionBuilder";
 import SpellBuilder from "./components/ActionBuilder/SpellBuilder/SpellBuilder";
 import WeaponBuilder from "./components/ActionBuilder/WeaponBuilder/WeaponBuilder";
-import BattleCalculator from "./components/BattleCalculator/BattleCalculator";
 import BattleManager from "./components/BattleSimulator/BattleManager";
 import CharacterDesign from "./components/CharacterDesign/CharacterDesign";
 import CharacterSelection from "./components/CharacterSelection/CharacterSelection";
@@ -33,10 +32,9 @@ const SIGNED_IN_PAGES = {
     "/action-builder/spell": SpellBuilder,
     "/character-selection": CharacterSelection,
     "/character-selection/character-design/:characterID": CharacterDesign,
-    "/battle-calculator": BattleCalculator,
     "/battle-calculator/battle-simulator": BattleManager,
 };
-const MOVED = ["/home", "/example-battle", "/battle-calculator/battle-simulator/worth-it"];
+const MOVED = ["/home", "/example-battle", "/battle-calculator", "/battle-calculator/battle-simulator/worth-it"];
 
 loadExampleOnFirstVisit();
 

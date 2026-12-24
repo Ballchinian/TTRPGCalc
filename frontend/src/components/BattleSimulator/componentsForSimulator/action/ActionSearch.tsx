@@ -1,9 +1,9 @@
-import { useMemo } from "react";
 import { Button } from "react-bootstrap";
 import { getFeatureActions } from "../../../../data/classFeatures";
 import { useHotkey } from "../../../../hooks/useHotkey";
 import { useBattleStore } from "../../../../store/battleStore";
 import { useGameDataStore } from "../../../../store/gameDataStore";
+import { useBattleSession } from "../../../../utils/battleSession";
 import SearchbarToggle from "../../../utility/searchbarToggle";
 import { actionLoadout } from "./actionLoadout";
 import type { Combatant } from "../../../../../../backend/types/combatant.ts";
@@ -23,7 +23,7 @@ function ActionSearch({ actor, onSelect }: ActionSearchProps) {
     const setChoosing = useBattleStore(state => state.setChoosingAction);
     const setSelectedAction = useBattleStore(state => state.setSelectedAction);
     const { globalActionNames, globalActions, featureActions, spellData } = useGameDataStore();
-    const loadout = useMemo(() => actionLoadout(actor?.sourceID), [actor?.sourceID]);
+    const loadout = actionLoadout(useBattleSession(), actor?.sourceID);
     useHotkey("a", () => setChoosing(true), !choosing);
 
     if (!choosing) {

@@ -31,8 +31,8 @@ function TurnFields({ heroes, hero }: { heroes: Combatant[]; hero: Combatant }) 
 }
 
 function Comparison({ heroes, foes }: Sides) {
-    const { options, setOption, setUsual } = useWorthStore();
-    const { game, hero, order, isRolled, usualById, comparison } = useComparison({ heroes, foes });
+    const { setOption, setUsual } = useWorthStore();
+    const { game, hero, actions, options, order, isRolled, usualById, comparison } = useComparison({ heroes, foes });
 
     return (
         <>
@@ -42,7 +42,7 @@ function Comparison({ heroes, foes }: Sides) {
                 {["This action", "Or this one"].map((label, i) => (
                     <div key={label} className="col-12 col-md-6">
                         <OptionPicker
-                            label={label} name={`worth-${i}`} option={options[i] ?? null} actions={actionsFor(hero, game)} game={game}
+                            label={label} name={`worth-${i}`} option={options[i] ?? null} actions={actions} game={game}
                             heroes={heroes} foes={foes} level={hero.level} onChange={option => setOption(i, option)}
                         />
                     </div>

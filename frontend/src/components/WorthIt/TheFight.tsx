@@ -2,6 +2,8 @@ import { useBattleStore } from "../../store/battleStore";
 import ResetBattleButton from "../BattleSimulator/componentsForSimulator/ResetBattleButton";
 import AddFighter, { WhereFightersComeFrom } from "../Fighters/AddFighter";
 import { SIDE_NAMES } from "../Fighters/sideNames";
+import LoadoutButton from "../Loadout/LoadoutButton";
+import { useArsenal } from "../Loadout/useArsenal";
 import SmallButton from "../utility/SmallButton";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { Side } from "../../../../backend/types/condition.ts";
@@ -11,15 +13,21 @@ interface FightersProps {
     fighters: Combatant[];
 }
 
-function Fighter({ fighter: { side, id, name, level, stats } }: { fighter: Combatant }) {
+function Fighter({ fighter }: { fighter: Combatant }) {
+    const { side, id, name, level, stats } = fighter;
     const remove = useBattleStore(state => state.deleteCharacterFromList);
+    const { arsenal: { selectedSpells, selectedWeapons } } = useArsenal(fighter.sourceID);
     return (
         <li className="d-flex flex-wrap align-items-center gap-2 py-2 border-top border-secondary">
             <div className="me-auto">
                 <div className="text-white">{name}</div>
                 <div className="small">Level {level}, AC {stats.attributes?.ac ?? 0}, {stats.currentHealth ?? 0} HP</div>
+                <div className="small">{[...selectedSpells, ...selectedWeapons].join(", ") || "No weapons or spells yet"}</div>
             </div>
-            <SmallButton aria-label={`Remove ${name}`} onClick={() => remove(side, id)}>Remove</SmallButton>
+            <div className="d-flex gap-2">
+                <LoadoutButton owner={fighter} />
+                <SmallButton aria-label={`Remove ${name}`} onClick={() => remove(side, id)}>Remove</SmallButton>
+            </div>
         </li>
     );
 }
