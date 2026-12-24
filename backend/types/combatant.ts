@@ -33,6 +33,7 @@ export interface Combatant extends Defences {
     offGuardSources: string[];
     mapAttacks: number;
     spentRiders: string[];
+    turnStartedRound?: number | null;
     turnEndedRound: number | null;
     critSpec: boolean;
     actionsRemaining: boolean[];

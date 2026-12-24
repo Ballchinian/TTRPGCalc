@@ -15,7 +15,7 @@ export const NEEDS_ACTOR = "Select an active actor before using this duration ty
 export const lacksActor = (type: DurationType, actor: Actor) => ACTOR_DURATIONS.has(type) && !actor;
 
 export function buildDuration({ durationType: type, remaining }: DurationChoice, actor: Actor, round: number): Duration {
-    if (type === "rounds") return { type, remaining };
+    if (type === "rounds") return { type, remaining, actorId: actor?.id };
     if (type === "currentTurn") return { type, actorId: actor?.id };
     if (type === "startOfTargetTurn") return { type, appliedRound: round };
     if (ON_APPLIERS_TURN.has(type)) return { type, actorId: actor?.id, actorName: actor?.name, appliedRound: round };

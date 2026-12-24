@@ -2,7 +2,7 @@ export const DURATION_DEFS = [
     { type: "manual", label: "Manual", desc: "Stays until you remove it manually." },
     { type: "flatCheck", label: "DC 15", desc: "Persistent: applies damage at the end of the affected creature's turn, then rolls a d20 flat check - removed on 15+." },
     { type: "currentTurn", label: "This Turn", desc: "Expires when the current actor's turn ends (a different actor takes a turn, or at end of round)." },
-    { type: "rounds", label: "Rounds", desc: "Expires after a set number of rounds." },
+    { type: "rounds", label: "Rounds", desc: "Lasts a set number of rounds, counted as the turn of whoever applied it begins." },
     { type: "endOfRound", label: "End of Round", desc: "Expires automatically at the end of the current round." },
     { type: "decrement", label: "Decrement", desc: "Reduces the condition level by 1 at the end of the affected creature's turn rather than removing it entirely." },
     { type: "endOfNextTurn", label: "End of Next Turn", desc: "Expires at the end of the caster's next turn. Tracks the actor who applied it." },
