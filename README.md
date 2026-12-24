@@ -2,20 +2,21 @@
 
 Playing Pathfinder, you often have to pick between hurting an enemy now and weakening it so that everyone else hits harder. This app tells you which one deals more damage on average. It can also play the whole fight out turn by turn and keep track of the rules for you.
 
-**[Try it at ttrpgcalc.netlify.app](https://ttrpgcalc.netlify.app/)**. The [example battle](https://ttrpgcalc.netlify.app/example-battle) and the [guide](https://ttrpgcalc.netlify.app/guide) need no account.
+**[Try it at ttrpgcalc.netlify.app](https://ttrpgcalc.netlify.app/)**. It opens on an example fight, and comparing actions needs no account.
 
-![The answer page. Fireball deals 3.0 more damage than Fear, 16.7 against 13.8, with a breakdown of where each total comes from and the chance of every result.](docs/is-it-worth-it.png)
+![The front page. Fireball deals 26.1 more damage than Fear, 34.1 against 8.0, with a breakdown of where each total comes from.](docs/is-it-worth-it.png)
 
 ## Features
 
-- **Is it worth it?** Compare two actions and see which deals more damage, and why.
-- **Battle simulator.** Run a fight between two sides, with damage, conditions and turn order worked out for you.
-- **Character builder.** Make a character, or import one from Pathbuilder 2e or Foundry.
-- **Weapon and spell builder.** Make the attacks and spells your characters use.
+- **Compare.** Pick two actions and see which deals more damage, and why.
+- **Battle.** Play a fight between two sides, with damage, conditions and turn order worked out for you.
+- **Characters.** Make a character, or import one from Pathbuilder 2e or Foundry.
+- **Weapons and spells.** Pick from a ready-made list, or make your own.
+- **[Guide](https://ttrpgcalc.netlify.app/guide).** A short page on what is counted and how conditions work.
 
 ## Findings
 
-**A spell that deals no damage can nearly match a Fireball.** In the fight pictured above, Fear does no damage of its own. It frightens the enemy, so the party's next attacks land more often and harder, and that adds 11.7 damage over three turns. Fireball still wins, by 3.0. The answer also says how many attacks Fear would have to help to catch up: 12, where here it helps 9.
+**A spell that deals no damage still has a damage number.** In the fight pictured above, Fear does no damage of its own. It frightens the enemy, so the party's next attacks land more often and harder, and that adds 8.0 damage over three turns. Fireball still wins, by 26.1 when it catches both enemies and by 11.4 when it catches one. The answer also says how many attacks Fear would have to help to catch up.
 
 **The bigger number is not always the better choice.** In one test, a spell aimed at one enemy averages 18.5 damage and a weaker one that hits two averages 11.1. When each enemy has only 10 hit points left, most of the big hit's advantage is wasted and the weaker spell comes out ahead. The app says when this changes the answer.
 

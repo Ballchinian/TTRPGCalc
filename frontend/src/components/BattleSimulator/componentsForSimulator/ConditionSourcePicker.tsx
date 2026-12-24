@@ -2,7 +2,7 @@ import { useBattleStore } from "../../../store/battleStore";
 import type { Combatant } from "../../../../../backend/types/combatant.ts";
 import type { Provenance } from "../../../../../backend/types/condition.ts";
 
-const PICKER_HINT = "\"Is it worth it?\" steps a condition counted in rounds down on this creature's turn.";
+const PICKER_HINT = "The comparison steps a condition counted in rounds down on this creature's turn.";
 
 export function provenanceFromChoice(actorId: string, everyone: Combatant[], round: number): Provenance {
     const actor = everyone.find(c => c.id === actorId);
