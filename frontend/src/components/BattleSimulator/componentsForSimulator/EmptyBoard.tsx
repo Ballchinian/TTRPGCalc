@@ -1,14 +1,12 @@
 import type { CSSProperties } from "react";
 import { Button } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { loadExampleBattle } from "../../Example/loadExampleBattle";
 
 const panelStyle: CSSProperties = { maxWidth: "620px", padding: "16px 20px", marginBottom: "10px" };
 const leadStyle: CSSProperties = { color: "var(--app-soft)", fontSize: "0.9rem", marginBottom: "10px" };
 const listStyle: CSSProperties = { color: "var(--app-muted)", fontSize: "0.85rem", paddingLeft: "20px", marginBottom: 0 };
 
 function EmptyBoard() {
-    const navigate = useNavigate();
-
     return (
         <div className="inset-panel" style={panelStyle}>
             <h5 className="text-white">Nothing on the board yet</h5>
@@ -22,9 +20,7 @@ function EmptyBoard() {
                 <li><strong>Is it worth it?</strong> compares two actions, such as Fear against Fireball, before you commit to one.</li>
                 <li>To play it out, choose an action, click a target's card, then <strong>Resolve Action</strong>. <strong>End Round</strong> ticks every duration.</li>
             </ol>
-            <Button variant="outline-info" size="sm" className="mt-3" onClick={() => navigate("/example-battle")}>
-                Or read a fight that has already been run
-            </Button>
+            <Button variant="success" size="sm" className="mt-3" onClick={loadExampleBattle}>Use the example fight</Button>
         </div>
     );
 }

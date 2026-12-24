@@ -8,7 +8,6 @@ import BattleCalculator from "./components/BattleCalculator/BattleCalculator";
 import BattleManager from "./components/BattleSimulator/BattleManager";
 import CharacterDesign from "./components/CharacterDesign/CharacterDesign";
 import CharacterSelection from "./components/CharacterSelection/CharacterSelection";
-import ExampleBattle from "./components/Example/ExampleBattle";
 import { loadExampleOnFirstVisit } from "./components/Example/loadExampleBattle";
 import Guide from "./components/Guide/Guide";
 import LoginPage from "./components/LoginPage/LoginPage";
@@ -36,7 +35,7 @@ const SIGNED_IN_PAGES = {
     "/battle-calculator": BattleCalculator,
     "/battle-calculator/battle-simulator": BattleManager,
 };
-const MOVED = ["/home", "/battle-calculator/battle-simulator/worth-it"];
+const MOVED = ["/home", "/example-battle", "/battle-calculator/battle-simulator/worth-it"];
 
 loadExampleOnFirstVisit();
 
@@ -61,7 +60,6 @@ function Pages({ authed, onLogin, onLogout }: PagesProps) {
             <Route path="/sign-in" element={signedOut(<LoginPage onLogin={onLogin} />)} />
             <Route path="/register" element={signedOut(<RegisterPage onLogin={onLogin} />)} />
             <Route path="/reset-password/:token" element={signedOut(<ResetPassword />)} />
-            <Route path="/example-battle" element={open(<ExampleBattle authed={!!authed} />)} />
             <Route path="/guide" element={open(<Guide />)} />
             {Object.entries(SIGNED_IN_PAGES).map(([path, Page]) => <Route key={path} path={path} element={signedIn(<Page />)} />)}
             {MOVED.map(path => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
