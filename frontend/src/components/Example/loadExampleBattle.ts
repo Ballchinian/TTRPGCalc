@@ -8,8 +8,14 @@ import { exampleBoard, EXAMPLE_ARSENALS, EXAMPLE_OPTIONS, LIRIAN } from "./examp
 
 export function loadExampleBattle() {
     const { resetBattle, settings: { compactCards } } = useBattleStore.getState();
+    const board = exampleBoard();
+    const activeActor = board.parties.heroes.find(h => h.id === LIRIAN.id) ?? null;
     resetBattle();
-    useBattleStore.setState({ ...exampleBoard(), settings: { ...initialState.settings, compactCards } });
+    useBattleStore.setState({
+        ...board,
+        settings: { ...initialState.settings, compactCards },
+        target: { ...initialState.target, activeActor },
+    });
     writeBattleSession({ ...readBattleSession(), ...EXAMPLE_ARSENALS });
     useWorthStore.setState({ heroId: LIRIAN.id, options: EXAMPLE_OPTIONS, usual: {}, foesOffGuard: false });
     useRewindStore.getState().clearRewind();
