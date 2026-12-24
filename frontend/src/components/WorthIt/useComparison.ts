@@ -3,6 +3,7 @@ import { makeCatalog } from "../../../../backend/modules/encounter/catalog.ts";
 import { pathfinder } from "../../../../backend/modules/worth/pathfinder/pathfinder.ts";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
+import { useHouseRulesStore } from "../../store/houseRulesStore";
 import { useWorthStore, type UsualPicks } from "../../store/worthStore";
 import { useBattleSession } from "../../utils/battleSession";
 import { compareWithFlips } from "./compareWithFlips";
@@ -33,6 +34,7 @@ export function useComparison({ heroes, foes }: Sides) {
     const round = useBattleStore(state => state.round) ?? 1;
     const activeActor = useBattleStore(state => state.target.activeActor);
     const { heroId, options: picked, usual: saved, foesOffGuard } = useWorthStore();
+    const houseRules = useHouseRulesStore(state => state.rules.pathfinder);
 
     const hero = heroes.find(h => h.id === heroId) ?? heroes.find(h => h.id === activeActor?.id) ?? heroes[0];
     const actions = useMemo(() => actionsFor(hero, game), [hero, game]);
@@ -49,9 +51,9 @@ export function useComparison({ heroes, foes }: Sides) {
     const combatants = useMemo(() => [...heroes, ...foes], [heroes, foes]);
     const ready = useMemo(() => options.map(o => readyOption(o, combatants, game)), [options, combatants, game]);
     const comparison = useMemo(() => compareWithFlips({
-        rules: pathfinder({ catalog: makeCatalog(game.allItems), bonuses: bonusesFrom(game.session, combatants), foesOffGuard }),
+        rules: pathfinder({ catalog: makeCatalog(game.allItems), bonuses: bonusesFrom(game.session, combatants), foesOffGuard, houseRules }),
         combatants, order, round, heroId: hero.id, usual: attacksFrom(usualById),
-    }, ready), [ready, combatants, order, round, hero.id, usualById, foesOffGuard, game]);
+    }, ready), [ready, combatants, order, round, hero.id, usualById, foesOffGuard, houseRules, game]);
 
     return { game, hero, actions, options, order, isRolled, usualById, comparison };
 }

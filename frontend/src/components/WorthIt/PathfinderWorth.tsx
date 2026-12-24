@@ -3,6 +3,7 @@ import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import { useWorthStore } from "../../store/worthStore";
 import { loadExampleBattle } from "../Example/loadExampleBattle";
+import HouseRules from "./HouseRules";
 import TheFight from "./TheFight";
 import { useComparison, type Party, type Sides } from "./useComparison";
 import UsualTurns from "./UsualTurns";
@@ -37,6 +38,7 @@ function Fight({ heroes, foes }: Sides) {
         >
             <TheFight />
             <UsualTurns heroes={heroes} foes={foes} usualById={usualById} actionsOf={c => actionsFor(c, game)} timesFor={() => TIMES} onChange={setUsual} />
+            <HouseRules />
         </WorthComparison>
     );
 }

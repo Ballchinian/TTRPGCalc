@@ -1,4 +1,5 @@
 import { useDndStore, type HeroKey } from "../../../store/dndStore";
+import HouseRules from "../HouseRules";
 import UsualTurns from "../UsualTurns";
 import WorthComparison from "../WorthComparison";
 import DndFight from "./DndFight";
@@ -30,6 +31,7 @@ function DndWorth() {
             >
                 <DndFight heroes={heroes} foes={foes} />
                 <UsualTurns heroes={heroes} foes={foes} usualById={usualById} actionsOf={usualActionsFor} timesFor={timesFor} onChange={setUsual} />
+                <HouseRules />
             </WorthComparison>
         </>
     );
