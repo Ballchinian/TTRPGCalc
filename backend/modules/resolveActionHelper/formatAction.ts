@@ -1,9 +1,10 @@
 import { actionModules } from "../actions/actionModules/actionModules.ts";
 import { buildTraitProfile, type TraitProfile } from "../actions/traitModules/traitModules.ts";
+import { PATHFINDER_RULES, type HouseRules } from "../../data/houseRules.ts";
 import { getStat } from "../../utility/statAccess.ts";
 import { withHeightening, heighteningSteps, resolveCastRank } from "../actions/heightening.ts";
-import { rollAdjustment } from "../actions/fortune.ts";
 import { PURPOSES, rollD20, slotOf } from "../encounter/rng.ts";
+import { attackAdjustment, attackRoll, withCriticalDamage } from "./attackRules.ts";
 import { withDamageTraits } from "./damageTraits.ts";
 import { rollEntry } from "./rollEntries.ts";
 import { isSpell } from "./spellResistance.ts";
@@ -19,6 +20,7 @@ interface Resolving {
     diceMode: DiceMode;
     castRank: number | null;
     rng: ResolveOptions["rng"];
+    houseRules: HouseRules;
 }
 
 interface Formatted {
@@ -56,29 +58,32 @@ const purposeOf = ({ category }: PreparedAction) => {
     return category === "spell" ? PURPOSES.SPELL_ATTACK : PURPOSES.SKILL;
 };
 
-function rolledEntries({ action, actor, targets, diceMode, castRank, rng }: Resolving): Formatted {
+function rolledEntries({ action, actor, targets, diceMode, castRank, rng, houseRules }: Resolving): Formatted {
     const { check } = action;
     if (!check) throw new TypeError(`${action.name} is rolled but names no check`);
 
     const isSave = targetRollsSave(check);
     const profile = buildTraitProfile(action.traits, action.group);
+    const rules = check.targetStat === "ac" ? houseRules : PATHFINDER_RULES;
+    const withTraits = withDamageTraits(action, profile, { str: getStat(actor.stats, "str") ?? 0, mapIndex: actor.mapAttacks ?? 0 });
     const rolled = {
-        action: withDamageTraits(action, profile, { str: getStat(actor.stats, "str") ?? 0, mapIndex: actor.mapAttacks ?? 0 }),
+        action: withCriticalDamage(withTraits, rules),
+        d20: attackRoll(rules),
         actor, diceMode, isSave, castRank, rng: rng ?? null,
         critThreshold: profile.critThreshold,
         incapacitation: profile.incapacitation,
-        rollAdjust: rollAdjustment(profile),
         purpose: purposeOf(action),
     };
     return {
-        entries: targetRolls(actor, targets, { action, check, isSave, profile }).map(roll => rollEntry(roll, rolled)),
+        entries: targetRolls(actor, targets, { action, check, isSave, profile })
+            .map(roll => rollEntry(roll, { ...rolled, rollAdjust: attackAdjustment(profile, rules, actor, roll.target) })),
         newMapAttacks: mapAttacksAfter(actor, action, profile),
     };
 }
 
 export const formatAction = (
     diceMode: DiceMode, actor: Combatant, targets: Combatant[], { actionData, castRank: chosenRank }: ResolvableAction,
-    { rng }: ResolveOptions = {},
+    { rng, houseRules = PATHFINDER_RULES }: ResolveOptions = {},
 ): Formatted => {
     const module: PreparedAction | undefined = typeof actionData === "string" ? actionModules[actionData] : actionData;
     if (!module) {
@@ -87,7 +92,7 @@ export const formatAction = (
     }
     const castRank = module.category === "spell" ? resolveCastRank(module, chosenRank, actor.level) : null;
     const action = castRank === null ? module : withHeightening(module, heighteningSteps(module, castRank));
-    const resolving = { action, actor, targets, diceMode, castRank, rng };
+    const resolving = { action, actor, targets, diceMode, castRank, rng, houseRules };
 
     switch (action.type) {
         case "automatic": return { entries: automaticEntries(resolving), newMapAttacks: null };

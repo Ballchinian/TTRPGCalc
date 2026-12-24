@@ -6,6 +6,7 @@ import { prepareAction } from "../../encounter/prepare.ts";
 import { actionCostOf, gatingFlatChecks, targetFlatChecks } from "../../encounter/legality.ts";
 import { outcomeEntries } from "../../../utility/mapOutcomes.ts";
 import { LOST, type ActionOutcome, type ChosenAction, type Degree, type OutcomeRequest, type RollKind } from "../outcomes.ts";
+import type { HouseRules } from "../../../data/houseRules.ts";
 import type { Catalog, CatalogAction } from "../../encounter/catalog.ts";
 import type { ActionEffect, ConditionEffect } from "../../../types/action.ts";
 import type { Combatant } from "../../../types/combatant.ts";
@@ -77,7 +78,9 @@ const stateKey = (c: Combatant) => [
     (c.effects ?? []).map(e => [e.slug, e.value, e.against ?? null, e.consumedByIncomingStrike ?? null]),
 ];
 
-export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonuses?: SheetBonuses }): FindOutcome {
+export function makeOutcomes(
+    { catalog, bonuses = {}, houseRules }: { catalog: Catalog; bonuses?: SheetBonuses; houseRules?: HouseRules },
+): FindOutcome {
     const known = new Map<string, PathfinderOutcome | null>();
 
     const resolve = ({ actor, targets, action }: OutcomeRequest<Combatant>): PathfinderOutcome | null => {
@@ -92,7 +95,7 @@ export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonu
         const defensive = Object.fromEntries(targets.map(t => [t.sourceID, bonuses[t.sourceID]?.defensive ?? {}]));
         const result = resolveActionHelper(
             actor, targets, payload, "choose", bonuses[actor.sourceID]?.offensive ?? {}, defensive,
-            { lite: true, actionName: action.name },
+            { lite: true, actionName: action.name, houseRules },
         );
         const prepared = typeof payload.actionData === "object" ? payload.actionData : null;
         const landingOf = chanceToLand(actor, targets, action, module);

@@ -2,6 +2,7 @@ import { rollAdjustment } from "../../actions/fortune.ts";
 import { chancesOf } from "../../../utility/likelihoodTable.ts";
 import successTable, { type D20Rules } from "../../../utility/successTable.ts";
 import type { Ability } from "../../../types/stats.ts";
+import type { HouseRules } from "../../../data/houseRules.ts";
 import type { DndCondition, DndCreature, DndEffect, Reach } from "./creature.ts";
 
 interface Attack {
@@ -14,9 +15,9 @@ interface State {
     has: (slug: DndCondition) => boolean;
 }
 
-const ATTACK_ROLL: D20Rules = { beatByTen: false, naturals: "decide" };
-const SAVING_THROW: D20Rules = { beatByTen: false, naturals: "ignore" };
+const SAVING_THROW: D20Rules = { beatByTen: false, naturalTwenty: "ignore", naturalOne: "ignore" };
 const NATURAL_TWENTY = 20;
+const FLANKING_BONUS = 2;
 const BLESS_DIE = [1, 2, 3, 4];
 
 function statesOf(effects: DndEffect[]): State[] {
@@ -32,14 +33,17 @@ const bonusesOf = (roller: State) => (roller.has("bless") ? BLESS_DIE : [0]);
 const averageOver = (bonuses: number[], measure: (bonus: number) => number) =>
     bonuses.reduce((total, bonus) => total + measure(bonus), 0) / bonuses.length;
 
-function advantageOn(attacker: State, target: State, reach: Reach) {
+function advantageOn(attacker: State, target: State, reach: Reach, isFlanking: boolean) {
     return rollAdjustment({
-        fortune: target.has("paralyzed") || target.has("blinded") || target.has("guiding bolt") || (target.has("prone") && reach === "melee"),
+        fortune: isFlanking || target.has("paralyzed") || target.has("blinded") || target.has("guiding bolt") || (target.has("prone") && reach === "melee"),
         misfortune: attacker.has("blinded") || attacker.has("prone") || (target.has("prone") && reach === "ranged"),
     });
 }
 
-export function attackChances(actor: DndCreature, target: DndCreature, { toHit, reach }: Attack) {
+export function attackChances(actor: DndCreature, target: DndCreature, { toHit, reach }: Attack, { flanking, beatByTen, naturalTwenty }: HouseRules) {
+    const flanks = reach === "melee" && actor.side === "hero" && target.side === "foe";
+    const modifier = toHit + (flanks && flanking === "armour" ? FLANKING_BONUS : 0);
+    const rules: D20Rules = { beatByTen, naturalTwenty, naturalOne: "miss" };
     const chances = { critical: 0, hit: 0, miss: 0, lost: 0 };
     for (const attacker of statesOf(actor.effects)) {
         for (const defender of statesOf(target.effects)) {
@@ -48,9 +52,9 @@ export function attackChances(actor: DndCreature, target: DndCreature, { toHit, 
                 chances.lost += chance;
                 continue;
             }
-            const adjust = advantageOn(attacker, defender, reach);
+            const adjust = advantageOn(attacker, defender, reach, flanks && flanking === "advantage");
             const roll = (bonus: number) =>
-                chancesOf(face => successTable(target.ac, toHit + bonus, face, actor.critOn ?? NATURAL_TWENTY, 0, ATTACK_ROLL), adjust);
+                chancesOf(face => successTable(target.ac, modifier + bonus, face, actor.critOn ?? NATURAL_TWENTY, 0, rules), adjust);
             const critical = averageOver(bonusesOf(attacker), bonus => roll(bonus).criticalSuccess);
             const hit = averageOver(bonusesOf(attacker), bonus => roll(bonus).success);
             const alwaysCritical = defender.has("paralyzed") && reach === "melee";

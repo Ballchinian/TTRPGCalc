@@ -79,9 +79,12 @@ function flattenBonuses(bonuses: Bonuses): Record<string, BonusTypes> {
 }
 
 //`opponentId` is the creature on the other side of the action, the only one a one-sided condition counts against
-export default function applyStatChanges(bonuses: Bonuses, character: Combatant, opponentId: string | null = null): Combatant {
+export default function applyStatChanges(
+    bonuses: Bonuses, character: Combatant, opponentId: string | null = null, ignoredSlug: string | null = null,
+): Combatant {
     const byStat = bonusesByHand(flattenBonuses(bonuses));
     for (const effect of character.effects ?? []) {
+        if (effect.slug === ignoredSlug) continue;
         if (effect.against && !(opponentId && effect.against.includes(opponentId))) continue;
         for (const modifier of modifiersOf(effect)) addConditionModifier(byStat, modifier, effect);
     }

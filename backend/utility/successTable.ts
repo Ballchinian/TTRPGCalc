@@ -7,10 +7,11 @@ export interface FaceBand {
 
 export interface D20Rules {
     beatByTen: boolean;
-    naturals: "step" | "decide" | "ignore";
+    naturalTwenty: "step" | "critical" | "ignore";
+    naturalOne: "step" | "miss" | "ignore";
 }
 
-const PATHFINDER_ROLL: D20Rules = { beatByTen: true, naturals: "step" };
+export const PATHFINDER_ROLL: D20Rules = { beatByTen: true, naturalTwenty: "step", naturalOne: "step" };
 
 const CRIT_MARGIN = 10;
 const NATURAL_TWENTY = 20;
@@ -22,20 +23,19 @@ function degreeFromTotal(total: number, targetDC: number, beatByTen: boolean): n
     return beatByTen && total <= targetDC - CRIT_MARGIN ? 0 : 1;
 }
 
+//PF2e: a lowered threshold only counts for a roll that met the DC, while a natural 20 always counts
 const isCritFace = (face: number, metDC: boolean, critThreshold: number) =>
     face >= critThreshold && (face === NATURAL_TWENTY || metDC);
 
-//PF2e: a lowered threshold only upgrades a roll that met the DC, while a natural 20 always upgrades
-function stepsFromFace(face: number, metDC: boolean, critThreshold: number): number {
-    if (face >= critThreshold) return isCritFace(face, metDC, critThreshold) ? 1 : 0;
-    return face === 1 ? -1 : 0;
-}
-
-function degreeOf(face: number, total: number, targetDC: number, critThreshold: number, { beatByTen, naturals }: D20Rules): number {
-    const metDC = total >= targetDC;
-    if (naturals === "decide" && face === 1) return FAILURE;
-    if (naturals === "decide" && isCritFace(face, metDC, critThreshold)) return BEST_DEGREE;
-    return degreeFromTotal(total, targetDC, beatByTen) + (naturals === "step" ? stepsFromFace(face, metDC, critThreshold) : 0);
+function degreeOf(face: number, total: number, targetDC: number, critThreshold: number, rules: D20Rules): number {
+    const { beatByTen, naturalTwenty, naturalOne } = rules;
+    const degree = degreeFromTotal(total, targetDC, beatByTen);
+    if (face >= critThreshold) {
+        if (naturalTwenty === "ignore" || !isCritFace(face, total >= targetDC, critThreshold)) return degree;
+        return naturalTwenty === "critical" ? BEST_DEGREE : degree + 1;
+    }
+    if (face !== 1 || naturalOne === "ignore") return degree;
+    return naturalOne === "miss" ? FAILURE : degree - 1;
 }
 
 export default function successTable(
@@ -53,10 +53,10 @@ export default function successTable(
 
 const D20_FACES = 20;
 
-export function outcomeFaces(targetDC: number, rollModifier: number, critThreshold = 20, outcomeShift = 0) {
+export function outcomeFaces(targetDC: number, rollModifier: number, critThreshold = 20, outcomeShift = 0, rules = PATHFINDER_ROLL) {
     const faces: Record<Outcome, FaceBand | null> = { criticalSuccess: null, success: null, failure: null, criticalFailure: null };
     for (let face = 1; face <= D20_FACES; face++) {
-        const key = successTable(targetDC, rollModifier, face, critThreshold, outcomeShift);
+        const key = successTable(targetDC, rollModifier, face, critThreshold, outcomeShift, rules);
         const band = faces[key];
         if (!band) faces[key] = { min: face, max: face };
         else band.max = face;

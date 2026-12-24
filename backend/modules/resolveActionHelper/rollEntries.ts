@@ -2,7 +2,7 @@ import { OUTCOME_KEYS, type Outcome } from "../../data/outcomeDefs.ts";
 import { avgOfDice, exactAvgOfDice } from "../../utility/diceUtils.ts";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
 import { mapOutcomes } from "../../utility/mapOutcomes.ts";
-import successTable, { outcomeFaces } from "../../utility/successTable.ts";
+import successTable, { outcomeFaces, type D20Rules } from "../../utility/successTable.ts";
 import { keptRoll, rollCount, type RollAdjust } from "../actions/fortune.ts";
 import { incapacitationShift } from "../actions/incapacitation.ts";
 import { PURPOSES, rollD20, slotOf, type Purpose, type RoundStreams } from "../encounter/rng.ts";
@@ -22,6 +22,7 @@ export interface RolledAction {
     critThreshold: number;
     incapacitation: boolean;
     rollAdjust: RollAdjust | null;
+    d20: D20Rules;
     castRank: number | null;
     purpose: Purpose;
     rng: RoundStreams | null;
@@ -32,11 +33,11 @@ const isAmount = (effect: ActionEffect): effect is AmountEffect => effect.type =
 const effectsOf = (action: PreparedAction, key: Outcome) => action.outcomes?.[key]?.effects ?? [];
 
 function luckRoll({ target, targetDC, rollModifier }: TargetRoll, outcomeShift: number, rolled: RolledAction): Partial<RollEntry> {
-    const { action, actor, isSave, critThreshold, rollAdjust, rng } = rolled;
+    const { action, actor, isSave, critThreshold, rollAdjust, rng, d20 } = rolled;
     const stream = isSave ? rng?.for(slotOf(target), PURPOSES.SAVE) : rng?.for(slotOf(actor), rolled.purpose);
     const diceRolls = Array.from({ length: rollCount(rollAdjust) }, () => rollD20(stream));
     const diceResult = action.attackRollOverride || keptRoll(rollAdjust, diceRolls);
-    const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift);
+    const outcomeKey = successTable(targetDC.value, rollModifier.value, diceResult, critThreshold, outcomeShift, d20);
     return {
         diceResult, outcomeKey,
         ...(rollAdjust && { diceRolls }),
@@ -76,18 +77,18 @@ function averages(chances: Chances, { action, isSave }: RolledAction): Partial<R
 
 export function rollEntry(roll: TargetRoll, rolled: RolledAction): RollEntry {
     const { target, targetDC, rollModifier } = roll;
-    const { action, actor, diceMode, isSave, critThreshold, incapacitation, rollAdjust, castRank } = rolled;
+    const { action, actor, diceMode, isSave, critThreshold, incapacitation, rollAdjust, castRank, d20 } = rolled;
     const targetGain = incapacitationShift({ incapacitation, castRank, actorLevel: actor.level, targetLevel: target.level });
     //Outcomes are named for whoever rolls, so a gain for the target of an attack is a loss for the roller
     const outcomeShift = isSave ? targetGain : -targetGain;
     const { totalAvgMultiplier, chanceOfOutcome } = likelihoodTable(
-        targetDC.value, rollModifier.value, multiplierTableFor(isSave), critThreshold, outcomeShift, rollAdjust,
+        targetDC.value, rollModifier.value, multiplierTableFor(isSave), critThreshold, outcomeShift, rollAdjust, d20,
     );
     return {
         id: target.id, name: target.name, actionType: "roll", activeActorName: actor.name, actionName: action.name ?? "?",
         targetDC, rollModifier, reverseOutcome: isSave, effects: [], chanceOfOutcome, totalAvgMultiplier,
         outcomeEffects: action.outcomes ?? {},
-        outcomeFaces: outcomeFaces(targetDC.value, rollModifier.value, critThreshold, outcomeShift),
+        outcomeFaces: outcomeFaces(targetDC.value, rollModifier.value, critThreshold, outcomeShift, d20),
         ...(castRank !== null && { castRank }),
         ...(isSpell(action) && { fromSpell: true }),
         ...(targetGain > 0 && { incapacitated: true }),

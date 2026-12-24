@@ -1,6 +1,6 @@
 import { OUTCOME_KEYS, type Outcome, type OutcomeTable } from "../data/outcomeDefs.ts";
 import { faceWeights, type RollAdjust } from "../modules/actions/fortune.ts";
-import successTable from "./successTable.ts";
+import successTable, { PATHFINDER_ROLL } from "./successTable.ts";
 
 export interface Likelihood {
     totalAvgMultiplier: number;
@@ -19,9 +19,9 @@ export function chancesOf(resultFor: (face: number) => Outcome, rollAdjust: Roll
 
 export default function likelihoodTable(
     targetDC: number, rollModifier: number, multiplierTable: OutcomeTable, critThreshold = 20, outcomeShift = 0,
-    rollAdjust: RollAdjust | null = null,
+    rollAdjust: RollAdjust | null = null, rules = PATHFINDER_ROLL,
 ): Likelihood {
-    const chanceOfOutcome = chancesOf(face => successTable(targetDC, rollModifier, face, critThreshold, outcomeShift), rollAdjust);
+    const chanceOfOutcome = chancesOf(face => successTable(targetDC, rollModifier, face, critThreshold, outcomeShift, rules), rollAdjust);
     const totalAvgMultiplier = OUTCOME_KEYS.reduce((sum, key) => sum + (multiplierTable[key] ?? 0) * chanceOfOutcome[key], 0);
     return { totalAvgMultiplier, chanceOfOutcome };
 }
