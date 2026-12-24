@@ -2,7 +2,7 @@ import { applyEffectsToChar, commitResolved, manageOffGuard, type ActionContext 
 import { actionsLeft } from "../encounter/legality.ts";
 import { spendActions } from "../encounter/turn.ts";
 import {
-    makeOutcomes, type ActionOutcome, type ChosenAction, type Degree, type FindOutcome, type SheetBonuses,
+    makeOutcomes, rollKindOf, type ActionOutcome, type ChosenAction, type Degree, type FindOutcome, type SheetBonuses,
 } from "./outcomes.ts";
 import { beginTurn, consume, obviousInstances, play, type LedgerEntry, type Usual } from "./timeline.ts";
 import { compareOptions } from "./verdict.ts";
@@ -211,6 +211,7 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
         actionsAvailable: actionsLeft(hero),
         targets: targets.length,
         area: outcome.module.targetType === "aoe",
+        rolls: rollKindOf(outcome.module),
         direct, leftover, setUp,
         total: direct + leftover + setUp,
         prevented: average(b => b.prevented) + dealtTo(idleLedger, heroIds) - blankTaken,

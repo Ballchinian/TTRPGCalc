@@ -1,3 +1,4 @@
+import { targetRollsSave } from "../resolveActionHelper/formatAction.ts";
 import { resolveActionHelper } from "../resolveActionHelper/resolveActionHelper.ts";
 import { spendsFromEffects } from "../classFeatures/classFeatureResolution.ts";
 import { effectModules } from "../effects/effectModules/effectModules.ts";
@@ -20,6 +21,8 @@ export interface ChosenAction {
     name: string;
     castRank?: number | null;
 }
+
+export type RollKind = "save" | "attack" | "skill";
 
 export interface Degree {
     degree: Outcome | typeof LOST;
@@ -151,6 +154,12 @@ export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonu
         known.set(key, outcome);
         return outcome;
     };
+}
+
+export function rollKindOf({ check }: CatalogAction): RollKind | null {
+    if (!check) return null;
+    if (targetRollsSave(check)) return "save";
+    return check.targetStat === "ac" ? "attack" : "skill";
 }
 
 export const costOf = (module: CatalogAction, type: string) => actionCostOf(type === "weapon" ? { weapon: module } : { module });

@@ -7,7 +7,7 @@ import { PURPOSES, rollD20, slotOf } from "../encounter/rng.ts";
 import { withDamageTraits } from "./damageTraits.ts";
 import { rollEntry } from "./rollEntries.ts";
 import { targetRolls } from "./targetRolls.ts";
-import type { PreparedAction } from "../../types/action.ts";
+import type { Check, PreparedAction } from "../../types/action.ts";
 import type { Combatant } from "../../types/combatant.ts";
 import type { ActionEntry, AutomaticEntry, DiceMode, ResolvableAction, ResolveOptions } from "../../types/resolution.ts";
 
@@ -26,6 +26,8 @@ interface Formatted {
 }
 
 const SAVE_STATS = new Set<string>(["fortitude", "reflex", "will", "perception"]);
+
+export const targetRollsSave = ({ reverseOutcome, targetStat }: Check) => reverseOutcome ?? SAVE_STATS.has(targetStat);
 
 //PF2e: the multiple attack penalty stops growing at the third attack
 const MAX_MAP_ATTACKS = 2;
@@ -56,7 +58,7 @@ function rolledEntries({ action, actor, targets, diceMode, castRank, rng }: Reso
     const { check } = action;
     if (!check) throw new TypeError(`${action.name} is rolled but names no check`);
 
-    const isSave = check.reverseOutcome ?? SAVE_STATS.has(check.targetStat);
+    const isSave = targetRollsSave(check);
     const profile = buildTraitProfile(action.traits, action.group);
     const rolled = {
         action: withDamageTraits(action, profile, { str: getStat(actor.stats, "str") ?? 0, mapIndex: actor.mapAttacks ?? 0 }),

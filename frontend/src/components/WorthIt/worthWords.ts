@@ -1,3 +1,4 @@
+import type { Degree, RollKind } from "../../../../backend/modules/worth/outcomes.ts";
 import type { compareWorth } from "../../../../backend/modules/worth/worth.ts";
 import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { PickedOption, UsualPicks } from "../../store/worthStore";
@@ -17,20 +18,27 @@ export type OptionNames = Pair<string>;
 
 type Named = Pick<Combatant, "id" | "name">;
 
-const DEGREE_LABELS: Partial<Record<string, string>> = {
-    criticalSuccess: "Critical success",
-    success: "Success",
-    failure: "Failure",
-    criticalFailure: "Critical failure",
-    flatCheckFailed: "Lost to a flat check",
+const LOST_LABEL = "Lost to a flat check";
+const RESULT_LABELS: Record<RollKind, Record<Degree["degree"], string>> = {
+    save: {
+        criticalSuccess: "Target critically saves", success: "Target saves",
+        failure: "Target fails to save", criticalFailure: "Target critically fails to save", flatCheckFailed: LOST_LABEL,
+    },
+    attack: { criticalSuccess: "Critical hit", success: "Hit", failure: "Miss", criticalFailure: "Critical miss", flatCheckFailed: LOST_LABEL },
+    skill: {
+        criticalSuccess: "Critical success", success: "Success",
+        failure: "Failure", criticalFailure: "Critical failure", flatCheckFailed: LOST_LABEL,
+    },
 };
 
-export const degreeLabel = (degree: string) => DEGREE_LABELS[degree] ?? degree;
+export const resultLabel = (degree: Degree["degree"], rolls: RollKind | null) => RESULT_LABELS[rolls ?? "skill"][degree];
 
 export function amount(value: number) {
     const rounded = Math.round(value * 10) / 10;
     return (rounded === 0 ? 0 : rounded).toFixed(1);
 }
+
+export const isWorthShowing = (value: number) => Number(amount(value)) !== 0;
 
 export const percent = (chance: number) => `${Math.round(chance * 100)}%`;
 
@@ -79,17 +87,32 @@ export function healthLine(
     return `${who} Without the extra damage, ${names[winnerWithinHealth]} comes out ahead.`;
 }
 
-export function attackerLines(affected: Named[], heroes: Named[], usualById: UsualPicks, order: string[]) {
-    return affected.map(foe => {
-        const described = heroes.flatMap(({ id, name }) => {
-            const usual = usualById[id];
-            if (!usual || usual.times <= 0 || usual.targetId !== foe.id) return [];
-            const when = order.indexOf(id) < order.indexOf(foe.id) ? "before" : "after";
-            return [`${name} (${usual.times} a turn, ${when} it acts)`];
-        });
-        if (described.length === 0) return `Nobody usually attacks ${foe.name}, so weakening it adds no damage.`;
-        return `Attacking ${foe.name}: ${joinNames(described)}.`;
+function attackersOf(foe: Named, heroes: Named[], usualById: UsualPicks) {
+    return heroes.flatMap(({ id, name }) => {
+        const usual = usualById[id];
+        return usual && usual.times > 0 && usual.targetId === foe.id ? [{ id, name, times: usual.times }] : [];
     });
+}
+
+export function attackerLines(affected: Named[], heroes: Named[], usualById: UsualPicks, order: string[]) {
+    return affected.flatMap(foe => {
+        const described = attackersOf(foe, heroes, usualById).map(({ id, name, times }) => {
+            const when = order.indexOf(id) < order.indexOf(foe.id) ? "before" : "after";
+            return `${name} (${times} a turn, ${when} it acts)`;
+        });
+        return described.length > 0 ? [`Attacking ${foe.name}: ${joinNames(described)}.`] : [];
+    });
+}
+
+export const unattackedLines = (affected: Named[], heroes: Named[], usualById: UsualPicks) => affected
+    .filter(foe => attackersOf(foe, heroes, usualById).length === 0)
+    .map(foe => `Nobody usually attacks ${foe.name}, so weakening it adds no damage.`);
+
+export function avoidedLine(prevented: number) {
+    if (!isWorthShowing(prevented)) return null;
+    return prevented > 0
+        ? `It also spares your party ${amount(prevented)} damage, which is not added above.`
+        : `It also costs your party ${amount(-prevented)} damage, which is not taken off above.`;
 }
 
 export function costWarning({ cost, actionsAvailable, name }: Pick<Judgement, "cost" | "actionsAvailable" | "name">) {

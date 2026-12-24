@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { amount, attackerLines, catchUpLine, costWarning, headline, healthLine, optionNames } from "./worthWords";
+import {
+    amount, attackerLines, avoidedLine, catchUpLine, costWarning, headline, healthLine, optionNames, resultLabel, unattackedLines,
+} from "./worthWords";
 
 const NAMES = ["Fear", "Fireball"];
 const comparison = (overrides = {}) => ({
@@ -59,8 +61,10 @@ describe("who makes use of a weakened enemy", () => {
         expect(attackerLines([ogre], [fighter], usual, ["f1", "h1"])[0]).toContain("after it acts");
     });
 
-    test("it warns when nobody does", () => {
-        expect(attackerLines([ogre], [fighter], { h1: null }, ["h1", "f1"])[0]).toContain("Nobody usually attacks Ogre");
+    test("it warns only when nobody does", () => {
+        expect(unattackedLines([ogre], [fighter], { h1: null })[0]).toContain("Nobody usually attacks Ogre");
+        expect(attackerLines([ogre], [fighter], { h1: null }, ["h1", "f1"])).toEqual([]);
+        expect(unattackedLines([ogre], [fighter], { h1: { times: 2, targetId: "f1" } })).toEqual([]);
     });
 });
 
@@ -68,6 +72,37 @@ test("two ranks of one spell are told apart by rank, two targets by letter", () 
     const options = [{ name: "Fear" }, { name: "Fear" }];
     expect(optionNames(options, [{ castRank: 1 }, { castRank: 3 }])).toEqual(["Fear (rank 1)", "Fear (rank 3)"]);
     expect(optionNames(options, [{ castRank: 1 }, { castRank: 1 }])).toEqual(["Fear (A)", "Fear (B)"]);
+});
+
+describe("each result says who did well", () => {
+    test("a saving throw belongs to the target", () => {
+        expect(resultLabel("criticalSuccess", "save")).toBe("Target critically saves");
+        expect(resultLabel("failure", "save")).toBe("Target fails to save");
+    });
+
+    test("an attack hits or misses", () => {
+        expect(resultLabel("criticalSuccess", "attack")).toBe("Critical hit");
+        expect(resultLabel("criticalFailure", "attack")).toBe("Critical miss");
+    });
+
+    test("a skill check succeeds or fails", () => {
+        expect(resultLabel("success", "skill")).toBe("Success");
+    });
+
+    test("a flat check is lost whatever is rolled", () => {
+        expect(resultLabel("flatCheckFailed", "attack")).toBe("Lost to a flat check");
+    });
+});
+
+describe("damage the party avoids", () => {
+    test("saved or cost, and never counted in the total", () => {
+        expect(avoidedLine(3.14)).toBe("It also spares your party 3.1 damage, which is not added above.");
+        expect(avoidedLine(-2)).toBe("It also costs your party 2.0 damage, which is not taken off above.");
+    });
+
+    test("nothing is said about next to nothing", () => {
+        expect(avoidedLine(0.01)).toBeNull();
+    });
 });
 
 test("an action the hero cannot afford this turn is pointed out", () => {
