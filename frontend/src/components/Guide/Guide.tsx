@@ -1,12 +1,13 @@
 import { Card } from "react-bootstrap";
 import CharacterSection from "./CharacterSection";
-import { BattleSection, ConditionsSection, WorthSection } from "./GuideSections";
+import { BattleSection, ConditionsSection, DndSection, WorthSection } from "./GuideSections";
 
 const SECTIONS = {
     worth: "Which action is worth it?",
     battle: "Playing a battle out",
     conditions: "Damage and conditions",
     character: "Your character",
+    dnd: "D&D rules",
 };
 
 const Guide = () => (
@@ -21,6 +22,7 @@ const Guide = () => (
         <BattleSection />
         <ConditionsSection />
         <CharacterSection />
+        <DndSection />
     </div>
 );
 

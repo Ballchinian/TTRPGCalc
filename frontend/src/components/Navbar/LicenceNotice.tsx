@@ -9,7 +9,8 @@ const LicenceNotice = () => (
                 <p>
                     This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available
                     online at various locations including <a className="text-decoration-underline" href="https://azoralaw.com/orclicense">azoralaw.com/orclicense</a> and
-                    others. All warranties are disclaimed as set forth therein. The ORC License does not cover the site's source code.
+                    others. All warranties are disclaimed as set forth therein. The ORC License does not cover the site's source code
+                    or its D&D rules, which the guide credits.
                 </p>
                 <p>This product is based on the following Licensed Material:</p>
                 <ul>
