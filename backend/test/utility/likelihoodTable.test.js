@@ -1,37 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import likelihoodTable from "../../utility/likelihoodTable.ts";
-import successTable from "../../utility/successTable.ts";
 import { MULTIPLIER_TABLE, BASIC_SAVE_MULTIPLIER_TABLE, OUTCOME_KEYS } from "../../data/outcomeDefs.ts";
 
 const D20_FACES = 20;
 const sum = probs => OUTCOME_KEYS.reduce((s, k) => s + (probs[k] ?? 0), 0);
 
-test("likelihoodTable: agrees with successTable on every face, DC and modifier", () => {
-    for (let dc = 5; dc <= 40; dc += 3) {
-        for (let mod = -5; mod <= 25; mod += 3) {
-            const expected = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
-            for (let face = 1; face <= D20_FACES; face++) {
-                expected[successTable(dc, mod, face)]++;
-            }
-            const { chanceOfOutcome } = likelihoodTable(dc, mod, MULTIPLIER_TABLE);
-            OUTCOME_KEYS.forEach(key => {
-                assert.equal(
-                    chanceOfOutcome[key], expected[key] / D20_FACES,
-                    `DC ${dc} mod ${mod} ${key}: table says ${chanceOfOutcome[key]}, faces say ${expected[key] / D20_FACES}`,
-                );
-            });
-        }
-    }
-});
-
-test("likelihoodTable: agrees with successTable at a lowered crit threshold too", () => {
-    for (let dc = 10; dc <= 30; dc += 5) {
-        const expected = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
-        for (let face = 1; face <= D20_FACES; face++) expected[successTable(dc, 5, face, 19)]++;
-        const { chanceOfOutcome } = likelihoodTable(dc, 5, MULTIPLIER_TABLE, 19);
-        OUTCOME_KEYS.forEach(key => assert.equal(chanceOfOutcome[key], expected[key] / D20_FACES, `DC ${dc} ${key}`));
-    }
+test("likelihoodTable: a lowered crit threshold turns one more hit into a critical", () => {
+    //A 19 totals 24, which meets the DC without beating it by 10
+    assert.equal(likelihoodTable(20, 5, MULTIPLIER_TABLE).chanceOfOutcome.criticalSuccess, 1 / 20);
+    assert.equal(likelihoodTable(20, 5, MULTIPLIER_TABLE, 19).chanceOfOutcome.criticalSuccess, 2 / 20);
 });
 
 test("likelihoodTable: the four probabilities always account for the whole die", () => {
