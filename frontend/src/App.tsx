@@ -16,6 +16,7 @@ import RegisterPage from "./components/RegisterPage/RegisterPage";
 import ResetPassword from "./components/ResetPassword/ResetPassword";
 import ErrorBoundary from "./components/utility/ErrorBoundary";
 import WorthItPage from "./components/WorthIt/WorthItPage";
+import { SignedInContext } from "./signedIn";
 import { useBattleStore } from "./store/battleStore";
 import { useGameDataStore } from "./store/gameDataStore";
 import { useRewindStore } from "./store/rewindStore";
@@ -46,8 +47,7 @@ const NotFound = () => (
 );
 
 function Pages({ authed, onLogin, onLogout }: PagesProps) {
-    const open = (page: ReactElement) => <Layout authed={authed} onLogout={onLogout}>{page}</Layout>;
-    //Null until the server has said whether the visitor is signed in
+    const open = (page: ReactElement) => <Layout onLogout={onLogout}>{page}</Layout>;
     const gated = (allowed: boolean, page: ReactElement, elsewhere: string) => {
         if (authed === null) return null;
         return authed === allowed ? open(page) : <Navigate to={elsewhere} replace />;
@@ -90,7 +90,9 @@ function App() {
 
     return (
         <BrowserRouter>
-            <ErrorBoundary><Pages authed={authed} onLogin={handleLogin} onLogout={handleLogout} /></ErrorBoundary>
+            <ErrorBoundary>
+                <SignedInContext value={authed}><Pages authed={authed} onLogin={handleLogin} onLogout={handleLogout} /></SignedInContext>
+            </ErrorBoundary>
         </BrowserRouter>
     );
 }

@@ -5,6 +5,7 @@ import { useWorthStore } from "../../store/worthStore";
 import { loadExampleBattle } from "../Example/loadExampleBattle";
 import SelectField from "../utility/SelectField";
 import OptionPicker from "./OptionPicker";
+import TheFight from "./TheFight";
 import { useComparison, type Party, type Sides } from "./useComparison";
 import UsualTurns from "./UsualTurns";
 import { Answer, Breakdown } from "./Verdict";
@@ -53,16 +54,20 @@ function Comparison({ heroes, foes }: Sides) {
                     order={order} isRolled={isRolled} heroName={hero.name}
                 />
             )}
+            <TheFight />
             <UsualTurns heroes={heroes} foes={foes} usualById={usualById} actionsOf={c => actionsFor(c, game)} onChange={setUsual} />
         </>
     );
 }
 
 const NoFight = () => (
-    <div className="inset-panel p-3">
-        <p>A comparison needs at least one hero and one enemy.</p>
-        <Button variant="success" onClick={loadExampleBattle}>Use the example fight</Button>
-    </div>
+    <>
+        <div className="inset-panel p-3 mb-3">
+            <p>A comparison needs at least one hero and one enemy.</p>
+            <Button variant="success" onClick={loadExampleBattle}>Use the example fight</Button>
+        </div>
+        <TheFight />
+    </>
 );
 
 function WorthItPage() {

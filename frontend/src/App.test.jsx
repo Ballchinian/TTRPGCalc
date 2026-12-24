@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { exampleBoard } from "./components/Example/exampleFight";
 import { useBattleStore } from "./store/battleStore";
 
@@ -39,7 +39,8 @@ describe("a first visit without an account", () => {
 
     it("offers a way to sign in", async () => {
         await visit("/");
-        expect((await screen.findByRole("link", { name: "Sign in" })).getAttribute("href")).toBe("/sign-in");
+        const menu = await screen.findByRole("navigation");
+        expect((await within(menu).findByRole("link", { name: "Sign in" })).getAttribute("href")).toBe("/sign-in");
     });
 
     it("asks for an account only on the pages that need one", async () => {

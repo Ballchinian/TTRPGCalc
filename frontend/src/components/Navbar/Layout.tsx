@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { useSignedIn } from "../../signedIn";
 import { useBattleStore } from "../../store/battleStore";
 import { useGameDataStore } from "../../store/gameDataStore";
 import Navbar from "./Navbar";
@@ -10,19 +11,14 @@ async function loadGameData() {
     useBattleStore.getState().syncPartyStats(useGameDataStore.getState().characterList);
 }
 
-interface LayoutProps {
-    authed: boolean | null;
-    onLogout: () => void;
-    children: ReactNode;
-}
-
-function Layout({ authed, onLogout, children }: LayoutProps) {
+function Layout({ onLogout, children }: { onLogout: () => void; children: ReactNode }) {
+    const signedIn = useSignedIn();
     const fetchError = useGameDataStore(state => state.fetchError);
-    useEffect(() => { if (authed) loadGameData(); }, [authed]);
+    useEffect(() => { if (signedIn) loadGameData(); }, [signedIn]);
 
     return (
         <>
-            <Navbar authed={authed} onLogout={onLogout} />
+            <Navbar onLogout={onLogout} />
             {fetchError && <div role="alert" className="alert alert-danger m-2">{fetchError}</div>}
             <main style={{ padding: "20px" }}>{children}</main>
         </>

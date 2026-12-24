@@ -1,7 +1,6 @@
 import { Button } from "react-bootstrap";
 import { useBattleStore } from "../../store/battleStore";
-import { useGameDataStore } from "../../store/gameDataStore";
-import CharacterGrid from "./componentsForSimulator/CharacterGrid";
+import { WhereFightersComeFrom } from "../Fighters/AddFighter";
 import CharacterSection from "./componentsForSimulator/CharacterSection";
 import EmptyBoard from "./componentsForSimulator/EmptyBoard";
 import ExpiringConditionsNotification from "./componentsForSimulator/ExpiringConditionsNotification";
@@ -27,10 +26,7 @@ function CardSizeToggle() {
 }
 
 function BattleSimulator() {
-    const addHero = useBattleStore(state => state.addHero);
-    const addFoe = useBattleStore(state => state.addFoe);
     const isEmpty = useBattleStore(state => (state.parties.heroes.length + state.parties.foes.length) === 0);
-    const characterList = useGameDataStore(state => state.characterList);
 
     return (
         <div className="sim-layout">
@@ -40,10 +36,9 @@ function BattleSimulator() {
             <LeftPanel />
             <div className="sim-board d-flex flex-column align-items-center">
                 {isEmpty ? <EmptyBoard /> : <CardSizeToggle />}
-                <CharacterSection label="Heroes" buttonLabel="Add Hero" color="success" characterList={characterList} onAdd={addHero} />
-                <CharacterGrid side="hero" />
-                <CharacterSection label="Foes" buttonLabel="Add Foe" color="danger" characterList={characterList} onAdd={addFoe} />
-                <CharacterGrid side="foe" />
+                <WhereFightersComeFrom />
+                <CharacterSection side="hero" />
+                <CharacterSection side="foe" />
             </div>
         </div>
     );

@@ -16,16 +16,15 @@ function ResetBattleButton() {
         useRewindStore.getState().clearRewind();
         close();
     };
-    const footer = <DialogButtons cancel="Keep this battle" onCancel={close} variant="danger" confirm="Reset battle" onConfirm={reset} />;
+    const footer = <DialogButtons cancel="Keep this fight" onCancel={close} variant="danger" confirm="Remove everyone" onConfirm={reset} />;
 
     return (
         <>
-            <Button variant="danger" className="mb-2" onClick={() => setConfirming(true)} disabled={!hasBattle}>
-                Reset Battle
+            <Button variant="outline-danger" size="sm" onClick={() => setConfirming(true)} disabled={!hasBattle}>
+                Clear the fight
             </Button>
-            <DarkModal show={confirming} onHide={close} title="Reset this battle?" footer={footer}>
-                This takes everyone off the board, and there is no way back to the battle afterwards. Your
-                characters are not deleted.
+            <DarkModal show={confirming} onHide={close} title="Clear this fight?" footer={footer}>
+                This removes everyone from the fight, and it cannot be undone. Your saved characters are not deleted.
             </DarkModal>
         </>
     );
