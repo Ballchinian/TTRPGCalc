@@ -1,7 +1,6 @@
 import type { Flip, Flips } from "../../../../backend/modules/worth/flips.ts";
 import type { Degree, RollKind } from "../../../../backend/modules/worth/outcomes.ts";
 import type { compareWorth } from "../../../../backend/modules/worth/worth.ts";
-import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { PickedOption, UsualPicks } from "../../store/worthStore";
 
 type Judged = ReturnType<typeof compareWorth>;
@@ -18,7 +17,10 @@ type Pair<Item> = [Item, Item];
 
 export type OptionNames = Pair<string>;
 
-type Named = Pick<Combatant, "id" | "name">;
+export interface Named {
+    id: string;
+    name: string;
+}
 
 const LOST_LABEL = "Lost to a flat check";
 const RESULT_LABELS: Record<RollKind, Record<Degree["degree"], string>> = {
@@ -49,10 +51,10 @@ export function joinNames(list: string[]) {
     return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
-export function optionNames([first, second]: Pair<Pick<Judgement, "name">>, [a, b]: Pair<Pick<PickedOption, "castRank">>): OptionNames {
+export function optionNames([first, second]: Pair<Pick<Judgement, "name">>, [a, b]: Pair<Pick<PickedOption, "castRank">>, spellLevel = "rank"): OptionNames {
     if (first.name !== second.name) return [first.name, second.name];
     if (a.castRank === b.castRank) return [`${first.name} (A)`, `${second.name} (B)`];
-    return [`${first.name} (rank ${a.castRank})`, `${second.name} (rank ${b.castRank})`];
+    return [`${first.name} (${spellLevel} ${a.castRank})`, `${second.name} (${spellLevel} ${b.castRank})`];
 }
 
 const otherThan = (winner: 0 | 1) => (winner === 0 ? 1 : 0);

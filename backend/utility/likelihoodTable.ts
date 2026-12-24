@@ -1,6 +1,6 @@
 import { OUTCOME_KEYS, type Outcome, type OutcomeTable } from "../data/outcomeDefs.ts";
 import { faceWeights, type RollAdjust } from "../modules/actions/fortune.ts";
-import successTable from "./successTable.ts";
+import successTable, { PATHFINDER_ROLL } from "./successTable.ts";
 
 export interface Likelihood {
     totalAvgMultiplier: number;
@@ -9,21 +9,19 @@ export interface Likelihood {
 
 const D20_FACES = 20;
 
+export function chancesOf(resultFor: (face: number) => Outcome, rollAdjust: RollAdjust | null): Record<Outcome, number> {
+    const chances = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
+    const { weights, total } = faceWeights(rollAdjust);
+    for (let face = 1; face <= D20_FACES; face++) chances[resultFor(face)] += weights[face] ?? 0;
+    for (const key of OUTCOME_KEYS) chances[key] /= total;
+    return chances;
+}
+
 export default function likelihoodTable(
     targetDC: number, rollModifier: number, multiplierTable: OutcomeTable, critThreshold = 20, outcomeShift = 0,
-    rollAdjust: RollAdjust | null = null,
+    rollAdjust: RollAdjust | null = null, rules = PATHFINDER_ROLL,
 ): Likelihood {
-    const chanceOfOutcome = { criticalSuccess: 0, success: 0, failure: 0, criticalFailure: 0 };
-    let totalAvgMultiplier = 0;
-    const { weights, total: weightTotal } = faceWeights(rollAdjust);
-
-    for (let roll = 1; roll <= D20_FACES; roll++) {
-        const outcome = successTable(targetDC, rollModifier, roll, critThreshold, outcomeShift);
-        const weight = weights[roll] ?? 0;
-        chanceOfOutcome[outcome] += weight;
-        totalAvgMultiplier += (multiplierTable[outcome] ?? 0) * weight;
-    }
-    totalAvgMultiplier /= weightTotal;
-    for (const key of OUTCOME_KEYS) chanceOfOutcome[key] /= weightTotal;
+    const chanceOfOutcome = chancesOf(face => successTable(targetDC, rollModifier, face, critThreshold, outcomeShift, rules), rollAdjust);
+    const totalAvgMultiplier = OUTCOME_KEYS.reduce((sum, key) => sum + (multiplierTable[key] ?? 0) * chanceOfOutcome[key], 0);
     return { totalAvgMultiplier, chanceOfOutcome };
 }

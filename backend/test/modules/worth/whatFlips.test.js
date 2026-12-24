@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { whatFlips } from "../../../modules/worth/flips.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
+import { pathfinderFight } from "./pathfinderFight.js";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
 //Against Reflex +6 and DC 19 a basic save deals 0.925 of its full amount on average
@@ -30,10 +31,10 @@ const fighterStrikes = (times) => ({ usual: { fighter: { type: "weapon", name: "
 const another = (number) => ({ ...ogre(), id: `ogre${number}`, name: `Ogre ${number}` });
 const withReflex = (char, reflex) => ({ ...char, stats: { ...char.stats, saves: { ...char.stats.saves, reflex } } });
 
-const flips = (first, second, { foes = [ogre()], usual = {} } = {}) => whatFlips({
+const flips = (first, second, { foes = [ogre()], usual = {} } = {}) => whatFlips(pathfinderFight({
     combatants: [mage(), fighter(), ...foes], order: ["mage", "fighter", ...foes.map(f => f.id)], heroId: "mage",
     catalog, usual, options: [first, second],
-});
+}));
 
 describe("how many enemies an area hits", () => {
     const three = { foes: [ogre(), another(2), another(3)] };

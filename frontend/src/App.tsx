@@ -13,6 +13,7 @@ import Layout from "./components/Navbar/Layout";
 import RegisterPage from "./components/RegisterPage/RegisterPage";
 import ResetPassword from "./components/ResetPassword/ResetPassword";
 import ErrorBoundary from "./components/utility/ErrorBoundary";
+import PathfinderOnly from "./components/WorthIt/PathfinderOnly";
 import WorthItPage from "./components/WorthIt/WorthItPage";
 import { SignedInContext } from "./signedIn";
 import { useBattleStore } from "./store/battleStore";
@@ -55,7 +56,7 @@ function Pages({ authed, onLogin, onLogout }: PagesProps) {
         return authed === allowed ? open(page) : <Navigate to={elsewhere} replace />;
     };
     const signedOut = (page: ReactElement) => gated(false, page, "/");
-    const signedIn = (page: ReactElement) => gated(true, page, "/sign-in");
+    const signedIn = (page: ReactElement) => gated(true, <><PathfinderOnly />{page}</>, "/sign-in");
     return (
         <Routes>
             <Route path="/" element={open(<WorthItPage />)} />

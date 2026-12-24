@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { compareWorth } from "../../../modules/worth/worth.ts";
 import { makeCatalog } from "../../../modules/encounter/catalog.ts";
+import { pathfinderFight } from "./pathfinderFight.js";
 import { mage, fighter, ogre, longsword, fear } from "../encounter/branches/fixtures.js";
 
 //The Strike averages in these sums are listed at the top of compareWorth.test.js
@@ -43,10 +44,10 @@ const strikes = (times, targetId = "ogre") => ({ type: "weapon", name: "Longswor
 
 const catalog = makeCatalog({ weapons: [longsword()], spells });
 
-const compare = (first, second, overrides = {}) => compareWorth({
+const compare = (first, second, overrides = {}) => compareWorth(pathfinderFight({
     combatants: [mage(), fighter(), ogre()], order: ["mage", "fighter", "ogre"], heroId: "mage", catalog,
     usual: { fighter: strikes(1) }, options: [first, second], ...overrides,
-});
+}));
 
 const withStats = (char, stats) => ({ ...char, stats: { ...char.stats, ...stats } });
 const under = (char, slug) => ({ ...char, effects: [{ slug, value: 1, duration: { type: "manual" } }] });
@@ -97,9 +98,9 @@ describe("nothing to work with", () => {
             usual: { fighter: strikes(1), ogre: strikes(2, "fighter") }, options: [cast("Fear"), cast("Ignite")],
         };
         const before = structuredClone({ ...input, spells });
-        const first = compareWorth({ ...input, catalog });
+        const first = compareWorth(pathfinderFight({ ...input, catalog }));
         assert.deepEqual({ ...input, spells }, before);
-        assert.deepEqual(compareWorth({ ...input, catalog }), first);
+        assert.deepEqual(compareWorth(pathfinderFight({ ...input, catalog })), first);
     });
 });
 

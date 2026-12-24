@@ -1,4 +1,3 @@
-import { pathfinder as rules } from "./pathfinder/pathfinder.ts";
 import { compareWorth, type Comparison } from "./worth.ts";
 import { LEVEL_WITHIN } from "./verdict.ts";
 import type { Usual, UsualAttack } from "./timeline.ts";
@@ -25,9 +24,9 @@ const NOTHING: Flips = { flip: null, holds: [] };
 const oneOf = (length: number) => Array.from({ length }, (_, i) => i + 1);
 
 //More attacks a turn are tried before fewer, each starting from the smallest change to a usual turn
-const ATTACK_CHANGES = [
-    ...oneOf(rules.mostAttacksPerTurn).slice(1).map(times => ({ times, changes: (now: number) => now < times })),
-    ...oneOf(rules.mostAttacksPerTurn).slice(0, -1).reverse().map(times => ({ times, changes: (now: number) => now > times })),
+const attackChanges = (most: number) => [
+    ...oneOf(most).slice(1).map(times => ({ times, changes: (now: number) => now < times })),
+    ...oneOf(most).slice(0, -1).reverse().map(times => ({ times, changes: (now: number) => now > times })),
 ];
 
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
@@ -51,12 +50,12 @@ function fewerEnemies({ fight, winner }: Answered, enemies: string[], allies: st
     return { flip: null, holds: alone.every(({ result }) => result.winner === winner) ? ["enemies"] : [] };
 }
 
-function moreEnemies({ winner, result }: Answered, has: number): Flips {
+function moreEnemies({ fight, winner, result }: Answered, has: number): Flips {
     const loser = result.options[other(winner)];
     const each = loser && has > 0 ? (loser.direct + loser.setUp) / has : 0;
     if (each <= 0) return NOTHING;
     const needed = has + Math.floor(((result.difference ?? 0) + LEVEL_WITHIN) / each) + 1;
-    return needed <= rules.mostEnemies ? { flip: { by: "enemies", has, needed }, holds: [] } : NOTHING;
+    return needed <= fight.rules.mostEnemies ? { flip: { by: "enemies", has, needed }, holds: [] } : NOTHING;
 }
 
 function byEnemies(answered: Answered): Flips {
@@ -74,12 +73,12 @@ function byEnemies(answered: Answered): Flips {
 }
 
 function byAttacks({ fight, winner, result }: Answered): Flips {
-    const heroes = new Set(fight.combatants.filter(c => c.side === "hero").map(c => c.id));
+    const most = new Map(fight.combatants.filter(c => c.side === "hero").map(c => [c.id, fight.rules.mostAttacksPerTurn(c)]));
     const attacking = Object.entries(fight.usual ?? {})
-        .flatMap(([id, usual]): [string, UsualAttack][] => (usual && usual.times > 0 && heroes.has(id) ? [[id, usual]] : []));
+        .flatMap(([id, usual]): [string, UsualAttack][] => (usual && usual.times > 0 && most.has(id) ? [[id, usual]] : []));
 
-    const replays = ATTACK_CHANGES.flatMap(({ times, changes }) => {
-        const changed = attacking.filter(([, attack]) => changes(attack.times));
+    const replays = attackChanges(Math.max(0, ...most.values())).flatMap(({ times, changes }) => {
+        const changed = attacking.filter(([id, attack]) => changes(attack.times) && times <= (most.get(id) ?? 0));
         if (changed.length === 0) return [];
         const usual: Usual = { ...fight.usual, ...Object.fromEntries(changed.map(([id, attack]) => [id, { ...attack, times }])) };
         return [{ who: changed.map(([id]) => id), times, replay: compareWorth({ ...fight, usual }) }];

@@ -1,3 +1,4 @@
+import type { HouseRules } from "../data/houseRules.ts";
 import type { Outcome } from "../data/outcomeDefs.ts";
 import type { RollAdjust } from "../modules/actions/fortune.ts";
 import type { RoundStreams } from "../modules/encounter/rng.ts";
@@ -24,6 +25,7 @@ export interface ResolveOptions {
     actionName?: string | null;
     rng?: RoundStreams | null;
     newId?: NewId | null;
+    houseRules?: HouseRules;
 }
 
 export interface RolledStat {

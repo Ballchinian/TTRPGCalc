@@ -1,10 +1,20 @@
 import { Form } from "react-bootstrap";
-import { rankLabel } from "../../data/spellRanks";
 import SelectField from "../utility/SelectField";
-import { catchesMany, moduleOf, newOption, ranksFor, type Game } from "./worthRequest";
 import type { ChosenAction } from "../../../../backend/modules/worth/outcomes.ts";
-import type { Combatant } from "../../../../backend/types/combatant.ts";
 import type { PickedOption } from "../../store/worthStore";
+import type { Named } from "./worthWords";
+
+interface Targeting {
+    legend: string;
+    most: number;
+    creatures: Named[];
+}
+
+export interface PickerDetails {
+    description?: string;
+    castLevels: { value: number; label: string }[];
+    targeting: Targeting | null;
+}
 
 interface ActionSelectProps {
     id: string;
@@ -14,11 +24,9 @@ interface ActionSelectProps {
     emptyLabel: string;
 }
 
-interface TargetPickerProps {
+interface TargetPickerProps extends Targeting {
     name: string;
     option: PickedOption;
-    many: boolean;
-    creatures: Combatant[];
     onChange: (targetIds: string[]) => void;
 }
 
@@ -27,11 +35,9 @@ interface OptionPickerProps {
     name: string;
     option: PickedOption | null;
     actions: ChosenAction[];
-    game: Game;
-    heroes: Combatant[];
-    foes: Combatant[];
-    level: number;
-    onChange: (option: PickedOption | null) => void;
+    details: PickerDetails | null;
+    onPick: (action: ChosenAction | null) => void;
+    onChange: (option: PickedOption) => void;
 }
 
 const GROUPS: [type: string, label: string][] = [["spell", "Spells"], ["weapon", "Weapons"], ["global_action", "Other actions"]];
@@ -54,7 +60,9 @@ export function ActionSelect({ id, actions, value, onChange, emptyLabel }: Actio
     );
 }
 
-function TargetPicker({ name, option, many, creatures, onChange }: TargetPickerProps) {
+function TargetPicker({ name, option, legend, most, creatures, onChange }: TargetPickerProps) {
+    const many = most > 1;
+    const full = many && option.targetIds.length >= most;
     const toggle = (id: string) => {
         if (!many) return onChange([id]);
         const chosen = option.targetIds.includes(id);
@@ -62,40 +70,32 @@ function TargetPicker({ name, option, many, creatures, onChange }: TargetPickerP
     };
     return (
         <fieldset className="mt-2">
-            <legend className="fs-6 mb-1">{many ? "Who it hits" : "Target"}</legend>
+            <legend className="fs-6 mb-1">{legend}</legend>
             {creatures.map(c => (
                 <Form.Check
                     key={c.id} id={`${name}-target-${c.id}`} name={`${name}-target`} inline
                     type={many ? "checkbox" : "radio"} label={c.name}
-                    checked={option.targetIds.includes(c.id)} onChange={() => toggle(c.id)}
+                    checked={option.targetIds.includes(c.id)} disabled={full && !option.targetIds.includes(c.id)} onChange={() => toggle(c.id)}
                 />
             ))}
         </fieldset>
     );
 }
 
-function OptionPicker({ label, name, option, actions, game, heroes, foes, level, onChange }: OptionPickerProps) {
-    const module = moduleOf(option, game);
-    const ranks = ranksFor(option, module);
+function OptionPicker({ label, name, option, actions, details, onPick, onChange }: OptionPickerProps) {
     return (
         <div className="border border-secondary rounded p-3 h-100">
             <Form.Label htmlFor={`${name}-action`} className="fw-semibold">{label}</Form.Label>
-            <ActionSelect
-                id={`${name}-action`} actions={actions} value={option} emptyLabel="Choose an action"
-                onChange={action => onChange(action && newOption(action, game, foes, level))}
-            />
-            {module?.description && <p className="small mt-2 mb-0">{module.description}</p>}
-            {option && ranks.length > 1 && (
+            <ActionSelect id={`${name}-action`} actions={actions} value={option} emptyLabel="Choose an action" onChange={onPick} />
+            {details?.description && <p className="small mt-2 mb-0">{details.description}</p>}
+            {option && details && details.castLevels.length > 1 && (
                 <SelectField
-                    arrow label="Cast at" className="mt-2" options={ranks.map(rank => ({ value: rank, label: `${rankLabel(rank)} rank` }))}
+                    arrow label="Cast at" className="mt-2" options={details.castLevels}
                     value={option.castRank ?? ""} onChange={e => onChange({ ...option, castRank: Number(e.target.value) })}
                 />
             )}
-            {option && module && module.targetType !== "self" && (
-                <TargetPicker
-                    name={name} option={option} many={catchesMany(option, module)} creatures={[...foes, ...heroes]}
-                    onChange={targetIds => onChange({ ...option, targetIds })}
-                />
+            {option && details?.targeting && (
+                <TargetPicker {...details.targeting} name={name} option={option} onChange={targetIds => onChange({ ...option, targetIds })} />
             )}
         </div>
     );

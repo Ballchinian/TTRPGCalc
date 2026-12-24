@@ -1,4 +1,6 @@
 import applyStatChanges, { type Bonuses } from "./statResolution.ts";
+import { PATHFINDER_RULES } from "../../data/houseRules.ts";
+import { ignoredPenalty } from "./attackRules.ts";
 import { applyEntry, type Board } from "./applyEntry.ts";
 import { formatAction } from "./formatAction.ts";
 import { logFormatter } from "./logFormatter.ts";
@@ -44,8 +46,9 @@ export const resolveActionHelper = (
 ) => {
     const soleOpponentId = targetCharacters.length === 1 ? targetCharacters[0]?.id : null;
     const actor = applyStatChanges(offensiveBonuses, activeActor, soleOpponentId);
+    const ignored = ignoredPenalty(options.houseRules ?? PATHFINDER_RULES);
     const targets = targetCharacters.map(target => applyStatChanges(
-        defensiveBonuses[target.sourceID] || {}, withUnseenOffGuard(target, activeActor, options.newId ?? null), activeActor.id,
+        defensiveBonuses[target.sourceID] || {}, withUnseenOffGuard(target, activeActor, options.newId ?? null), activeActor.id, ignored,
     ));
 
     const { entries, newMapAttacks } = formatAction(diceMode, actor, targets, action, options);

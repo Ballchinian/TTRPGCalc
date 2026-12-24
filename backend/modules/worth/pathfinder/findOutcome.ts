@@ -5,13 +5,23 @@ import { effectModules } from "../../effects/effectModules/effectModules.ts";
 import { prepareAction } from "../../encounter/prepare.ts";
 import { actionCostOf, gatingFlatChecks, targetFlatChecks } from "../../encounter/legality.ts";
 import { outcomeEntries } from "../../../utility/mapOutcomes.ts";
-import {
-    LOST, type ActionOutcome, type ChosenAction, type Degree, type FindOutcome, type OutcomeRequest, type RollKind, type SheetBonuses,
-} from "../outcomes.ts";
+import { LOST, type ActionOutcome, type ChosenAction, type Degree, type OutcomeRequest, type RollKind } from "../outcomes.ts";
+import type { HouseRules } from "../../../data/houseRules.ts";
 import type { Catalog, CatalogAction } from "../../encounter/catalog.ts";
 import type { ActionEffect, ConditionEffect } from "../../../types/action.ts";
 import type { Combatant } from "../../../types/combatant.ts";
 import type { PendingOutcome } from "../../../types/resolution.ts";
+import type { Bonuses } from "../../resolveActionHelper/statResolution.ts";
+
+export type SheetBonuses = Record<string, { offensive?: Bonuses; defensive?: Bonuses }>;
+
+export interface PathfinderOutcome extends ActionOutcome<Combatant, ConditionEffect> {
+    mapAttacks: number;
+    consumesOnActor: string[];
+    consumesOnTargets: { targetId: string; slug: string }[];
+}
+
+type FindOutcome = (request: OutcomeRequest<Combatant>) => PathfinderOutcome | null;
 
 const D20_FACES = 20;
 
@@ -35,7 +45,7 @@ const conditionOf = (effect: ConditionEffect): ConditionEffect => ({
     }),
 });
 
-function degreesOf({ resolvedOutcomes, chances }: PendingOutcome, landing: number): Degree[] {
+function degreesOf({ resolvedOutcomes, chances }: PendingOutcome, landing: number): Degree<ConditionEffect>[] {
     const degrees = outcomeEntries<ActionEffect[]>(resolvedOutcomes).map(([degree, effects]) => ({
         degree,
         chance: (chances?.[degree] ?? 0) * landing,
@@ -50,7 +60,7 @@ function degreesOf({ resolvedOutcomes, chances }: PendingOutcome, landing: numbe
 
 function automaticOutcome(
     result: ReturnType<typeof resolveActionHelper>, targets: Combatant[], landingOf: (targetId: string) => number,
-): Pick<ActionOutcome, "applied" | "perTarget"> {
+): Pick<PathfinderOutcome, "applied" | "perTarget"> {
     return {
         applied: { actor: result.updatedActiveActor, targets: result.updatedTargetCharacters },
         perTarget: targets.map(({ id }) => ({
@@ -68,10 +78,12 @@ const stateKey = (c: Combatant) => [
     (c.effects ?? []).map(e => [e.slug, e.value, e.against ?? null, e.consumedByIncomingStrike ?? null]),
 ];
 
-export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonuses?: SheetBonuses }): FindOutcome {
-    const known = new Map<string, ActionOutcome | null>();
+export function makeOutcomes(
+    { catalog, bonuses = {}, houseRules }: { catalog: Catalog; bonuses?: SheetBonuses; houseRules?: HouseRules },
+): FindOutcome {
+    const known = new Map<string, PathfinderOutcome | null>();
 
-    const resolve = ({ actor, targets, action }: OutcomeRequest): ActionOutcome | null => {
+    const resolve = ({ actor, targets, action }: OutcomeRequest<Combatant>): PathfinderOutcome | null => {
         const module = catalog.lookup(action.name, action.type);
         const answers = {
             castRank: action.castRank,
@@ -83,7 +95,7 @@ export function makeOutcomes({ catalog, bonuses = {} }: { catalog: Catalog; bonu
         const defensive = Object.fromEntries(targets.map(t => [t.sourceID, bonuses[t.sourceID]?.defensive ?? {}]));
         const result = resolveActionHelper(
             actor, targets, payload, "choose", bonuses[actor.sourceID]?.offensive ?? {}, defensive,
-            { lite: true, actionName: action.name },
+            { lite: true, actionName: action.name, houseRules },
         );
         const prepared = typeof payload.actionData === "object" ? payload.actionData : null;
         const landingOf = chanceToLand(actor, targets, action, module);

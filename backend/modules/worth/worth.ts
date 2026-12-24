@@ -1,31 +1,26 @@
 import { byId } from "./creatures.ts";
-import { pathfinder as rules } from "./pathfinder/pathfinder.ts";
-import { play, type LedgerEntry, type Usual } from "./timeline.ts";
+import { play, type Usual } from "./timeline.ts";
 import { compareOptions } from "./verdict.ts";
 import type { ActionContext } from "../encounter/commit.ts";
-import type { Catalog } from "../encounter/catalog.ts";
-import type { Combatant } from "../../types/combatant.ts";
-import type { ActionOutcome, ChosenAction, Degree, FindOutcome, SheetBonuses } from "./outcomes.ts";
+import type { ActionOutcome, ChosenAction, Creature, Degree } from "./outcomes.ts";
+import type { LedgerEntry, Rules } from "./rules.ts";
 
 export interface WorthOption extends ChosenAction {
     targetIds?: string[];
 }
 
 interface Setup {
-    combatants: Combatant[];
+    rules: Rules;
+    combatants: Creature[];
     order: string[];
     heroId: string;
     round: number;
-    foesOffGuard: boolean;
 }
 
-export interface Comparison extends Omit<Setup, "round" | "foesOffGuard"> {
+export interface Comparison extends Omit<Setup, "round"> {
     round?: number;
-    foesOffGuard?: boolean;
     options: WorthOption[];
     usual?: Usual;
-    bonuses?: SheetBonuses;
-    catalog: Catalog;
 }
 
 interface Branch {
@@ -34,7 +29,7 @@ interface Branch {
     chance: number;
     damage: number;
     held: string[];
-    world: Combatant[];
+    world: Creature[];
 }
 
 interface PlayedBranch extends Branch {
@@ -45,13 +40,13 @@ interface PlayedBranch extends Branch {
 }
 
 interface Bench {
-    begun: Combatant[];
-    hero: Combatant;
+    rules: Rules;
+    begun: Creature[];
+    hero: Creature;
     round: number;
-    outcomes: FindOutcome;
-    playOn: (from: Combatant[], heroActs?: boolean) => LedgerEntry[];
+    playOn: (from: Creature[], heroActs?: boolean) => LedgerEntry[];
     idleLedger: LedgerEntry[];
-    foes: Combatant[];
+    foes: Creature[];
     foeIds: Set<string | null>;
     heroIds: Set<string | null>;
 }
@@ -60,11 +55,11 @@ const dealtTo = (ledger: LedgerEntry[], ids: Set<string | null>) => ledger
     .filter(entry => ids.has(entry.on))
     .reduce((total, entry) => total + entry.amount, 0);
 
-function setUpBoard({ combatants, order, heroId, round, foesOffGuard }: Setup) {
+function setUpBoard({ rules, combatants, order, heroId, round }: Setup) {
     const present = order.filter(id => combatants.some(c => c.id === id));
     const start = present.indexOf(heroId);
     const fromHero = [...present.slice(start), ...present.slice(0, start)];
-    const board = rules.startFight(combatants, foesOffGuard);
+    const board = rules.startFight(combatants);
     return {
         order: fromHero,
         lastOfRound: present[present.length - 1],
@@ -73,8 +68,8 @@ function setUpBoard({ combatants, order, heroId, round, foesOffGuard }: Setup) {
 }
 
 //Targets are played one at a time: nobody dies and attacks only read their own target, so the sum loses nothing
-function branchesOf({ blank, hero, outcome, context }: {
-    blank: Combatant[]; hero: Combatant; outcome: ActionOutcome; context: ActionContext;
+function branchesOf({ rules, blank, hero, outcome, context }: {
+    rules: Rules; blank: Creature[]; hero: Creature; outcome: ActionOutcome; context: ActionContext;
 }): Branch[] {
     const rolled = outcome.perTarget.flatMap(({ id, degrees }) => degrees
         .filter(d => d.chance > 0)
@@ -102,10 +97,10 @@ function degreeSummary(branches: PlayedBranch[], targetCount: number) {
         ({ degree, chance: chance / targetCount, worth: weighted / chance }));
 }
 
-const healthOf = (char: Combatant) => (char.stats.currentHealth ?? 0) + (char.stats.tempHP ?? 0);
+const healthOf = (char: Creature) => (char.stats.currentHealth ?? 0) + (char.stats.tempHP ?? 0);
 
 function withinHealth({ foes, idleLedger, blankLedger, branches }: {
-    foes: Combatant[]; idleLedger: LedgerEntry[]; blankLedger: LedgerEntry[]; branches: PlayedBranch[];
+    foes: Creature[]; idleLedger: LedgerEntry[]; blankLedger: LedgerEntry[]; branches: PlayedBranch[];
 }) {
     const taken = foes.map(foe => {
         const only = new Set<string | null>([foe.id]);
@@ -121,9 +116,9 @@ function withinHealth({ foes, idleLedger, blankLedger, branches }: {
     };
 }
 
-function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idleLedger, foes, foeIds, heroIds }: Bench) {
+function judge(option: WorthOption, { rules, begun, hero, round, playOn, idleLedger, foes, foeIds, heroIds }: Bench) {
     const targets = (option.targetIds ?? []).flatMap(id => begun.find(c => c.id === id) ?? []);
-    const outcome = outcomes({ actor: hero, targets, action: option });
+    const outcome = rules.outcomeOf({ actor: hero, targets, action: option });
     if (!outcome) return null;
 
     const context = { actorId: hero.id, actorName: hero.name, actorSide: hero.side, round, actionName: option.name };
@@ -132,7 +127,7 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     const blankDealt = dealtTo(blankLedger, foeIds);
     const blankTaken = dealtTo(blankLedger, heroIds);
 
-    const branches = branchesOf({ blank, hero, outcome, context }).map(branch => {
+    const branches = branchesOf({ rules, blank, hero, outcome, context }).map(branch => {
         const ledger = branch.world === blank ? blankLedger : playOn(branch.world);
         const damage = foeIds.has(branch.targetId) ? branch.damage : 0;
         const selfInflicted = heroIds.has(branch.targetId) ? branch.damage : 0;
@@ -161,17 +156,14 @@ function judge(option: WorthOption, { begun, hero, round, outcomes, playOn, idle
     };
 }
 
-export function compareWorth({
-    combatants, order, heroId, round = 1, options, usual = {}, bonuses = {}, catalog, foesOffGuard = false,
-}: Comparison) {
-    const { order: fromHero, lastOfRound, begun } = setUpBoard({ combatants, order, heroId, round, foesOffGuard });
-    const outcomes = rules.makeOutcomes({ catalog, bonuses });
-    const playOn = (from: Combatant[], heroActs = true) =>
-        play({ combatants: from, order: fromHero, lastOfRound, round, usual, outcomes, heroActs });
+export function compareWorth({ rules, combatants, order, heroId, round = 1, options, usual = {} }: Comparison) {
+    const { order: fromHero, lastOfRound, begun } = setUpBoard({ rules, combatants, order, heroId, round });
+    const playOn = (from: Creature[], heroActs = true) =>
+        play({ rules, combatants: from, order: fromHero, lastOfRound, round, usual, heroActs });
 
     const foes = begun.filter(c => c.side === "foe");
     const shared: Bench = {
-        begun, round, outcomes, playOn, foes,
+        rules, begun, round, playOn, foes,
         hero: byId(begun, heroId),
         idleLedger: playOn(begun, false),
         foeIds: new Set(foes.map(c => c.id)),
