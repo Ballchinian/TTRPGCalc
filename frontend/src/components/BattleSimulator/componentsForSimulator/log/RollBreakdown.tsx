@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { effectLabel } from "../../../../data/effectNames";
 import Hint from "../../../utility/Hint";
 import type { StatChange } from "../../../../../../backend/types/combatant.ts";
 
@@ -13,7 +14,7 @@ function splitLabel(label: string) {
 function explain(statName: string, value: string, breakdown: StatChange[]) {
     const final = parseFloat(value);
     const base = final - breakdown.reduce((sum, b) => sum + b.valueChange, 0);
-    const steps = breakdown.map(b => `${b.source}: ${signed(b.valueChange)}`).join(" -> ");
+    const steps = breakdown.map(b => `${effectLabel(b.source)}: ${signed(b.valueChange)}`).join(" -> ");
     return `${statName}: ${base} -> ${steps} -> ${statName}: ${final}`;
 }
 

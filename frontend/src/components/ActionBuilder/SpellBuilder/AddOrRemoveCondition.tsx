@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-bootstrap";
 import { DURATION_DEFS, type DurationType } from "../../../data/durationDefs";
+import { effectLabel } from "../../../data/effectNames";
 import { useGameDataStore } from "../../../store/gameDataStore";
 import InputField from "../../utility/InputField";
 import PillButton from "../../utility/PillButton";
@@ -76,7 +77,7 @@ function AddOrRemoveCondition({ onConfirm, onCancel, isAdding }: AddOrRemoveCond
         <DialogForm onConfirm={confirm} onCancel={onCancel}>
             <SelectField
                 label={isAdding ? "Effect to Add" : "Effect to Remove"} className="mb-2" placeholder="Select effect..."
-                options={effects.map(e => e.name)} value={effect?.name ?? ""} onChange={e => pick(e.target.value)} error={error}
+                options={effects.map(e => ({ value: e.name, label: effectLabel(e.name) }))} value={effect?.name ?? ""} onChange={e => pick(e.target.value)} error={error}
             />
             {effect && effect.maxLevel !== 1 && (
                 <InputField

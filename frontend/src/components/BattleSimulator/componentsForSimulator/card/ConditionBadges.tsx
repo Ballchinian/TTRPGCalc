@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { OFF_GUARD } from "../../../../data/effectNames";
+import { OFF_GUARD, effectLabel } from "../../../../data/effectNames";
 import { useGameDataStore } from "../../../../store/gameDataStore";
 import PlainButton from "../../../utility/PlainButton";
 import Tip from "../../../utility/Tip";
@@ -62,7 +62,7 @@ function ConditionBadges({ effects, compact, onSelect }: ConditionBadgesProps) {
                                 className="condition-badge" style={isCondition ? base : { ...base, ...classState }}
                                 onClick={() => onSelect(effect)}
                             >
-                                {effect.slug}{showsValue(effect) ? ` (${effect.value})` : ""}
+                                {effectLabel(effect.slug)}{showsValue(effect) ? ` (${effect.value})` : ""}
                                 {tag && <span style={{ fontSize: "11px" }}> [{tag}]</span>}
                             </PlainButton>
                         </Tip>

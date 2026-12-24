@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { Button } from "react-bootstrap";
+import { effectLabel } from "../../../../data/effectNames";
 import { combatantsOf } from "../../../../store/battle/combatants";
 import { useBattleStore } from "../../../../store/battleStore";
 import { useGameDataStore } from "../../../../store/gameDataStore";
@@ -40,7 +41,7 @@ function PendingEffectForm({ character, form, pending }: { character: Combatant;
     const isPersistent = pending.name === "persistent";
     return (
         <div style={{ fontSize: "13px" }}>
-            <div style={sectionLabelStyle}>{isPersistent ? "Persistent Damage" : `${pending.name}: Duration`}</div>
+            <div style={sectionLabelStyle}>{isPersistent ? "Persistent Damage" : `${effectLabel(pending.name)}: Duration`}</div>
             {isPersistent && <PersistentDamageFields pending={pending} patch={patch} />}
             <DurationPicker
                 durationType={pending.durationType} remaining={pending.remaining}
@@ -79,7 +80,7 @@ function AddEffectPanel({ character }: { character: Combatant }) {
             {form.pending ? (
                 <PendingEffectForm character={character} form={form} pending={form.pending} />
             ) : (
-                <SearchbarToggle placeholder="Search effects..." list={effectNames} onSelect={form.pick} onBlur={form.close} />
+                <SearchbarToggle placeholder="Search effects..." list={effectNames} getLabel={effectLabel} onSelect={form.pick} onBlur={form.close} />
             )}
         </div>
     );

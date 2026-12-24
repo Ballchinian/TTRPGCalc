@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Button } from "react-bootstrap";
+import { effectLabel } from "../../../../data/effectNames";
 import { useGameDataStore } from "../../../../store/gameDataStore";
 import DurationPicker from "./DurationPicker";
 import { MAX_STACK, type StackEdit, type StackForm } from "./useStackEdit";
@@ -20,11 +21,11 @@ const labelStyle: CSSProperties = { fontSize: "12px", color: "#ccc", marginBotto
 
 const LevelField = ({ stackEdit: { patch, confirm, close }, form }: LevelFieldProps) => (
     <>
-        <div style={levelLabelStyle}>{form.effect.slug}: {form.isPersistent ? "Amount" : "Level"} (0 = delete)</div>
+        <div style={levelLabelStyle}>{effectLabel(form.effect.slug)}: {form.isPersistent ? "Amount" : "Level"} (0 = delete)</div>
         <div className="d-flex gap-1 align-items-center mb-2">
             <input
                 type="number" value={form.inputValue} min={0} max={MAX_STACK} autoFocus
-                aria-label={`${form.effect.slug} ${form.isPersistent ? "amount" : "level"}`}
+                aria-label={`${effectLabel(form.effect.slug)} ${form.isPersistent ? "amount" : "level"}`}
                 onChange={e => patch({ inputValue: e.target.value })}
                 onKeyDown={e => { if (e.key === "Enter") confirm(); if (e.key === "Escape") close(); }}
                 className="small-field" style={{ width: "55px" }}

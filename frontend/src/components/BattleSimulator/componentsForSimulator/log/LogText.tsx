@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode, CSSProperties } from "react";
 import { Popover } from "react-bootstrap";
 import { capitalise } from "../../../../utils/capitalise";
+import { effectLabel } from "../../../../data/effectNames";
 import Hint from "../../../utility/Hint";
 import type { LogLine } from "../../../../../../backend/modules/resolveActionHelper/logFormatter.ts";
 import type { DamageModifier } from "../../../../../../backend/types/action.ts";
@@ -72,7 +73,7 @@ function LogPart({ part, id }: { part: Part; id: number }) {
         case "condition":
             return (
                 <Explained overlay={<ConditionPopover id={`cond-${id}`} description={part.description} />} style={conditionStyle} suffix={part.suffix}>
-                    {part.name}
+                    {effectLabel(part.name)}
                 </Explained>
             );
         case "typedDamage":
