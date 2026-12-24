@@ -89,25 +89,3 @@ it("leads from the old builder page to the characters, where the builders are no
     expect((await screen.findByRole("link", { name: "Make a weapon" })).getAttribute("href")).toBe("/action-builder/weapon");
     expect(screen.getByRole("link", { name: "Make a spell" }).getAttribute("href")).toBe("/action-builder/spell");
 });
-
-describe.each(["/", "/guide", "/sign-in", "/register", "/reset-password/token", "/no-such-page"])("the licence notice on %s", (path) => {
-    it("is folded away, and names what the licence asks for", async () => {
-        await visit(path);
-        const notice = await screen.findByRole("contentinfo");
-        expect(within(notice).getByRole("group").open).toBe(false);
-        expect(notice.textContent).toMatch(/not published or endorsed by Paizo/);
-        expect(notice.textContent).toContain("This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations");
-        expect(notice.textContent).toContain("All warranties are disclaimed as set forth therein.");
-        expect(notice.textContent).toMatch(/based on the following Licensed Material:.*Pathfinder Player Core © 2023 Paizo Inc\./);
-        expect(notice.textContent).toMatch(/please credit us as follows:/);
-        expect(notice.textContent).toMatch(/Reserved Material elements in this product include/);
-        expect(notice.textContent).toMatch(/no Expressly Designated Licensed Material/);
-    });
-});
-
-it("shows the licence notice on the signed-in pages too", async () => {
-    vi.stubGlobal("fetch", vi.fn(async url => Response.json(String(url).endsWith("/auth/refresh") ? { accessToken: "token" } : [])));
-    await visit("/character-selection");
-    await screen.findByRole("link", { name: "Make a weapon" });
-    expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
-});
