@@ -42,7 +42,10 @@ const TagFilter = ({ tags, active, onPick }: TagFilterProps) => (
 
 const ItemRow = ({ item, selected, onToggle }: ItemRowProps) => (
     <PlainButton className="item-row" aria-pressed={selected} onClick={onToggle}>
-        <span>{item.name}</span>
+        <span>
+            {item.name}
+            {item.description && <span className="item-description">{item.description}</span>}
+        </span>
         <span style={{ fontSize: "0.75rem", opacity: 0.8 }}>
             {item.tags.map(capitalise).join(" / ")}{selected ? " ✓" : ""}
         </span>

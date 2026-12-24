@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
 import { readBattleSession, writeBattleSession } from "../../utils/battleSession";
+import { withLibrary } from "../../../../backend/modules/library/library.ts";
+import { combatantsOf } from "../../store/battle/combatants";
+import { useBattleStore } from "../../store/battleStore";
 import type { StoredCharacter } from "../../../../backend/modules/encounter/combatant.ts";
 import type { SavedItems } from "../../store/gameDataStore";
 
@@ -13,6 +16,7 @@ export interface PickerCharacter {
 export interface PickerItem {
     name: string;
     tags: string[];
+    description?: string;
 }
 
 interface CalculatorData {
@@ -34,7 +38,9 @@ async function load<Loaded>(path: string): Promise<Loaded | null> {
 
 function forgetDeletedCharacters(characters: PickerCharacter[]) {
     const session = readBattleSession();
-    const kept = Object.entries(session).filter(([id]) => characters.some(c => c.id === id));
+    const onBoard = combatantsOf(useBattleStore.getState().parties).map(c => c.sourceID);
+    const known = new Set([...characters.map(c => c.id), ...onBoard]);
+    const kept = Object.entries(session).filter(([id]) => known.has(id));
     if (kept.length !== Object.keys(session).length) writeBattleSession(Object.fromEntries(kept));
 }
 
@@ -48,9 +54,11 @@ const loadCharacters: LoadPart = async () => {
 
 const loadItems: LoadPart = async () => {
     const data = await load<SavedItems>("/actions");
-    return data && {
-        weapons: (data.weapons || []).map(w => ({ name: w.name, tags: w.group ? [w.group] : [] })),
-        spells: (data.spells || []).map(s => ({ name: s.name, tags: s.tradition ?? [] })),
+    if (!data) return null;
+    const { weapons, spells } = withLibrary(data);
+    return {
+        weapons: weapons.map(({ name, description, group }) => ({ name, description, tags: group ? [group] : [] })),
+        spells: spells.map(({ name, description, tradition }) => ({ name, description, tags: tradition ?? [] })),
     };
 };
 

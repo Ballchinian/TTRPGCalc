@@ -2,10 +2,18 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     width: 100%;
     margin-bottom: 4px;
     padding: 8px 12px;
     border-radius: 4px;
+    text-align: left;
+}
+
+.item-description {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.8;
 }
 
 .item-row:hover {
