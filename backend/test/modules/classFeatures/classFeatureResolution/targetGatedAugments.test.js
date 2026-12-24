@@ -65,3 +65,19 @@ test("injectStrikeAugments: a rider with nothing configured is skipped rather th
     const offGuard = targetChar([{ slug: "off-guard", value: 1 }]);
     assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [offGuard]), "success"), []);
 });
+
+test("injectStrikeAugments: Sneak Attack lands on a creature the rogue is hidden from", () => {
+    const hiddenFrom = against => actor({
+        effects: [{ slug: "hidden", value: 1, ...(against && { against }) }],
+        classOption: { feature: "rogue", config: { sneakDice: { numRolled: 1, diceRolled: 6 } } },
+    });
+    assert.ok(riderFrom(injectStrikeAugments(rapier(), hiddenFrom(), [targetChar()]), "success", "off-guard"));
+    assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), hiddenFrom(["t2"]), [targetChar()]), "success"), [], "this one can see the rogue");
+});
+
+test("injectStrikeAugments: Sneak Attack ignores an off-guard that is only against somebody else", () => {
+    const rogue = actor({ classOption: { feature: "rogue", config: { sneakDice: { numRolled: 1, diceRolled: 6 } } } });
+    const feintedBy = id => targetChar([{ slug: "off-guard", value: 1, against: [id] }]);
+    assert.deepEqual(ridersOn(injectStrikeAugments(rapier(), rogue, [feintedBy("a2")]), "success"), []);
+    assert.ok(riderFrom(injectStrikeAugments(rapier(), rogue, [feintedBy("a1")]), "success", "off-guard"));
+});
