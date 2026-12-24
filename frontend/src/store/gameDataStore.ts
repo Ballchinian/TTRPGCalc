@@ -48,6 +48,7 @@ interface GameDataStore extends GameData {
     fetchGameData: () => Promise<void>;
     forgetAccount: () => void;
     upsertCharacter: (char: StoredCharacter) => void;
+    dropCharacter: (id: string) => void;
     refreshItems: () => Promise<void>;
     getActionTraits: (name: string | null | undefined) => AttackTraits;
 }
@@ -133,6 +134,8 @@ export const useGameDataStore = create<GameDataStore>()((set, get) => ({
     forgetAccount: () => set({ ...WITHOUT_ACCOUNT, fetchError: "" }),
 
     upsertCharacter: (char) => set(state => ({ characterList: upsert(state.characterList, char) })),
+
+    dropCharacter: (id) => set(state => ({ characterList: state.characterList.filter(c => c._id !== id) })),
 
     refreshItems: async () => {
         try {

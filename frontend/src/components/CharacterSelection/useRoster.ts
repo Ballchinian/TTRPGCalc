@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../auth";
 import { BACKEND_BASE_URL } from "../../config";
+import { useGameDataStore } from "../../store/gameDataStore";
 import { forgetCharacterSession } from "../../utils/battleSession";
 import type { StoredCharacter } from "../../../../backend/modules/encounter/combatant.ts";
 
@@ -28,6 +29,7 @@ export function useRoster() {
             if (!res?.ok) throw new Error("Failed to delete character");
             setCharacters(all => all.filter(c => c.id !== id));
             forgetCharacterSession(id);
+            useGameDataStore.getState().dropCharacter(id);
             return true;
         } catch (err) {
             console.error("Error deleting character:", err);
