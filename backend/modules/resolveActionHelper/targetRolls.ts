@@ -57,13 +57,21 @@ function skillOrWeaponModifier(actor: Combatant, { action, check, profile }: Rol
     return { name: stat, value, breakdown: breakdownOf(actor, stat) };
 }
 
+//No sheet stores a spell attack, so it is the DC's modifier with whatever changes attack rolls alone added on
+function spellAttackModifier(actor: Combatant): RolledStat {
+    const changes = breakdownOf(actor, "spellAttack");
+    return {
+        name: "spellAttack",
+        value: changes.reduce((sum, { valueChange }) => sum + valueChange, (getStat(actor.stats, "dc") ?? 0) - MODIFIER_TO_DC),
+        breakdown: [...breakdownOf(actor, "dc"), ...changes],
+    };
+}
+
 function attackModifier(actor: Combatant, rolling: Rolling): RolledStat {
     const { action, check } = rolling;
     //Spells saved before spellAttack existed still name toHit
     const isSpellAttack = check.targetStat === "ac" && (action.category === "spell" || check.actorStat === "spellAttack");
-    const modifier = isSpellAttack
-        ? { name: "spellAttack", value: (getStat(actor.stats, "dc") ?? 0) - MODIFIER_TO_DC, breakdown: breakdownOf(actor, "dc") }
-        : skillOrWeaponModifier(actor, rolling);
+    const modifier = isSpellAttack ? spellAttackModifier(actor) : skillOrWeaponModifier(actor, rolling);
     const potency = action.category === "weapon" ? action.potency || 0 : 0;
     if (!potency) return modifier;
     return {
