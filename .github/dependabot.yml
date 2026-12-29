@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /frontend
+      - /backend
+    schedule:
+      interval: weekly
+    # 0 turns off routine version updates; security updates have their own limit
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
