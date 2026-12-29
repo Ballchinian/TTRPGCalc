@@ -10,8 +10,8 @@ updates:
     # a week for a bad release to be noticed and pulled, security updates skip the wait
     cooldown:
       default-days: 7
-    # open major updates count towards this, and at the default of 5 they could hold up the weekly group
-    open-pull-requests-limit: 10
+    # open major updates count towards this, so a low limit would let them hold up the weekly group
+    open-pull-requests-limit: 30
     groups:
       security:
         applies-to: security-updates
