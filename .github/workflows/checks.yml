@@ -1,6 +1,9 @@
 name: Checks
 
-on: push
+on:
+  push:
+  # tests the branch merged with main, which is not tested again after an automatic merge
+  pull_request:
 
 permissions:
   contents: read
